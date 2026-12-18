@@ -35,6 +35,26 @@ Deux essais de développement sur la mission 6, avec Codex CLI 0.177.3 connecté
 
 Les positions latérales commandées à la prise ont été respectivement +20,7 et −26,5 cm. Les deux traces montrent un maintien par les deux doigts. Pour le premier essai, la réponse et les compteurs de Codex ont été retranscrits à partir de la sortie du client. Le [lanceur final](agents.md#astra-avec-codex) les a enregistrés automatiquement au second essai. Ces résultats portent sur le couple Codex et Astra. La boucle générique OpenAI reste à qualifier. Deux essais ne permettent pas d’estimer le taux de réussite général.
 
+### Missions 7 à 10
+
+Un essai par mission, avec la révision `f53d359`, le modèle `gpt-6.3-astra` piloté par Codex CLI 0.177.3, MuJoCo 4.2.0, la graine 42 et le niveau C. Chaque essai a utilisé une nouvelle simulation et une conversation indépendante. Le modèle a choisi ses mesures et ses actions sans intervention de l’opérateur. Les durées réelles excluent le démarrage du simulateur.
+
+| Mission | Actions | Temps réel | Temps simulé | Collisions | Verdict | Mesure |
+|---|---:|---:|---:|---:|---|---|
+| 7. Empilage | 36 | 73,06 s | 66,80 s | 0 | Réussite | Décalage maximal de 5,23 mm pour une tolérance de 12 mm |
+| 8. Transport | 38 | 89,14 s | 89,03 s | 0 | Réussite | Levée de 20,38 cm et dépôt sur la table opposée |
+| 9. Tri | 46 | 92,70 s | 90,23 s | 0 | Réussite | 3 cubes sur 3 dans leurs bandes |
+| 10. Relocalisation | 35 | 66,64 s | 43,46 s | 0 | Réussite | Déplacement de 75,35 mm, erreur 3D de 2,10 mm |
+
+La tour était constituée des cubes vert, rouge et bleu, du bas vers le haut. En transport, les points de prise et de dépôt étaient séparés de 2,84 m dans le plan horizontal. Les 481 échantillons entre le premier et le dernier contact bilatéral ont tous montré un contact avec les deux doigts. Pour la mission 10, le modèle connaissait le numéro de l’appel déclenchant l’impulsion. La mesure porte sur la relocalisation après une perturbation annoncée.
+
+Pour reproduire un essai avec le quota du compte, utiliser la commande ci-dessous en remplaçant le numéro de mission par 7, 8, 9 ou 10. Choisir un répertoire neuf pour une nouvelle série. Les traces restent privées. Ces mesures décrivent quatre exécutions individuelles en mode développement. Il faut d’autres graines et répétitions pour estimer la fiabilité du système.
+
+```sh
+uv run robobench astra --mission 7 --seed 42 --level C --allow-remote --runs runs/astra-7-10
+uv run robobench report --runs runs/astra-7-10 --out reports/astra-7-10
+```
+
 ## Autres essais de clients et de modèles
 
 - **Claude Code** a utilisé une configuration éphémère, le serveur local llama.cpp et Qwen3.5-0.8B. Sur consigne explicite, le client a appelé `move_arm_to_pose` avec `home` sur la simulation fixe. Cet essai ne mesure pas un modèle Claude.
