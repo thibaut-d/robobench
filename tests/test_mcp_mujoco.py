@@ -37,6 +37,8 @@ def test_native_mujoco_mcp(tmp_path: Path) -> None:
                 "4",
                 "--agent",
                 "integration-test",
+                "--effort",
+                "test",
                 "--model",
                 "scripted",
                 "--provider",
@@ -89,6 +91,7 @@ def test_native_mujoco_mcp(tmp_path: Path) -> None:
     assert result["engine"] == "mujoco" and result["gripper"] == "2F-85"
     assert result["success"] is True, result
     assert result["collisions"] == 0
+    assert result["requested_effort"] == "test"
     assert result["input_tokens"] is None
     samples = [
         json.loads(line)

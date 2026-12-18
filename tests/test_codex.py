@@ -58,3 +58,63 @@ def test_host_usage_and_judge(tmp_path: Path):
     assert (result["input_tokens"], result["output_tokens"]) == (74, 4)
     host = json.loads((tmp_path / "codex.json").read_text(encoding="utf-8"))
     assert host["reply"] == "ok" and host["usage"]["cached_input_tokens"] == 30
+
+
+@pytest.mark.parametrize("model", codex_trial.MODELS)
+@pytest.mark.parametrize("effort", ["low", "medium", "high"])
+def test_model_effort_pair(tmp_path, model, effort):
+    cmd = codex_trial.command("codex", tmp_path, uuid4(), 1, 42, "C", model=model, effort=effort)
+    assert cmd[cmd.index("--model") + 1] == model
+    assert f'model_reasoning_effort="{effort}"' in cmd
+    args = tomllib.loads(next(v for v in cmd if v.startswith("mcp_servers.")))["mcp_servers"][
+        "robobench"
+    ]["args"]
+    assert args[args.index("--model") + 1] == model
+    assert args[args.index("--effort") + 1] == effort
+
+
+def test_comparison_requires_remote_opt_in(monkeypatch):
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["robobench", "codex", "--mission", "1", "--model", "gpt-6.2-sol", "--effort", "low"],
+    )
+    with pytest.raises(SystemExit) as exc:
+        cli.main()
+    assert exc.value.code == 2
+
+
+def test_complete_comparison_matrix(monkeypatch, tmp_path):
+    from robobench.science import MISSIONS
+
+    assert list(MISSIONS) == list(range(1, 11))
+    calls = []
+
+    def capture(runs, mission, seed, level, *, model, effort):
+        calls.append((mission, seed, level, model, effort))
+
+    monkeypatch.setattr(codex_trial, "run", capture)
+    for model in codex_trial.MODELS:
+        for effort in ("low", "medium", "high"):
+            for mission in MISSIONS:
+                args = [
+                    "robobench",
+                    "codex",
+                    "--mission",
+                    str(mission),
+                    "--seed",
+                    "42",
+                    "--level",
+                    "C",
+                    "--model",
+                    model,
+                    "--effort",
+                    effort,
+                    "--allow-remote",
+                    "--runs",
+                    str(tmp_path),
+                ]
+                monkeypatch.setattr(sys, "argv", args)
+                cli.main()
+                assert calls[-1] == (mission, 42, "C", model, effort)
+    assert len(set(calls)) == 60

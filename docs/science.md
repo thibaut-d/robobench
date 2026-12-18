@@ -2,6 +2,8 @@
 
 Une répétition correspond à une mission, une graine, un moteur, une pince, un agent, un modèle, un budget et un niveau d’assistance. Repartir d’une simulation neuve et d’une conversation vide pour chaque répétition. Figer la version du code, les assets, le pas physique, les paramètres d’inférence et le pilote graphique pour la série. La graine détermine le placement initial. Elle ne garantit pas une exécution identique des contacts ou du modèle.
 
+L’[extension proposée](extension.md) conserve ces dix missions puis ajoute des prises contraintes, la lecture de consignes visuelles et une chambre à ranger en dernier.
+
 ## Informations accessibles
 
 | Niveau | Informations ajoutées |
@@ -52,7 +54,7 @@ Cette commande régénère les exports depuis le répertoire du projet avec les 
 uv run robobench report --runs runs --out reports
 ```
 
-Le rapport lit `runs/*/result.json` et crée `comparison.json`, `comparison.csv` et `comparison.html`. Il regroupe les répétitions par mission, moteur, pince, niveau, agent, fournisseur, modèle et plafond de requêtes. Pour les anciennes traces, la mention `unknown` identifie un moteur ou une pince non documentés. Chaque ligne liste les graines, répétitions comprises. Les durées, collisions, actions, requêtes, coûts et tokens ont chacun leur moyenne et leur propre effectif. La durée de mission mesure le temps réel de la boucle agentique. La durée totale inclut aussi le démarrage et l’arrêt du simulateur. Un zéro mesuré compte dans la moyenne. Une absence reste `null` en JSON, une cellule vide en CSV et un tiret en HTML.
+Le rapport lit `runs/*/result.json` et crée `comparison.json`, `comparison.csv` et `comparison.html`. Il regroupe les répétitions par mission, moteur, pince, niveau, agent, fournisseur, modèle, effort de raisonnement demandé et plafond de requêtes. Le champ `requested_effort` décrit la consigne au client. Sans trace explicite de ce réglage, sa valeur est `unknown`. Pour les anciennes traces, la mention `unknown` identifie un moteur ou une pince non documentés. Chaque ligne liste les graines, répétitions comprises. Les durées, collisions, actions, requêtes, coûts et tokens ont chacun leur moyenne et leur propre effectif. La durée de mission mesure le temps réel de la boucle agentique. La durée totale inclut aussi le démarrage et l’arrêt du simulateur. Un zéro mesuré compte dans la moyenne. Une absence reste `null` en JSON, une cellule vide en CSV et un tiret en HTML.
 
 Lire le taux de réussite avec son dénominateur `scored` et le total `runs`. Le juge retourne `true` pour une réussite, `false` pour un critère non atteint et `null` si la vérité terrain est insuffisante ou si une erreur du fournisseur a interrompu l’essai. Une perturbation manquée doit notamment être étudiée avant toute comparaison. Les fichiers mal formés bloquent le rapport. Un dossier sans `result.json` ne contribue pas au total. Vérifier les lancements interrompus et les motifs d’absence de verdict avant de tirer des conclusions. Ces statistiques sont descriptives.
 

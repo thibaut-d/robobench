@@ -16,6 +16,7 @@ _DIMENSIONS = (
     "agent",
     "provider",
     "model",
+    "requested_effort",
     "engine",
     "gripper",
     "request_limit",
@@ -63,6 +64,7 @@ def _read(path: Path) -> Row:
     run = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(run, dict):
         # Older files predate explicit simulator and gripper provenance.
+        run.setdefault("requested_effort", "unknown")
         run.setdefault("engine", "unknown")
         run.setdefault("gripper", "unknown")
         # A short integration probe and a full campaign have distinct budgets.
@@ -105,6 +107,7 @@ def _html(rows: list[Row]) -> str:
 
     labels = (
         "Modèle",
+        "Effort demandé",
         "Moteur",
         "Pince",
         "Mission",
@@ -128,6 +131,7 @@ def _html(rows: list[Row]) -> str:
         )
         values = [
             f"{cell(row['model'])}<br><small>{cell(row['provider'])}</small>",
+            cell(row["requested_effort"]),
             cell(row["engine"]),
             cell(row["gripper"]),
             cell(row["mission"]),

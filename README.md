@@ -59,6 +59,8 @@ Pour la boucle générique, les profils distants exigent `--allow-remote` et un 
 
 Les [dix missions](docs/science.md) partagent trois niveaux d’assistance. Le niveau A fournit le RGB et la proprioception, B ajoute la profondeur et C ajoute la géométrie 3D et le LiDAR. Les exports JSON, CSV et HTML distinguent les moteurs, les pinces et les orchestrations. Le juge utilise des traces privées et laisse les mesures inconnues à `null`.
 
+Le [protocole de comparaison Sol et Astra](docs/extension.md#comparer-sol-et-astra) décrit le lanceur `robobench codex` avec effort explicite et les dix missions supplémentaires proposées. Seules les missions 1 à 10 sont disponibles pour les agents.
+
 ## Second moteur et tests
 
 Après [installation séparée d’Isaac Sim](docs/isaac.md), configurer `ISAAC_ROOT`, exécuter `uv run robobench tutorial` puis `uv run robobench sim --engine isaac --scene fixed`. Le même sélecteur existe pour `bench` et `native`. Aucun basculement automatique entre simulateurs. L’export `uv run robobench export --scene room --seed 42 --out build/room-42.usda` produit le décor OpenUSD seul.

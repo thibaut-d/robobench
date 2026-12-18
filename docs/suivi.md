@@ -1,6 +1,14 @@
-# Journal de reprise · 18 décembre 2026
+# Journal de reprise · 19 décembre 2026
 
-## Environnement et portée
+## 19 décembre · Préparation des comparaisons
+
+Le lanceur `robobench codex` accepte Sol et Astra avec effort explicite. Les exports séparent les efforts demandés et conservent les essais historiques sans effort documenté à part. La vérification des 60 combinaisons de paramètres pour les dix missions, deux modèles et trois efforts a utilisé un lanceur de test sans inférence. Aucun score supplémentaire de modèle.
+
+Le [projet d’extension](extension.md) conserve les dix missions existantes et réserve la chambre à la fin. Deux contrôles MuJoCo scriptés dans `tests/test_slot.py` reproduisent un contact bloquant et une extraction réussie par rotation de la pince. Les autres scènes contraintes, les bacs étiquetés, le juge de dommages et la chambre restent à réaliser. Le protocole expérimental des missions 1 à 10 est inchangé.
+
+La suite du 19 décembre a donné 120 tests réussis et 3 tests Isaac Sim ignorés en 42,33 s. Ruff, le contrôle du format et mypy ont réussi.
+
+## 18 décembre · Environnement et portée
 
 Les mesures ci-dessous proviennent d’un PC Windows 11 avec Intel Core i7-11800H, 32 Go de RAM et RTX 3060 Laptop 6 Go, pilote 528.92. UV 0.11.8 a installé Python 3.12.13 et MuJoCo 4.2.0. Les essais utilisent le solveur CPU et le rendu OpenGL. Aucun changement de pilote. Linux et les autres GPU restent à qualifier.
 

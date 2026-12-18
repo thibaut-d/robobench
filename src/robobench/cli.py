@@ -55,20 +55,27 @@ def main() -> None:
     tutorial = sub.add_parser("tutorial")
     tutorial.add_argument("--controller", choices=("cumotion", "pink"), default="cumotion")
     mcp = sub.add_parser("mcp")
-    astra = sub.add_parser(
-        "astra", help="Une mission MuJoCo avec GPT-6.3 Astra via Codex et ChatGPT"
-    )
+    from .codex_trial import EFFORTS, MODEL, MODELS
+
+    astra = sub.add_parser("astra", help="Une mission avec Astra et le réglage par défaut de Codex")
+    codex = sub.add_parser("codex", help="Une mission avec un modèle et un effort explicites")
+    codex.add_argument("--model", choices=MODELS, required=True)
+    codex.add_argument("--effort", choices=EFFORTS, required=True)
+    codex.add_argument("--mission", type=int, required=True, choices=range(1, 11))
+    astra.set_defaults(model=MODEL, effort=None)
     astra.add_argument("--mission", type=int, default=6, choices=range(1, 11))
-    astra.add_argument("--seed", type=int, default=42)
-    astra.add_argument("--runs", type=Path, default=Path("runs/astra"))
-    astra.add_argument(
-        "--allow-remote",
-        action="store_true",
-        required=True,
-        help="Envoyer les observations au modèle hébergé et utiliser le quota Codex",
-    )
+    for client, series in [(astra, "astra"), (codex, "codex")]:
+        client.add_argument("--seed", type=int, default=42)
+        client.add_argument("--runs", type=Path, default=Path("runs") / series)
+        client.add_argument(
+            "--allow-remote",
+            action="store_true",
+            required=True,
+            help="Envoyer les observations au modèle hébergé et utiliser le quota Codex",
+        )
     native = sub.add_parser("native")
     native.add_argument("--run-id", type=UUID, help=argparse.SUPPRESS)
+    native.add_argument("--effort", help="Effort demandé au client natif")
     native.add_argument("--agent", required=True)
     native.add_argument("--provider", required=True)
     native.add_argument("--model", required=True)
@@ -92,7 +99,7 @@ def main() -> None:
             "--engine", choices=("mujoco", "isaac"), help="Moteur de simulation (défaut : mujoco)"
         )
         p.add_argument("--seed", type=int, default=0)
-    for p in (sim, mcp, rpc, bench, native, astra):
+    for p in (sim, mcp, rpc, bench, native, astra, codex):
         p.add_argument("--level", choices=("A", "B", "C"), default="C")
     for p in (sim, mcp, rpc):
         p.add_argument("--port", type=int, default=PORT)
@@ -154,10 +161,17 @@ def main() -> None:
             from .mcp_server import run as serve
 
             asyncio.run(serve(Robot(Client(options.port), options.level)))
-        case "astra":
-            from .codex_trial import run as astra_trial
+        case "astra" | "codex":
+            from .codex_trial import run as codex_trial
 
-            astra_trial(options.runs, options.mission, options.seed, options.level)
+            codex_trial(
+                options.runs,
+                options.mission,
+                options.seed,
+                options.level,
+                model=options.model,
+                effort=options.effort,
+            )
         case "native":
             from .mcp_server import run as serve_trial
             from .native import Trial
@@ -172,6 +186,7 @@ def main() -> None:
                 options.model,
                 options.provider,
                 run_id=options.run_id,
+                effort=options.effort,
                 engine=options.engine,
             )
             try:

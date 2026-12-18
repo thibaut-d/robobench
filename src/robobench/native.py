@@ -35,6 +35,7 @@ class Trial:
         provider: str,
         engine: EngineName = "mujoco",
         run_id: UUID | None = None,
+        effort: str | None = None,
     ):
         self.level = level
         self.root = root
@@ -50,6 +51,7 @@ class Trial:
             level=level,
             agent="native/" + agent,
             model=model,
+            requested_effort=effort or "unknown",
             provider=provider,
             input_tokens=None,
             output_tokens=None,

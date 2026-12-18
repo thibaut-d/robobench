@@ -239,3 +239,14 @@ def test_report_splits_short_probes_and_longer_runs(tmp_path: Path) -> None:
     make_run(tmp_path, 1)
     (tmp_path / "1" / "config.json").write_text('{"max_requests":8}', encoding="utf-8")
     assert {row["request_limit"] for row in report(tmp_path, tmp_path)} == {"3", "8"}
+
+
+def test_report_separates_requested_efforts(tmp_path: Path) -> None:
+    make_run(tmp_path, 0)
+    make_run(tmp_path, 1, requested_effort="low")
+    make_run(tmp_path, 2, requested_effort="high")
+    rows = report(tmp_path, tmp_path)
+    assert {r["requested_effort"] for r in rows} == {"unknown", "low", "high"}
+    assert all(r["runs"] == 1 for r in rows)
+    for ext in ["html", "csv", "json"]:
+        assert "high" in (tmp_path / f"comparison.{ext}").read_text(encoding="utf-8")

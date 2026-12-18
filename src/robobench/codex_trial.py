@@ -14,6 +14,8 @@ from .journal import save
 from .science import MISSIONS
 
 MODEL = "gpt-6.3-astra"
+MODELS = (MODEL, "gpt-6.2-sol")
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 PROMPT = (
     "Pilote le robot simulé. Utilise exclusivement les outils MCP robobench, un à la fois. "
     "Appelle begin une seule fois, réalise la mission reçue et termine avec finish. "
@@ -24,8 +26,18 @@ PROMPT = (
 
 
 def command(
-    executable: str, runs: Path, run_id: UUID, mission: int, seed: int, level: Level
+    executable: str,
+    runs: Path,
+    run_id: UUID,
+    mission: int,
+    seed: int,
+    level: Level,
+    *,
+    model: str = MODEL,
+    effort: str | None = None,
 ) -> list[str]:
+    if model not in MODELS or (effort is not None and effort not in EFFORTS):
+        raise ValueError("Modèle ou effort non pris en charge")
     args = [
         "-I",
         "-m",
@@ -36,7 +48,7 @@ def command(
         "--provider",
         "openai",
         "--model",
-        MODEL,
+        model,
         "--mission",
         str(mission),
         "--seed",
@@ -50,6 +62,8 @@ def command(
         "--run-id",
         run_id.hex,
     ]
+    if effort is not None:
+        args.extend(["--effort", effort])
     server = (
         "mcp_servers.robobench={command="
         + json.dumps(sys.executable, ensure_ascii=False)
@@ -66,19 +80,29 @@ def command(
         "--sandbox",
         "read-only",
         "--model",
-        MODEL,
+        model,
         "--json",
         "-c",
         'web_search="disabled"',
         "-c",
         server,
     ]
+    if effort is not None:
+        cmd.extend(["-c", f'model_reasoning_effort="{effort}"'])
     for feature in ["apps", "plugins", "shell_tool", "multi_agent"]:
         cmd.extend(["--disable", feature])
     return [*cmd, PROMPT]
 
 
-def run(runs: Path, mission: int, seed: int, level: Level) -> None:
+def run(
+    runs: Path,
+    mission: int,
+    seed: int,
+    level: Level,
+    *,
+    model: str = MODEL,
+    effort: str | None = None,
+) -> None:
     exe = shutil.which("codex.exe" if os.name == "nt" else "codex")
     if not exe:
         raise SystemExit("Codex CLI absent.")
@@ -88,11 +112,11 @@ def run(runs: Path, mission: int, seed: int, level: Level) -> None:
         raise SystemExit("Connexion Codex via ChatGPT requise.")
     run_id = uuid4()
     folder = runs.resolve() / run_id.hex
-    print(f"Essai Codex · {MODEL} · {folder}", flush=True)
+    print(f"Essai Codex · {model} · {effort or 'default'} · {folder}", flush=True)
     with tempfile.TemporaryDirectory(prefix="robot-") as work:
         try:
             result = subprocess.run(
-                command(exe, runs, run_id, mission, seed, level),
+                command(exe, runs, run_id, mission, seed, level, model=model, effort=effort),
                 env=env,
                 cwd=work,
                 stdin=subprocess.DEVNULL,
@@ -122,7 +146,7 @@ def record_turn(folder: Path, stream: bytes) -> None:
                 reply = item["text"]
     path = folder / "result.json"
     if not path.is_file():
-        raise SystemExit("Aucun verdict enregistré. Vérifier l’accès à Astra et les outils MCP.")
+        raise SystemExit("Aucun verdict enregistré. Vérifier l’accès au modèle et les outils MCP.")
     state = json.loads(path.read_text(encoding="utf8"))
     save(folder / "codex.json", dict(prompt=PROMPT, reply=reply, usage=usage))
     for key in ("input_tokens", "output_tokens"):
