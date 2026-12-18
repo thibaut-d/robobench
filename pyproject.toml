@@ -5,15 +5,22 @@ build-backend = "uv_build"
 [project]
 name = "robobench"
 version = "0.1.0"
-description = "Robotics Playground – expériences multimodales sous Isaac Sim"
+description = "Robotics Playground – expériences multimodales sous MuJoCo et Isaac Sim"
 requires-python = ">=3.12,<3.13"
-dependencies = ["mcp>=1.28,<2", "httpx>=0.28,<1", "pydantic>=2.11,<3"]
+dependencies = [
+    "mcp>=1.28,<2",
+    "httpx>=0.28,<1",
+    "pydantic>=2.11,<3",
+    "mujoco==4.2.0",
+    "numpy>=2",
+    "pillow>=12",
+]
 
 [project.scripts]
 robobench = "robobench.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.14", "mypy>=1.17", "numpy>=2", "usd-core==26.11"]
+dev = ["pytest>=8", "ruff>=0.14", "mypy>=1.17", "usd-core==26.11"]
 
 [tool.ruff]
 line-length = 100
@@ -29,9 +36,9 @@ warn_unused_ignores = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["pxr.*","omni.*","isaacsim.*","carb.*","warp.*","usdrt.*"]
+module = ["pxr.*","omni.*","isaacsim.*","carb.*","warp.*","usdrt.*","mujoco.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["physics: tests nécessitant NVIDIA Isaac Sim"]
+markers = ["physics: tests nécessitant NVIDIA Isaac Sim","mujoco: tests dynamiques avec les assets Menagerie"]

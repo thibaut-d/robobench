@@ -1,4 +1,4 @@
-"""One MCP experiment. The client owns the conversation, this supervisor owns Kit."""
+"""One MCP experiment. The client owns the conversation and the supervisor owns the simulator."""
 
 import threading
 import time
@@ -11,7 +11,7 @@ from .api import Data, Level, Robot, catalog
 from .benchmark import score
 from .ipc import Client, RobotError
 from .journal import append, save
-from .launch import directory, session
+from .launch import EngineName, directory, hardware, session
 from .science import MISSIONS
 
 BEGIN = {
@@ -24,7 +24,7 @@ BEGIN = {
 class Trial:
     def __init__(
         self,
-        root: Path,
+        root: Path | None,
         runs: Path,
         mission: int,
         seed: int,
@@ -32,13 +32,16 @@ class Trial:
         agent: str,
         model: str,
         provider: str,
+        engine: EngineName = "mujoco",
     ):
         self.level = level
         self.root = root
+        self.engine = engine
         self.runs = runs
         self.task = MISSIONS[mission]
         self.tools = [BEGIN, *catalog(level), FINISH]
         self.state: Data = dict(
+            **hardware(engine),
             mission=mission,
             seed=seed,
             level=level,
@@ -63,6 +66,7 @@ class Trial:
     def begin(self) -> None:
         self.folder = directory(self.runs)
         cfg = dict(
+            **hardware(self.engine),
             experiment=True,
             scene=self.task.scene,
             seed=self.state["seed"],

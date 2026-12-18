@@ -1,6 +1,6 @@
 # Protocole expérimental v1
 
-Une répétition correspond à une mission, une graine, un agent, un modèle, un budget et un niveau d’assistance. Repartir d’une simulation neuve et d’une conversation vide pour chaque répétition. Figer la version du code, les assets, le pas physique, les paramètres d’inférence et le pilote graphique pour la série. La graine détermine le placement initial. Elle ne garantit pas une exécution identique des contacts ou du modèle.
+Une répétition correspond à une mission, une graine, un moteur, une pince, un agent, un modèle, un budget et un niveau d’assistance. Repartir d’une simulation neuve et d’une conversation vide pour chaque répétition. Figer la version du code, les assets, le pas physique, les paramètres d’inférence et le pilote graphique pour la série. La graine détermine le placement initial. Elle ne garantit pas une exécution identique des contacts ou du modèle.
 
 ## Informations accessibles
 
@@ -11,7 +11,7 @@ Une répétition correspond à une mission, une graine, un agent, un modèle, un
 | C | Coordonnées 3D d’un pixel dans le repère du robot et mesures LiDAR |
 | D à F | Navigation et cartographie, perception spécialisée, primitives avancées de manipulation. Niveaux réservés |
 
-La réponse finale utilise l’outil `finish` de la boucle générique. L’agent reçoit seulement la consigne de sa mission et les observations autorisées. L’évaluation traite séparément l’historique privé du simulateur. Ne joindre à aucun message les fichiers de scène, la graine, les traces privées, le code du juge ou les résultats. Un agent natif ayant accès au dépôt pourrait en déduire les réponses. Réserver ces sessions au développement ou exécuter le client sous un compte isolé dépourvu de cet accès.
+La boucle générique et l’essai natif instrumenté utilisent l’outil `finish` pour soumettre la réponse finale. L’agent reçoit seulement la consigne de sa mission et les observations autorisées. L’évaluation traite séparément l’historique privé du simulateur. Ne joindre à aucun message les fichiers de scène, la graine, les traces privées, le code du juge ou les résultats. Un agent natif ayant accès au dépôt pourrait en déduire les réponses. Réserver ces sessions au développement ou exécuter le client sous un compte isolé dépourvu de cet accès.
 
 ## Critères et budgets
 
@@ -42,7 +42,9 @@ La graine détermine les couleurs de la boîte, de la tasse et de la bouteille. 
 
 ## Comparaisons
 
-Utiliser la même liste de graines dans chaque condition, avec le même nombre de répétitions par graine. Alterner l’ordre des modèles si la latence des fournisseurs varie dans la journée. Consigner séparément les sessions d’agents natifs avec orchestration propre. Restreindre chaque dossier de campagne à une seule configuration par combinaison de mission, niveau, agent, fournisseur et modèle. Distinguer les campagnes de développement des expériences sous Isaac Sim.
+Utiliser la même liste de graines dans chaque condition, avec le même nombre de répétitions par graine. Alterner l’ordre des modèles si la latence des fournisseurs varie dans la journée. Consigner séparément les sessions d’agents natifs avec orchestration propre. Restreindre chaque dossier de campagne à une seule configuration par combinaison de mission, moteur, pince, niveau, agent, fournisseur et modèle. Distinguer les essais de développement des expériences isolées.
+
+MuJoCo utilise une Robotiq 2F-85 et Isaac Sim une 2F-140. Le changement de moteur modifie donc aussi la préhension. Les différences de contacts, de rendu et de cadence peuvent également modifier les résultats. Comparer les modèles à moteur et pince constants. Une comparaison croisée mesure le transfert entre deux configurations complètes. Elle ne permet pas d’attribuer l’écart au seul moteur physique.
 
 Cette commande régénère les exports depuis le répertoire du projet avec les chemins `runs` et `reports`.
 
@@ -50,8 +52,8 @@ Cette commande régénère les exports depuis le répertoire du projet avec les 
 uv run robobench report --runs runs --out reports
 ```
 
-Le rapport lit `runs/*/result.json` et crée `comparison.json`, `comparison.csv` et `comparison.html`. Il regroupe les répétitions par mission, niveau, agent, fournisseur et modèle. Chaque ligne liste les graines, répétitions comprises. Les durées, collisions, actions, requêtes, coûts et tokens ont chacun leur moyenne et leur propre effectif. La durée de mission mesure le temps réel de la boucle agentique. La durée totale inclut aussi le démarrage et l’arrêt du simulateur. Un zéro mesuré compte dans la moyenne. Une absence reste `null` en JSON, une cellule vide en CSV et un tiret en HTML.
+Le rapport lit `runs/*/result.json` et crée `comparison.json`, `comparison.csv` et `comparison.html`. Il regroupe les répétitions par mission, moteur, pince, niveau, agent, fournisseur, modèle et plafond de requêtes. Pour les anciennes traces, la mention `unknown` identifie un moteur ou une pince non documentés. Chaque ligne liste les graines, répétitions comprises. Les durées, collisions, actions, requêtes, coûts et tokens ont chacun leur moyenne et leur propre effectif. La durée de mission mesure le temps réel de la boucle agentique. La durée totale inclut aussi le démarrage et l’arrêt du simulateur. Un zéro mesuré compte dans la moyenne. Une absence reste `null` en JSON, une cellule vide en CSV et un tiret en HTML.
 
-Lire le taux de réussite avec son dénominateur `scored` et le total `runs`. Le juge retourne `true` pour une réussite, `false` pour un critère non atteint et `null` si la vérité terrain est insuffisante. Une perturbation manquée doit notamment être étudiée avant toute comparaison. Les fichiers mal formés bloquent le rapport. Un dossier sans `result.json` ne contribue pas au total. Vérifier les lancements interrompus et les motifs d’absence de verdict avant de tirer des conclusions. Ces statistiques sont descriptives.
+Lire le taux de réussite avec son dénominateur `scored` et le total `runs`. Le juge retourne `true` pour une réussite, `false` pour un critère non atteint et `null` si la vérité terrain est insuffisante ou si une erreur du fournisseur a interrompu l’essai. Une perturbation manquée doit notamment être étudiée avant toute comparaison. Les fichiers mal formés bloquent le rapport. Un dossier sans `result.json` ne contribue pas au total. Vérifier les lancements interrompus et les motifs d’absence de verdict avant de tirer des conclusions. Ces statistiques sont descriptives.
 
 Les tests de `tests/test_science.py` utilisent des séries fabriquées en mémoire et des répertoires temporaires. Ils vérifient le calcul des critères et des exports. Aucune mesure de modèle ni de simulation n’en découle.

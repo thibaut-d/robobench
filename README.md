@@ -1,71 +1,75 @@
 # RoboBench · Robotics Playground
 
-Comparer des modèles multimodaux généralistes aux commandes d’un manipulateur mobile dans NVIDIA Isaac Sim. Le modèle choisit les actions à partir des capteurs. Les contrôleurs exécutent les trajectoires. Un juge indépendant mesure le résultat dans le simulateur.
+RoboBench mesure ce qu’un modèle multimodal généraliste peut faire aux commandes d’un robot mobile manipulateur. Le modèle choisit les actions, le contrôleur pilote les moteurs et un juge indépendant analyse les trajectoires et les contacts. Le projet cible Windows et Linux. Les essais physiques ont été effectués sous Windows 11.
 
-**État expérimental.** Les tests CPU, la génération OpenUSD et la connexion MCP ont été exercés sous Windows. La prise physique sur base fixe, la mobilité, la stabilité et les mesures RGB-D restent à qualifier sur GPU. Aucun score de modèle n’est publié.
+**MuJoCo est le moteur par défaut.** Le robot utilise un bras UR10e à six axes et une pince Robotiq 2F-85. Isaac Sim 6.2 reste disponible comme second moteur avec la 2F-140. Le [journal de qualification](docs/suivi.md) sépare les essais de physique, les tests de clients et les résultats de modèles.
 
-## Démarrer sans GPU
+## Voir le robot saisir un cube
 
-Installer [UV](https://docs.astral.sh/uv/getting-started/installation/) et ouvrir un terminal à la racine du dépôt. UV sélectionne Python 3.12.
+Installer [UV](https://docs.astral.sh/uv/getting-started/installation/) puis exécuter depuis la racine du dépôt. UV sélectionne Python 3.12. La commande `assets` télécharge uniquement les modèles nécessaires depuis MuJoCo Menagerie et vérifie leur intégrité.
 
 ```sh
 uv sync --locked
-uv run robobench doctor
-uv run robobench missions
-uv run robobench export --scene room --seed 42 --out build/room-42.usda
-uv run pytest -m "not physics"
-uv run ruff check
-uv run ruff format --check
-uv run mypy
+uv run robobench assets
+uv run robobench demo
 ```
 
-L’export contient le décor, les corps rigides et les collisions de la scène, sans robot ni simulation. Choisir un nouveau nom à chaque export. Les tests de communication emploient des doublures identifiées. Il n’existe aucun remplacement automatique d’Isaac par une doublure.
+La démonstration autonome ferme la pince sur un cube de 5 cm, le lève de 20 cm, vérifie le contact des deux doigts pendant une seconde et le dépose 22 cm plus loin. Elle ne fait appel à aucun modèle IA. Ajouter `--headless` pour supprimer la fenêtre. Le répertoire affiché contient `pick-place.gif`, les captures, la trajectoire, les commandes et les mesures de `demo.json`. Le rendu des caméras nécessite toujours OpenGL.
 
-## Qualifier le robot
+## Commander le robot
 
-Utiliser la [distribution standalone NVIDIA Isaac Sim 6.2.0](docs/isaac.md) sur Windows 11 ou Ubuntu 22.04/24.04. Prévoir au minimum 32 Go de RAM, 50 Go de SSD et une RTX 4080 avec 16 Go de VRAM selon NVIDIA. Les assets du constructeur restent externes au dépôt.
-
-Dans PowerShell, utiliser `$env:ISAAC_ROOT = 'C:\isaacsim'`. Sous Linux, utiliser `export ISAAC_ROOT="$HOME/isaacsim"`. Adapter le chemin à l’installation. Le répertoire contient le lanceur Python de NVIDIA. Effectuer le premier démarrage interactif et vérifier les conditions de licence avant les essais.
+Lancer le processus de simulation dans un premier terminal. Il reste actif indépendamment des clients.
 
 ```sh
-uv run robobench tutorial
-uv run pytest -x -s -m physics
-uv run robobench sim --scene fixed --level C
+uv run robobench sim --scene bench --seed 42 --level C
 ```
 
-Le premier appel reproduit le test NVIDIA cuMotion du bras UR10e avec pince Robotiq 2F-140. Le deuxième rejoue ce test, puis lance le contrôleur du projet sur base fixe et les essais de navigation. Sans `ISAAC_ROOT`, pytest ignore ces tests. **Vérifier leur exécution effective avant toute campagne.**
+Après « Robobench ready », utiliser un deuxième terminal depuis le dépôt.
 
-La simulation continue entre les appels. Dans un second terminal, exécuter `uv run robobench call get_robot_state` ou `uv run robobench call stop`. Arrêter le processus avec Ctrl+C ou fermer Kit. Pour réinitialiser, relancer avec la même scène et la même graine.
+```sh
+uv run robobench call get_robot_state
+uv run robobench call get_lidar
+uv run robobench call stop
+```
 
-| Scène | Montage | Usage |
+Pour piloter la pince à partir d’une image, voir [l’exemple Python](docs/architecture.md) et [le guide MuJoCo](docs/mujoco.md). Fermer la fenêtre ou arrêter le processus avec Ctrl+C. Relancer avec la même graine pour reconstruire les conditions initiales.
+
+| Scène | Montage | Expérience |
 |---|---|---|
-| `fixed` | UR10e fixe, pince, cube au sol | Tester la manipulation élémentaire |
-| `bench` | Base différentielle, banc à trois cubes | Localiser, saisir, empiler |
-| `navigation` | Robot complet et obstacles | Mesurer la dérive des roues et les distances |
-| `room` | Pièce de 6 × 5 m et mobilier procédural | Explorer, transporter, trier et réagir à un déplacement |
+| `fixed` | Bras fixe et cube au sol | Prise, maintien et dépôt |
+| `bench` | Plateforme différentielle et trois cubes | Localisation et empilage |
+| `navigation` | Robot mobile et obstacles | Odométrie, rotation, LiDAR, arrêt sur collision |
+| `room` | Pièce de 6 × 5 m, deux tables, chaises, étagère et six objets | Inventaire, transport, tri et adaptation |
 
-## Expérimenter
+## Connecter une IA
 
-**Mode A · Client MCP.** Lancer `uv run robobench mcp --level C` via un client stdio connecté à la simulation ou choisir `native` pour une mission instrumentée. Voir [Claude Code, Codex et MHS](docs/agents.md). Les résultats de ces clients incluent les décisions de leur propre orchestration.
-
-**Mode B · Boucle commune.** Configurer [un modèle multimodal](docs/modeles.md) puis utiliser les [missions et critères](docs/science.md). Exemple avec un serveur local vLLM déjà opérationnel, sans clé, après validation physique. Chaque essai démarre son propre processus Kit.
+- **Client natif**. Configurer [Claude Code ou Codex via MCP](docs/agents.md). La commande `mcp` rejoint une simulation existante et `native` gère une mission instrumentée.
+- **Boucle commune**. Choisir un [profil de modèle](docs/modeles.md) puis exécuter les mêmes outils avec le superviseur Python. Les réponses et le contexte sont gérés par RoboBench.
 
 ```sh
+uv run robobench missions
 uv run python -m robobench.providers local
 uv run robobench bench --profiles local --missions 1 2 --repeat 3 --seed 42 --level B
 uv run robobench report --runs runs --out reports
 ```
 
-Les trois graines sont 42, 43 et 44 pour chaque mission. Pour les profils externes, la CLI exige une activation explicite et un plafond de requêtes par essai. Un plafond en requêtes ne fixe pas le montant facturable. N’utiliser que des budgets autorisés et vérifier la destination des images.
+Cet exemple suppose un serveur de vision local déjà démarré sur le port 8000, avec l’alias `local-vision`. Une [recette pour Qwen et llama.cpp](docs/mujoco.md#premiers-essais-avec-un-modèle-local) est disponible. Les profils distants exigent `--allow-remote` et un plafond de requêtes par essai. Ce plafond ne fixe pas le coût. Vérifier le budget autorisé et la destination des images avant tout appel.
 
-Les niveaux A, B et C ajoutent progressivement la profondeur et la géométrie 3D à la vision RGB. Les rapports `comparison.json`, `comparison.csv` et `comparison.html` distinguent modèle, fournisseur, orchestration, mission et niveau. Les mesures indisponibles restent absentes des moyennes.
+Les [dix missions](docs/science.md) partagent trois niveaux d’assistance. Le niveau A fournit le RGB et la proprioception, B ajoute la profondeur et C ajoute la géométrie 3D et le LiDAR. Les exports JSON, CSV et HTML distinguent les moteurs, les pinces et les orchestrations. Le juge utilise des traces privées et laisse les mesures inconnues à `null`.
 
-## Pour contribuer
+## Second moteur et tests
 
-- [Architecture, API Python et critères de passage](docs/architecture.md)
-- [Robot, installation et essais physiques](docs/isaac.md)
-- [Protocole scientifique](docs/science.md) et [connecteurs](docs/modeles.md)
-- [Travaux réalisés et suite des validations](docs/suivi.md)
-- [Instructions pour les contributions assistées](AGENTS.md)
+Après [installation séparée d’Isaac Sim](docs/isaac.md), configurer `ISAAC_ROOT`, exécuter `uv run robobench tutorial` puis `uv run robobench sim --engine isaac --scene fixed`. Le même sélecteur existe pour `bench` et `native`. Aucun basculement automatique entre simulateurs. L’export `uv run robobench export --scene room --seed 42 --out build/room-42.usda` produit le décor OpenUSD seul.
 
-Le code original est distribué sous [licence MIT](LICENSE). Les composants NVIDIA, les modèles et les services tiers conservent leurs propres licences. Ce projet est destiné aux robots simulés.
+```sh
+uv run robobench doctor
+uv run pytest -m "not physics and not mujoco"
+uv run pytest -m mujoco -rs
+uv run ruff check
+uv run ruff format --check
+uv run mypy
+```
+
+Le marqueur historique `physics` est réservé aux trois essais NVIDIA. Les essais MuJoCo du robot utilisent le marqueur `mujoco`. Vérifier les tests ignorés avec `-rs`. Les tests logiciels incluent de petites scènes de caméra et des doublures de protocole identifiées.
+
+Le code original est sous [licence MIT](LICENSE). Modèles robotiques, composants NVIDIA et modèles d’IA gardent leurs propres licences. Consulter [AGENTS.md](AGENTS.md) avant de contribuer. Le logiciel est conçu pour la simulation uniquement.

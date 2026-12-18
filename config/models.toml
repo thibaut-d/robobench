@@ -5,6 +5,13 @@ protocol = "chat"
 base_url = "http://127.0.0.1:8000/v1"
 model = "local-vision"  # alias de déploiement --served-model-name
 
+[qwen]
+provider = "llama.cpp"
+protocol = "chat"
+base_url = "http://127.0.0.1:19856/v1"
+model = "Qwen3.5-0.8B-Q4_K_M"
+max_tokens = 384
+
 [astra]
 provider = "openai"
 protocol = "responses"

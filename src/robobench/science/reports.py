@@ -10,7 +10,16 @@ from pathlib import Path
 from typing import Any
 
 Row = dict[str, Any]
-_DIMENSIONS = ("mission", "level", "agent", "provider", "model")
+_DIMENSIONS = (
+    "mission",
+    "level",
+    "agent",
+    "provider",
+    "model",
+    "engine",
+    "gripper",
+    "request_limit",
+)
 _MEASURES = {
     "actions": "Actions",
     "seconds": "Durée de mission (s)",
@@ -52,6 +61,16 @@ def _summarize(records: list[Row]) -> Row:
 
 def _read(path: Path) -> Row:
     run = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(run, dict):
+        # Older files predate explicit simulator and gripper provenance.
+        run.setdefault("engine", "unknown")
+        run.setdefault("gripper", "unknown")
+        # A short integration probe and a full campaign have distinct budgets.
+        config = path.with_name("config.json")
+        limit = run.get("max_requests")
+        if limit is None and config.exists():
+            limit = json.loads(config.read_text(encoding="utf-8")).get("max_requests")
+        run["request_limit"] = str(limit) if type(limit) is int else "unknown"
     if (
         not isinstance(run, dict)
         or not all(type(run.get(k)) is int for k in ("mission", "seed"))
@@ -86,9 +105,12 @@ def _html(rows: list[Row]) -> str:
 
     labels = (
         "Modèle",
+        "Moteur",
+        "Pince",
         "Mission",
         "Niveau",
         "Agent",
+        "Plafond de requêtes",
         "Essais",
         "Réussite",
         "Sans verdict",
@@ -106,9 +128,12 @@ def _html(rows: list[Row]) -> str:
         )
         values = [
             f"{cell(row['model'])}<br><small>{cell(row['provider'])}</small>",
+            cell(row["engine"]),
+            cell(row["gripper"]),
             cell(row["mission"]),
             cell(row["level"]),
             cell(row["agent"]),
+            cell(row["request_limit"]),
             cell(row["runs"]),
             success,
             cell(row["runs"] - row["scored"]),

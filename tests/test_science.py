@@ -213,3 +213,29 @@ def test_report_rejects_empty_or_invalid_results(tmp_path: Path) -> None:
     make_run(tmp_path, 1, cost_usd=-1)
     with pytest.raises(ValueError):
         report(tmp_path, tmp_path)
+
+
+def test_report_splits_engines_and_legacy_results(tmp_path: Path) -> None:
+    make_run(tmp_path, 0)
+    make_run(tmp_path, 1, engine="isaac", gripper="2F-140")
+    make_run(tmp_path, 2, engine="mujoco", gripper="2F-85")
+    make_run(tmp_path, 3, engine="mujoco", gripper="2F-140")
+    rows = report(tmp_path, tmp_path)
+    assert len(rows) == 4 and all(r["runs"] == 1 for r in rows)
+    assert {(r["engine"], r["gripper"]) for r in rows} == {
+        ("isaac", "2F-140"),
+        ("mujoco", "2F-85"),
+        ("mujoco", "2F-140"),
+        ("unknown", "unknown"),
+    }
+    for extension in ("csv", "json", "html"):
+        output = (tmp_path / f"comparison.{extension}").read_text(encoding="utf-8")
+        for value in ("mujoco", "isaac", "2F-140", "2F-85", "unknown"):
+            assert value in output
+
+
+def test_report_splits_short_probes_and_longer_runs(tmp_path: Path) -> None:
+    make_run(tmp_path, 0, max_requests=3)
+    make_run(tmp_path, 1)
+    (tmp_path / "1" / "config.json").write_text('{"max_requests":8}', encoding="utf-8")
+    assert {row["request_limit"] for row in report(tmp_path, tmp_path)} == {"3", "8"}

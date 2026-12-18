@@ -17,6 +17,7 @@ Les fiches officielles ci-dessous ont été consultées le 18 décembre 2026. El
 | `flash` | [mistral-5-flash](https://docs.mistral.ai/models/mistral-5-flash) en préversion publique | Chat Completions | `MISTRAL_API_KEY` |
 | `nano` | [mistral-5-nano](https://docs.mistral.ai/models/mistral-5-nano) en préversion publique | Chat Completions | `MISTRAL_API_KEY` |
 | `local` | `local-vision`, alias défini par l'opérateur | Chat Completions | aucune |
+| `qwen` | [Qwen3.5-0.8B-Q4_K_M et projecteur visuel](mujoco.md#premiers-essais-avec-un-modèle-local) | llama.cpp, Chat Completions | aucune |
 
 Pour comparer Astra et Sol **de la même génération**, sélectionner `astra62` et `sol`. L'abonnement ChatGPT et la facturation API sont gérés séparément, comme le précise le [guide de démarrage OpenAI](https://developers.openai.com/api/docs/quickstart). Pour Mistral, contrôler les capacités du compte avant de retenir un modèle en préversion.
 

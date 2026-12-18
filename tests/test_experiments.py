@@ -81,7 +81,7 @@ def test_benchmark(monkeypatch, tmp_path):
     monkeypatch.setattr(
         launch,
         "command",
-        lambda root: [sys.executable, str(Path(__file__).with_name("worker_double.py"))],
+        lambda root, engine: [sys.executable, str(Path(__file__).with_name("worker_double.py"))],
     )
 
     def handler(req):
@@ -114,6 +114,11 @@ def test_benchmark(monkeypatch, tmp_path):
     profile = load(Path("config/models.toml"), "local", transport=httpx.MockTransport(handler))
     folder = benchmark.experiment(tmp_path, tmp_path, profile, 2, 0, "B", 1)
     result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
+    assert result["engine"] == "mujoco" and result["gripper"] == "2F-85"
+    assert (
+        json.loads((folder / "config.json").read_text(encoding="utf-8"))["simulator"]["engine"]
+        == "mujoco"
+    )
     assert result["success"] and result["input_tokens"] == 15 and result["cost_usd"] is None
     assert (folder / "settled").exists()
     assert result["sim_seconds"] >= 0.65
@@ -130,9 +135,10 @@ def test_remote_requires_budget(tmp_path):
             benchmark.experiment(tmp_path, tmp_path, model, 1, 1, "C", limit, allow_remote=allow)
 
 
-def test_native(monkeypatch, tmp_path):
+@pytest.mark.parametrize(("engine", "gripper"), [("mujoco", "2F-85"), ("isaac", "2F-140")])
+def test_native(monkeypatch, tmp_path, engine, gripper):
     monkeypatch.setattr(native, "session", synthetic)
-    trial = native.Trial(tmp_path, tmp_path, 2, 0, "B", "host", "test", "test")
+    trial = native.Trial(tmp_path, tmp_path, 2, 0, "B", "host", "test", "test", engine=engine)
     with pytest.raises(RobotError, match="BEGIN_REQUIRED"):
         trial.call("observe", {})
     intro = trial.call("begin", {})
@@ -141,6 +147,13 @@ def test_native(monkeypatch, tmp_path):
     with pytest.raises(RobotError, match="TRIAL_CLOSED"):
         trial.call("begin", {})
     assert trial.state["success"] and trial.state["agent"] == "native/host"
+    assert trial.state["engine"] == engine and trial.state["gripper"] == gripper
+    assert (
+        json.loads((trial.folder / "config.json").read_text(encoding="utf-8"))["simulator"][
+            "engine"
+        ]
+        == engine
+    )
     assert trial.state["input_tokens"] is None
 
 

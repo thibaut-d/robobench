@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from .api import Robot, catalog
@@ -17,7 +18,13 @@ from .scenes import SCENES
 def doctor() -> None:
     print("Python", sys.version)
     print("Espace libre (Go)", round(shutil.disk_usage(".").free / 1e9, 1))
-    print("Isaac Sim 6.2 · référence NVIDIA : RTX 4080, 16 Go VRAM, 32 Go RAM, SSD 50 Go")
+    try:
+        print("MuJoCo", version("mujoco"), "· moteur par défaut · pince Robotiq 2F-85")
+    except PackageNotFoundError:
+        print("MuJoCo absent. Exécuter uv sync --locked.")
+    print(
+        "Isaac Sim 6.2 (optionnel) · référence NVIDIA : RTX 4080, 16 Go VRAM, 32 Go RAM, SSD 50 Go"
+    )
     if shutil.which("nvidia-smi"):
         subprocess.run(
             ["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv"],
@@ -32,6 +39,9 @@ def main() -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor")
     sub.add_parser("missions")
+    sub.add_parser("assets", help="Préparer les modèles MuJoCo UR10e et Robotiq 2F-85")
+    demo = sub.add_parser("demo", help="Exécuter la démonstration de préhension MuJoCo")
+    demo.add_argument("--headless", action="store_true")
     export = sub.add_parser("export")
     export.add_argument("--out", type=Path, required=True)
     export.add_argument("--scene", choices=SCENES, default="room")
@@ -60,21 +70,44 @@ def main() -> None:
     bench.add_argument("--max-requests", type=int)
     bench.add_argument("--allow-remote", action="store_true")
     for p in (sim, bench, tutorial, native):
-        p.add_argument("--isaac", type=Path, default=os.getenv("ISAAC_ROOT"))
-    for p in (bench, sim, rep, native):
+        p.add_argument("--isaac", type=Path, help="Installation NVIDIA (sélectionne Isaac Sim)")
+    for p in (bench, sim, rep, native, demo):
         p.add_argument("--runs", type=Path, default=Path("runs"))
     for p in (sim, bench, native):
+        p.add_argument(
+            "--engine", choices=("mujoco", "isaac"), help="Moteur de simulation (défaut : mujoco)"
+        )
         p.add_argument("--seed", type=int, default=0)
     for p in (sim, mcp, rpc, bench, native):
         p.add_argument("--level", choices=("A", "B", "C"), default="C")
     for p in (sim, mcp, rpc):
         p.add_argument("--port", type=int, default=PORT)
     options = parser.parse_args()
-    if hasattr(options, "isaac") and not options.isaac:
-        parser.error("Indiquer --isaac ou ISAAC_ROOT (installation binaire Isaac Sim 6.2)")
+    if options.cmd in ("sim", "bench", "native", "tutorial"):
+        if options.cmd == "tutorial":
+            options.engine = "isaac"
+        elif options.engine is None:
+            options.engine = "isaac" if options.isaac else "mujoco"
+        if options.engine == "mujoco" and options.isaac:
+            parser.error("--engine mujoco est incompatible avec --isaac")
+        if options.engine == "isaac" and not options.isaac:
+            if not (root := os.getenv("ISAAC_ROOT")):
+                parser.error("Indiquer --isaac ou ISAAC_ROOT (installation binaire Isaac Sim 6.2)")
+            options.isaac = Path(root)
     match options.cmd:
         case "doctor":
             doctor()
+        case "assets":
+            from .mj.assets import fetch
+
+            print(fetch())
+        case "demo":
+            from .launch import directory
+            from .mj.demo import run as run_demo
+
+            folder = directory(options.runs)
+            print(folder, flush=True)
+            run_demo(folder, options.headless)
         case "export":
             from .scenes import export_usd
 
@@ -84,7 +117,7 @@ def main() -> None:
 
             run(options.isaac, options.controller)
         case "sim":
-            from .launch import develop, directory
+            from .launch import develop, directory, hardware
 
             folder = directory(options.runs)
             print(folder, flush=True)
@@ -92,6 +125,7 @@ def main() -> None:
                 options.isaac,
                 folder,
                 dict(
+                    **hardware(options.engine),
                     experiment=False,
                     scene=options.scene,
                     seed=options.seed,
@@ -119,6 +153,7 @@ def main() -> None:
                 options.agent,
                 options.model,
                 options.provider,
+                engine=options.engine,
             )
             try:
                 asyncio.run(serve_trial(trial))
@@ -146,7 +181,7 @@ def main() -> None:
             from .launch import command
             from .providers import load
 
-            command(options.isaac)
+            command(options.isaac, options.engine)
             if options.repeat < 1:
                 parser.error("--repeat doit être positif")
             models = [load(options.config, k) for k in options.profiles]
@@ -167,6 +202,7 @@ def main() -> None:
                                 options.level,
                                 options.max_requests,
                                 options.allow_remote,
+                                engine=options.engine,
                             ),
                             flush=True,
                         )

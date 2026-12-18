@@ -1,48 +1,82 @@
-"""Standalone Isaac launcher. Execute using NVIDIA's python.bat or python.sh."""
+"""Run an isolated simulation with MuJoCo or the NVIDIA standalone interpreter."""
 
 import json
 import os
 import sys
 import time
 from pathlib import Path
+from typing import Protocol
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from robobench.api import Data
-from robobench.ipc import Engine, Server
-from robobench.isaac import Simulator
+from robobench.ipc import Backend, Engine, Server
 from robobench.journal import append, record, save
 from robobench.scenes import palette
 
 
-class Traced(Simulator):
-    trace: Path | None = None
-    last: float = -1
-    moved = False
-    colors: dict[str, str] | None = None
+class Simulator(Backend, Protocol):
+    def is_running(self) -> bool: ...
+    def snapshot(self) -> Data: ...
+    def disturb(self) -> None: ...
+    def close(self) -> None: ...
 
-    def sample(self, force: bool = False) -> None:
-        if self.trace:
-            sample = self.snapshot()
-            if force or sample["time"] - self.last >= 0.095:
-                append(self.trace, **sample, moved=self.moved, colors=self.colors)
-                self.last = sample["time"]
 
-    def step(self) -> None:
-        super().step()
-        self.sample()
+class Trace:
+    """A private, simulation-time trace including motion during blocking commands."""
 
-    def disturb(self) -> None:
-        from isaacsim.core.experimental.prims import RigidPrim
+    def __init__(self, folder: Path, cfg: Data) -> None:
+        self.path = folder / "truth.jsonl"
+        self.last: float | None = None
+        self.moved = False
+        self.colors = palette(cfg["seed"]) if cfg["scene"] == "room" else None
 
-        # A lateral impulse at the cube centre, no change of pose or joint.
-        from robobench.isaac.runtime import DT
+    def sample(self, sim: Simulator, force: bool = False) -> None:
+        # Some engines also step during construction, before all sensors are ready.
+        if self.last is None and not force:
+            return
+        sample = sim.snapshot()
+        if self.last is None or force or sample["time"] - self.last >= 0.095:
+            append(self.path, **sample, moved=self.moved, colors=self.colors)
+            self.last = sample["time"]
 
-        cube = RigidPrim("/World/Playground/red1")
-        cube.apply_forces([[0.06 * 1.25 / DT, 0.0, 0.0]])
-        self.step()
-        self.moved = True
+
+def create(cfg: Data, trace: Trace) -> Simulator:
+    """Import only the selected simulator in its own Python environment."""
+    if cfg["engine"] == "mujoco":
+        from robobench.mj import Simulator as MuJoCo
+
+        class TracedMuJoCo(MuJoCo):
+            def step(self) -> None:
+                super().step()
+                trace.sample(self)
+
+        return TracedMuJoCo(cfg["scene"], cfg["seed"], cfg["headless"])
+
+    if cfg["engine"] != "isaac":
+        raise ValueError("Moteur inconnu")
+
+    from robobench.isaac import Simulator as Isaac
+
+    class TracedIsaac(Isaac):
+        def step(self) -> None:
+            super().step()
+            trace.sample(self)
+
+        def is_running(self) -> bool:
+            return bool(self.app.is_running())
+
+        def disturb(self) -> None:
+            from isaacsim.core.experimental.prims import RigidPrim
+
+            from robobench.isaac.runtime import DT
+
+            cube = RigidPrim("/World/Playground/red1")
+            cube.apply_forces([[0.06 * 1.25 / DT, 0.0, 0.0]])
+            self.step()
+
+    return TracedIsaac(cfg["scene"], cfg["seed"], cfg["headless"])
 
 
 def run(cfg: Data) -> None:
@@ -51,9 +85,8 @@ def run(cfg: Data) -> None:
     if isolated and not token:
         raise ValueError("Token requis")
     folder = Path(cfg["folder"])
-    sim = Traced(cfg["scene"], cfg["seed"], cfg["headless"])
-    if cfg["scene"] == "room":
-        sim.colors = palette(cfg["seed"])
+    trace = Trace(folder, cfg)
+    sim = create(cfg, trace)
     count = 0
 
     def track(name: str, args: Data, response: Data) -> None:
@@ -62,26 +95,34 @@ def run(cfg: Data) -> None:
         record(folder, count, name, args, response.get("result", response), sim.snapshot()["time"])
         if cfg.get("disturb_at") == count:
             sim.disturb()
+            trace.moved = True
 
     try:
         engine = Engine(sim, cfg["level"], token, track)
         with Server(engine, cfg["port"]) as server:
+            trace.sample(sim, True)
             server.start()
-            sim.trace = folder / "truth.jsonl"
-            sim.sample(True)
-            save(folder / "ready.json", {"port": server.server_address[1]})
-            print("Robobench ready", server.server_address, flush=True)
-            start = time.monotonic()
             try:
-                while sim.app.is_running() and not (folder / "end").exists():
-                    if isolated and time.monotonic() - start > cfg["max_seconds"] + 10:
+                save(folder / "ready.json", {"port": server.server_address[1]})
+                print("Robobench ready", cfg["engine"], server.server_address, flush=True)
+                start = time.monotonic()
+                end = folder / "end"
+                while sim.is_running() and not end.exists():
+                    now = time.monotonic()
+                    if isolated and now - start > cfg["max_seconds"] + 10:
                         break
+                    previous = count
                     engine.tick()
-                if isolated and sim.app.is_running():
+                    # One idle step is 10 ms in MuJoCo. Commands run at solver speed.
+                    if cfg["engine"] == "mujoco" and previous == count:
+                        remaining = now + 0.01 - time.monotonic()
+                        if remaining > 0:
+                            time.sleep(remaining)
+                if isolated and sim.is_running():
                     target = sim.snapshot()["time"] + 0.65
                     while sim.snapshot()["time"] < target:
                         sim.step()
-                    sim.sample(True)
+                    trace.sample(sim, True)
                     (folder / "settled").touch()
             finally:
                 server.shutdown()

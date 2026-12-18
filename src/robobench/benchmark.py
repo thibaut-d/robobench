@@ -8,7 +8,7 @@ from pathlib import Path
 from . import agent
 from .api import Data, Level, catalog
 from .journal import save
-from .launch import directory, session
+from .launch import EngineName, directory, hardware, session
 from .providers import Provider
 from .science import MISSIONS, evaluate
 
@@ -30,7 +30,7 @@ def score(folder: Path, state: Data) -> Data:
 
 
 def experiment(
-    root: Path,
+    root: Path | None,
     runs: Path,
     model: Provider,
     mission: int,
@@ -38,6 +38,7 @@ def experiment(
     level: Level,
     requests: int | None,
     allow_remote: bool = False,
+    engine: EngineName = "mujoco",
 ) -> Path:
     if not model.settings["local"] and (not allow_remote or requests is None):
         raise ValueError("Profil externe : --allow-remote et --max-requests requis")
@@ -47,6 +48,7 @@ def experiment(
         raise ValueError("Budget de requêtes invalide")
     folder = directory(runs)
     cfg = dict(
+        **hardware(engine),
         experiment=True,
         scene=task.scene,
         seed=seed,
@@ -68,9 +70,11 @@ def experiment(
         ),
     )
     state: Data = dict(
+        **hardware(engine),
         model=model.settings["model"],
         provider=model.settings["provider"],
         agent="generic",
+        max_requests=limit,
         mission=mission,
         seed=seed,
         level=level,

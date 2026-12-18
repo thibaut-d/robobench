@@ -1,20 +1,44 @@
 # Journal de reprise · 18 décembre 2026
 
-## État observé
+## Environnement et portée
 
-Dernier contrôle Windows sous Python 3.12.13, le 18 décembre 2026. **73 tests réussis, 3 tests physiques ignorés.** Ruff, formatage, mypy et construction de la roue Python validés. Le test d’intégration de campagne démarre un processus Python distinct avec une doublure explicite dans `tests/worker_double.py`. Il vérifie la séparation des données, l’arrêt, le calcul du verdict et les exports.
+Les mesures ci-dessous proviennent d’un PC Windows 11 avec Intel Core i7-11800H, 32 Go de RAM et RTX 3060 Laptop 6 Go, pilote 528.92. UV 0.11.8 a installé Python 3.12.13 et MuJoCo 4.2.0. Les essais utilisent le solveur CPU et le rendu OpenGL. Aucun changement de pilote. Linux et les autres GPU restent à qualifier.
 
-- Windows 11, RTX 3060 Laptop 6 Go, pilote 528.92, environ 14 Go libres et 32 Go de RAM. Matériel et espace sous les prérequis publiés pour Isaac Sim 6.2. L’installation de Kit et les essais de physique ont été différés. Le pilote système n’a pas été modifié.
-- UV 0.11.8 et Python 3.12.13. Environnement verrouillé, OpenUSD 26.11 pour les tests CPU et MCP Python 1.30.0. Quatre scènes construites en mémoire. La pièce exportée pour la graine 42 a été rouverte avec six corps dynamiques.
-- Composition des références NVIDIA vérifiée ponctuellement sur CPU. Les tests reproductibles du dépôt utilisent un petit asset synthétique en mémoire pour contrôler les ancrages. Aucun fichier NVIDIA fourni.
-- SDK MCP testé par véritable sous-processus stdio sur un serveur de commandes avec doublure. Claude Code 2.1.346 a indiqué « Connected » dans une configuration locale temporaire. La syntaxe de configuration de Codex CLI 0.177.3 a été vérifiée. Aucune conversation commerciale exécutée.
-- Tests HTTP synthétiques pour quatre formats de fournisseurs et le streaming. Deux orchestrations exercées sur traces synthétiques. Aucun modèle réel évalué. Les fiches d’API publiques ne garantissent pas l’accès d’un compte.
-- Les tests logiciels couvrent aussi les budgets, le filtrage, les délais, l’arrêt concurrent, les dix juges et les rapports. Les trois tests PhysX sont ignorés en l’absence du lanceur NVIDIA.
+Les tests avec opérateur scripté servent à vérifier les mécanismes physiques. Seuls les appels aux modèles, avec une mission et un juge indépendant, donnent un résultat d’IA. Les parcours en coordonnées connues ne sont pas des compétences accessibles aux agents.
 
-## Suite dans l’ordre
+La suite complète a donné 105 tests réussis et 3 tests Isaac Sim ignorés en 68,64 s. Ruff, le contrôle du format et mypy ont réussi. Une installation isolée de la roue Python a chargé la scène fixe et avancé la simulation de 0,5 s.
 
-1. Sur une machine compatible, vérifier la distribution 6.2.0 et le cache d’assets puis suivre [les essais physiques](isaac.md). Archiver le pilote, les versions et les sorties. Reproduire d’abord le tutoriel, puis la prise sur base fixe. Si un test échoue, traiter la cause avant de comparer des modèles.
-2. Contrôler sous Kit l’orientation du poignet, le retard image-profondeur, la persistance des événements de contact et l’offset du centre de prise. Mesurer l’odométrie sur plusieurs sols et comparer aux poses privées. Éprouver le robot chargé et qualifier les auto-collisions, actuellement désactivées. Tester les protections en cas de perte du client.
-3. Vérifier la stabilité de la tour, le maintien en posture repliée, le transport et la perturbation par impulsion. Les meubles et contenants utilisent des primitives simples. Le réalisme des matériaux, le volume intérieur des récipients et le bruit des capteurs restent à améliorer. Les missions de description et d’inventaire reposent sur des effectifs structurés.
-4. Qualifier `native` avec un hôte sans accès au dépôt, et le mode générique sur un serveur local de vision. Contrôler les permissions, les doublons de requêtes et le coût avant toute campagne externe autorisée. Conserver les séries natives séparées des séries génériques.
-5. Pour chaque changement du protocole, versionner les critères et réexaminer la comparabilité des séries. Étudier ensuite les niveaux D à F et la publication du standard MHS.
+## Qualification MuJoCo
+
+| Essai | Observation |
+|---|---|
+| Démonstration sur base fixe | Avec fenêtre et hors écran, maintien bilatéral du cube pendant 1 s à 22,4 cm de hauteur, déplacement latéral de 22 cm, erreur de dépôt de 0,80 mm |
+| Caméras et géométrie | Deux PNG 640 × 480 et cartes de profondeur. Prise à partir d’un pixel choisi manuellement, cube levé de 15 cm sur le banc, graine 42 |
+| Mobilité | 39,8 cm au sol pour 40 cm commandés. Cap de 0,592 rad pour 0,600 demandé. Arrêt sur obstacle et glissement mesuré par rapport aux roues |
+| Assemblage | Masse d’environ 156,75 kg dans le modèle numérique, marge statique d’environ 17,8 cm en posture repliée. Contrôle du centre de masse et des inerties |
+| Empilage | Sur la graine 42, les trois cubes ont formé une tour avec un décalage horizontal maximal inférieur à 1 mm |
+| Transport | Cube levé de plus de 20 cm, posture repliée, recul, demi-tour, avance et dépôt sur la table opposée. Les deux doigts restent en contact pendant le trajet |
+| Tri | Trois cubes dans leurs bandes cibles, sans contact résiduel avec la pince |
+| Perturbation | Impulsion appliquée au 30e appel, déplacement mesuré de 7,5 cm sur la graine 42 |
+| MCP scripté | Mission 4, mouvement de 60 cm demandé par stdio, arrêt à environ 65 cm du bord et verdict positif du juge |
+
+Reproduire ces contrôles avec `uv run robobench assets`, `uv run robobench demo --headless` et `uv run pytest -m mujoco -rs`. Les fichiers de contrôle sont dans `tests/test_mj_tasks.py`, `tests/test_mj_sensors.py`, `tests/test_mobile.py`, `tests/test_engines.py` et `tests/test_mcp_mujoco.py`. Les tests de la plateforme seule vérifient également que les roues ne propulsent pas la base dans le vide.
+
+## Clients et modèles
+
+- **Claude Code** a utilisé une configuration éphémère, le serveur local llama.cpp et Qwen3.5-0.8B. Sur consigne explicite, le client a appelé `move_arm_to_pose` avec `home` sur la simulation fixe. Cet essai ne mesure pas un modèle Claude.
+- **Codex** a obtenu un PNG 640 × 480 et déplacé le bras en posture `home` par les appels directs `mcpServer/tool/call` du serveur d’application. Le test distinct de `codex exec` avec le même petit modèle local a échoué. Le serveur llama.cpp a rejeté l’ordre des messages système et signalé des outils de type namespace non pris en charge. La boucle autonome Codex avec ce modèle reste à qualifier.
+- **Boucle générique**. Quatre essais locaux avec Qwen3.5-0.8B Q4_K_M et son projecteur F16, niveau C, graines 42 et 43. Avec une limite de trois requêtes par essai, le modèle a donné deux comptages incorrects en mission 2. Il a épuisé les deux budgets en mission 5. La chaîne a bien traité des appels d’outils, des observations et des erreurs. Cet échantillon ne permet pas de classer les modèles.
+- **Série à huit requêtes maximum**. Avec le même modèle, niveau C et graine 42, la localisation du cube a donné une erreur de 29,3 cm après quatre requêtes. En navigation, le contrôleur a refusé les commandes du bras dont l’orientation était invalide. L’attente du modèle a atteint le délai maximal de la mission après 240 s. Le rapport classe cette tentative sans verdict (`provider_error`). Sur les deux séries, cinq essais ont été évalués, aucun n’a réussi et un sixième reste sans verdict.
+- Les autres connecteurs sont exercés sur réponses HTTP synthétiques. Aucune campagne d’inférence payante. Les coûts extrapolés affichés par un hôte pour un modèle local ne sont pas interprétés comme des dépenses.
+
+## Second moteur
+
+Le matériel et l’espace disponible sont sous les exigences publiées pour Isaac Sim 6.2. Les trois essais NVIDIA restent ignorés sur cette machine. La composition des références UR10e a été inspectée avec OpenUSD, sans rendu RTX ni pas PhysX. Sur une machine compatible, suivre [la qualification NVIDIA](isaac.md) en commençant par le tutoriel officiel en base fixe et la pince 2F-140. Le comportement des deux pinces et les résultats des deux moteurs ne sont pas interchangeables.
+
+## Suite
+
+1. Étendre les contrôles physiques à plusieurs graines et varier les masses, le frottement et les trajectoires. Examiner les limites de portée et les collisions lors d’approches non programmées.
+2. Évaluer d’autres modèles de vision avec le même budget et le même contexte. Vérifier la robustesse aux changements d’éclairage et d’inventaire. Les missions de description et d’inventaire emploient encore des effectifs structurés.
+3. Qualifier les clients natifs en environnement isolé. Conserver les séries de développement séparées. Vérifier sous Linux le rendu hors écran et les dépendances OpenGL.
+4. Qualifier le second moteur et comparer les observations et les contrôleurs sur une scène étalon. Les niveaux D à F et le connecteur MHS restent à étudier.

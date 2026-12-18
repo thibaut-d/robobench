@@ -1,18 +1,35 @@
-"""Orchestrate one independent Kit process per seed."""
+"""Orchestrate one independent simulator process per seed."""
 
 import json
 import os
 import secrets
 import subprocess
+import sys
 import time
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from importlib.metadata import version
 from pathlib import Path
+from typing import Literal
 
 from .api import Data, Robot
 from .ipc import Client
 from .journal import save
+
+type EngineName = Literal["mujoco", "isaac"]
+
+
+def hardware(engine: EngineName) -> dict[str, str]:
+    grippers = {"mujoco": "2F-85", "isaac": "2F-140"}
+    if engine not in grippers:
+        raise ValueError(f"Moteur inconnu : {engine}")
+    details = {"engine": engine, "gripper": grippers[engine]}
+    if engine == "mujoco":
+        from .mj.assets import REVISION
+
+        details.update(engine_version=version("mujoco"), assets_revision=REVISION)
+    return details
 
 
 def directory(runs: Path) -> Path:
@@ -21,11 +38,18 @@ def directory(runs: Path) -> Path:
     return folder
 
 
-def command(root: Path) -> list[str]:
+def command(root: Path | None, engine: EngineName) -> list[str]:
+    worker = str(Path(__file__).with_name("worker.py"))
+    if engine == "mujoco":
+        return [sys.executable, worker]
+    if engine != "isaac":
+        raise ValueError(f"Moteur inconnu : {engine}")
+    if root is None:
+        raise ValueError("Indiquer --isaac ou ISAAC_ROOT pour Isaac Sim")
     path = root.resolve() / ("python.bat" if os.name == "nt" else "python.sh")
     if not path.is_file():
         raise FileNotFoundError(f"Lanceur Isaac Sim absent : {path}")
-    return [str(path), str(Path(__file__).with_name("worker.py"))]
+    return [str(path), worker]
 
 
 def environment(cfg: Data, folder: Path, token: str) -> dict[str, str]:
@@ -40,26 +64,35 @@ def environment(cfg: Data, folder: Path, token: str) -> dict[str, str]:
     return env
 
 
-def develop(root: Path, folder: Path, cfg: Data) -> None:
+def develop(root: Path | None, folder: Path, cfg: Data) -> None:
     save(folder / "config.json", cfg)
     subprocess.run(
-        command(root), env=environment(cfg, folder, os.getenv("ROBOBENCH_TOKEN", "")), check=True
+        command(root, cfg["engine"]),
+        env=environment(cfg, folder, os.getenv("ROBOBENCH_TOKEN", "")),
+        check=True,
     )
 
 
 @contextmanager
-def session(root: Path, folder: Path, cfg: Data) -> Iterator[Robot]:
+def session(root: Path | None, folder: Path, cfg: Data) -> Iterator[Robot]:
     token = secrets.token_urlsafe(32)
     ready = folder / "ready.json"
     with (folder / "engine.log").open("wb") as log:
         proc = subprocess.Popen(
-            command(root), env=environment(cfg, folder, token), stdout=log, stderr=subprocess.STDOUT
+            command(root, cfg["engine"]),
+            env=environment(cfg, folder, token),
+            # The supervisor may be an MCP server with a live JSON-RPC stdin pipe.
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
         )
         try:
             until = time.monotonic() + 600
             while not ready.exists():
                 if proc.poll() is not None or time.monotonic() > until:
-                    raise RuntimeError("Échec du démarrage Isaac, voir engine.log")
+                    raise RuntimeError(
+                        f"Échec du démarrage {cfg['engine']}, voir {folder / 'engine.log'}"
+                    )
                 time.sleep(0.2)
             port = json.loads(ready.read_text(encoding="utf-8"))["port"]
             yield Robot(Client(port, token), cfg["level"])

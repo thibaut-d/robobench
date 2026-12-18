@@ -1,4 +1,4 @@
-"""Catalogue partagé par les clients et le processus Kit. Dépend uniquement de Python."""
+"""Catalogue partagé par les clients et les moteurs de simulation. Python standard."""
 
 from __future__ import annotations
 
