@@ -1,0 +1,37 @@
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[project]
+name = "robobench"
+version = "0.1.0"
+description = "Robotics Playground – expériences multimodales sous Isaac Sim"
+requires-python = ">=3.12,<3.13"
+dependencies = ["mcp>=1.28,<2", "httpx>=0.28,<1", "pydantic>=2.11,<3"]
+
+[project.scripts]
+robobench = "robobench.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.14", "mypy>=1.17", "numpy>=2", "usd-core==26.11"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I","UP","B"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+disallow_untyped_defs = true
+warn_unused_ignores = true
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["pxr.*","omni.*","isaacsim.*","carb.*","warp.*","usdrt.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["physics: tests nécessitant NVIDIA Isaac Sim"]

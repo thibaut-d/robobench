@@ -1,0 +1,102 @@
+"""Trusted supervisor. Each run owns a new simulator and a private trace."""
+
+import json
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+from . import agent
+from .api import Data, Level, catalog
+from .journal import save
+from .launch import directory, session
+from .providers import Provider
+from .science import MISSIONS, evaluate
+
+
+def score(folder: Path, state: Data) -> Data:
+    history = [
+        json.loads(line)
+        for line in (folder / "truth.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    truth = history[-1]
+    result: Data = {
+        "sim_seconds": truth["time"] - history[0]["time"],
+        "collisions": truth["collisions"],
+    }
+    if state["answer"] is None:
+        failed = state["status"] in ("abandoned", "budget")
+        return result | dict(success=False if failed else None, metrics={}, reason=state["status"])
+    return result | evaluate(state["mission"], state["answer"], {**truth, "history": history[:-1]})
+
+
+def experiment(
+    root: Path,
+    runs: Path,
+    model: Provider,
+    mission: int,
+    seed: int,
+    level: Level,
+    requests: int | None,
+    allow_remote: bool = False,
+) -> Path:
+    if not model.settings["local"] and (not allow_remote or requests is None):
+        raise ValueError("Profil externe : --allow-remote et --max-requests requis")
+    task = MISSIONS[mission]
+    limit = requests if requests is not None else task.max_actions + 1
+    if limit <= 0:
+        raise ValueError("Budget de requêtes invalide")
+    folder = directory(runs)
+    cfg = dict(
+        experiment=True,
+        scene=task.scene,
+        seed=seed,
+        headless=True,
+        port=0,
+        level=level,
+        max_seconds=task.max_seconds,
+        disturb_at=task.max_actions // 2 if mission == 10 else None,
+    )
+    save(
+        folder / "config.json",
+        dict(
+            simulator=cfg,
+            task=asdict(task),
+            settings=model.settings,
+            tools=[*catalog(level), agent.FINISH],
+            system=agent.SYSTEM,
+            max_requests=limit,
+        ),
+    )
+    state: Data = dict(
+        model=model.settings["model"],
+        provider=model.settings["provider"],
+        agent="generic",
+        mission=mission,
+        seed=seed,
+        level=level,
+        actions=None,
+        input_tokens=None,
+        output_tokens=None,
+        cost_usd=None,
+        collisions=None,
+        sim_seconds=None,
+        success=None,
+        metrics={},
+        seconds=None,
+    )
+    start = time.monotonic()
+    try:
+        with session(root, folder, cfg) as robot:
+            state.update(
+                agent.run(
+                    robot, model, folder, task.prompt, task.max_actions, task.max_seconds, limit
+                )
+            )
+        state.update(score(folder, state))
+    except Exception as exc:
+        state["reason"] = f"Expérience interrompue ({type(exc).__name__})"
+        raise
+    finally:
+        state["wall_seconds"] = time.monotonic() - start
+        save(folder / "result.json", state)
+    return folder

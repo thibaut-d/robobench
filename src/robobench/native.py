@@ -1,0 +1,156 @@
+"""One MCP experiment. The client owns the conversation, this supervisor owns Kit."""
+
+import threading
+import time
+from contextlib import ExitStack
+from dataclasses import asdict
+from pathlib import Path
+
+from .agent import FINISH
+from .api import Data, Level, Robot, catalog
+from .benchmark import score
+from .ipc import Client, RobotError
+from .journal import append, save
+from .launch import directory, session
+from .science import MISSIONS
+
+BEGIN = {
+    "name": "begin",
+    "description": "Démarrer une mission et recevoir la consigne et l'image initiale.",
+    "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+}
+
+
+class Trial:
+    def __init__(
+        self,
+        root: Path,
+        runs: Path,
+        mission: int,
+        seed: int,
+        level: Level,
+        agent: str,
+        model: str,
+        provider: str,
+    ):
+        self.level = level
+        self.root = root
+        self.runs = runs
+        self.task = MISSIONS[mission]
+        self.tools = [BEGIN, *catalog(level), FINISH]
+        self.state: Data = dict(
+            mission=mission,
+            seed=seed,
+            level=level,
+            agent="native/" + agent,
+            model=model,
+            provider=provider,
+            input_tokens=None,
+            output_tokens=None,
+            cost_usd=None,
+            collisions=None,
+            success=None,
+            metrics={},
+            answer=None,
+            actions=0,
+            sim_seconds=None,
+        )
+        self.stack = ExitStack()
+        self.robot: Robot | None = None
+        self.lock = threading.Lock()
+        self.closed = False
+
+    def begin(self) -> None:
+        self.folder = directory(self.runs)
+        cfg = dict(
+            experiment=True,
+            scene=self.task.scene,
+            seed=self.state["seed"],
+            headless=True,
+            port=0,
+            level=self.level,
+            max_seconds=self.task.max_seconds,
+            disturb_at=30 if self.state["mission"] == 10 else None,
+        )
+        save(
+            self.folder / "config.json",
+            dict(
+                simulator=cfg, task=asdict(self.task), tools=self.tools, settings=self.state.copy()
+            ),
+        )
+        self.wall = time.monotonic()
+        try:
+            self.robot = self.stack.enter_context(session(self.root, self.folder, cfg))
+        except Exception:
+            self.closed = True
+            raise RobotError("START_FAILED") from None
+        self.start = time.monotonic()
+
+    def close(self, status: str = "abandoned") -> None:
+        if self.closed or not self.robot:
+            return
+        self.closed = True
+        self.state.update(status=status, seconds=time.monotonic() - self.start)
+        try:
+            self.stack.close()
+            self.state.update(score(self.folder, self.state))
+        except Exception:
+            self.state.update(reason="Trace ou arrêt incomplet", success=None)
+        self.state.update(wall_seconds=time.monotonic() - self.wall)
+        save(self.folder / "result.json", self.state)
+
+    def call(self, name: str, args: Data) -> Data:
+        if name == "stop" and self.robot and not self.closed:
+            return self.robot.stop()
+        if not self.lock.acquire(blocking=False):
+            raise RobotError("BUSY")
+        try:
+            if self.closed:
+                raise RobotError("TRIAL_CLOSED")
+            initial = name == "begin"
+            if initial:
+                if self.robot or args:
+                    raise RobotError("INVALID_BEGIN")
+                self.begin()
+                name, args = "observe", {"camera": "mast"}
+            if not self.robot:
+                raise RobotError("BEGIN_REQUIRED")
+            left = self.task.max_seconds - (time.monotonic() - self.start)
+            if left <= 0:
+                self.close("budget")
+                raise RobotError("TIMEOUT")
+            if name == "finish" and set(args) == {"answer"} and isinstance(args["answer"], dict):
+                self.state["answer"] = args["answer"]
+                self.close("finished")
+                return {"submitted": True}
+            if self.state["actions"] >= self.task.max_actions:
+                raise RobotError("BUDGET: finish uniquement")
+            self.state["actions"] += 1
+            if isinstance(self.robot.transport, Client):
+                self.robot.transport.timeout = min(45, left)
+            start = time.monotonic()
+            try:
+                result = self.robot.call(name, args)
+            except (ValueError, RobotError) as exc:
+                append(self.folder / "events.jsonl", event="tool_error", name=name, error=str(exc))
+                if initial:
+                    self.close("observation_error")
+                raise
+            append(
+                self.folder / "events.jsonl",
+                event="tool",
+                name=name,
+                latency=time.monotonic() - start,
+            )
+            if initial:
+                result.update(
+                    mission=self.task.prompt,
+                    max_actions=self.task.max_actions,
+                    max_seconds=self.task.max_seconds,
+                )
+            return result | {"actions": self.state["actions"]}
+        finally:
+            self.lock.release()
+
+    def stop(self) -> Data:
+        return self.call("stop", {})

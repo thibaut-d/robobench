@@ -1,0 +1,62 @@
+# Un profil = un protocole, un modèle, des limites. Aucun secret ici.
+[local]
+provider = "vllm"
+protocol = "chat"
+base_url = "http://127.0.0.1:8000/v1"
+model = "local-vision"  # alias de déploiement --served-model-name
+
+[astra]
+provider = "openai"
+protocol = "responses"
+base_url = "https://api.openai.com/v1"
+key_env = "OPENAI_API_KEY"
+model = "gpt-6.3-astra"
+
+[astra62]
+provider = "openai"
+protocol = "responses"
+base_url = "https://api.openai.com/v1"
+key_env = "OPENAI_API_KEY"
+model = "gpt-6.2-astra"
+
+[sol]
+provider = "openai"
+protocol = "responses"
+base_url = "https://api.openai.com/v1"
+key_env = "OPENAI_API_KEY"
+model = "gpt-6.2-sol"
+
+[claude]
+provider = "anthropic"
+protocol = "messages"
+base_url = "https://api.anthropic.com/v1"
+key_env = "ANTHROPIC_API_KEY"
+model = "claude-sonnet-5-5"
+
+[gemini]
+provider = "google"
+protocol = "gemini"
+base_url = "https://generativelanguage.googleapis.com/v1beta"
+key_env = "GEMINI_API_KEY"
+model = "gemini-3.8-flash"
+
+[mistral]
+provider = "mistral"
+protocol = "chat"
+base_url = "https://api.mistral.ai/v1"
+key_env = "MISTRAL_API_KEY"
+model = "mistral-large-4-0"
+
+[flash]
+provider = "mistral"
+protocol = "chat"
+base_url = "https://api.mistral.ai/v1"
+key_env = "MISTRAL_API_KEY"
+model = "mistral-5-flash"
+
+[nano]
+provider = "mistral"
+protocol = "chat"
+base_url = "https://api.mistral.ai/v1"
+key_env = "MISTRAL_API_KEY"
+model = "mistral-5-nano"

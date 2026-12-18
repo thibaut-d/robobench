@@ -1,0 +1,168 @@
+"""Descriptive statistics over completed run folders. No inferred measurements."""
+
+import csv
+import json
+import math
+import statistics
+from collections import defaultdict
+from html import escape
+from pathlib import Path
+from typing import Any
+
+Row = dict[str, Any]
+_DIMENSIONS = ("mission", "level", "agent", "provider", "model")
+_MEASURES = {
+    "actions": "Actions",
+    "seconds": "Durée de mission (s)",
+    "sim_seconds": "Durée simulée (s)",
+    "wall_seconds": "Durée totale (s)",
+    "collisions": "Collisions",
+    "requests": "Requêtes",
+    "input_tokens": "Tokens entrants",
+    "output_tokens": "Tokens sortants",
+    "cost_usd": "Coût (USD)",
+}
+_COLUMNS = (
+    *_DIMENSIONS,
+    "seeds",
+    "runs",
+    "scored",
+    "successes",
+    "success_rate",
+    *(name for key in _MEASURES for name in (f"mean_{key}", f"n_{key}")),
+)
+
+
+def _summarize(records: list[Row]) -> Row:
+    row = {name: records[0][name] for name in _DIMENSIONS}
+    scored = [run["success"] for run in records if run["success"] is not None]
+    row.update(
+        seeds=" ".join(str(seed) for seed in sorted(run["seed"] for run in records)),
+        runs=len(records),
+        scored=len(scored),
+        successes=sum(scored),
+        success_rate=statistics.fmean(scored) if scored else None,
+    )
+    for key in _MEASURES:
+        values = [run[key] for run in records if run.get(key) is not None]
+        row[f"mean_{key}"] = statistics.fmean(values) if values else None
+        row[f"n_{key}"] = len(values)
+    return row
+
+
+def _read(path: Path) -> Row:
+    run = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        not isinstance(run, dict)
+        or not all(type(run.get(k)) is int for k in ("mission", "seed"))
+        or not all(isinstance(run.get(k), str) for k in _DIMENSIONS[1:])
+        or "success" not in run
+        or (run["success"] is not None and type(run["success"]) is not bool)
+    ):
+        raise ValueError(f"{path} : résultat non conforme")
+    for key in _MEASURES:
+        value = run.get(key)
+        if value is not None and (
+            type(value) not in (int, float) or not math.isfinite(value) or value < 0
+        ):
+            raise ValueError(f"{path} : {key} invalide")
+    return run
+
+
+def _csv_cell(value: Any) -> Any:
+    # Spreadsheet importers may interpret model names as formulas.
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
+def _html(rows: list[Row]) -> str:
+    def cell(value: Any) -> str:
+        if value is None:
+            return "—"
+        if isinstance(value, float):
+            return f"{value:.5g}"
+        return escape(str(value))
+
+    labels = (
+        "Modèle",
+        "Mission",
+        "Niveau",
+        "Agent",
+        "Essais",
+        "Réussite",
+        "Sans verdict",
+        *_MEASURES.values(),
+        "Graines",
+    )
+    header = "".join(f'<th scope="col">{key}</th>' for key in labels)
+
+    def line(row: Row) -> str:
+        rate = row["success_rate"]
+        success = (
+            "—"
+            if rate is None
+            else (f"{rate:.1%} <small>({row['successes']}/{row['scored']})</small>")
+        )
+        values = [
+            f"{cell(row['model'])}<br><small>{cell(row['provider'])}</small>",
+            cell(row["mission"]),
+            cell(row["level"]),
+            cell(row["agent"]),
+            cell(row["runs"]),
+            success,
+            cell(row["runs"] - row["scored"]),
+        ]
+        for key in _MEASURES:
+            mean = cell(row[f"mean_{key}"])
+            count = row[f"n_{key}"]
+            values.append(f"{mean} <small>(n={count})</small>" if count else mean)
+        values.append(cell(row["seeds"]))
+        return "<tr>" + "".join(f"<td>{value}</td>" for value in values) + "</tr>"
+
+    body = "".join(map(line, rows))
+    return f"""<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>RoboBench · Comparaison</title>
+<style>
+body{{margin:3vw;color:#14323c;font:16px/1.5 system-ui,sans-serif}}
+div{{overflow:auto;max-height:70vh}}
+table{{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}}
+th,td{{padding:.5rem .85rem;text-align:right;white-space:nowrap}}
+th{{position:sticky;top:0;background:#12464d;color:white}}
+tr{{background:white}}
+tr:nth-child(even){{background:#e8f4f3}}
+tr:hover{{background:#d9ecf7}}
+td:first-child,th:first-child{{position:sticky;left:0;text-align:left;font-weight:600}}
+td:first-child{{background:inherit}}
+th{{z-index:1}}
+th:first-child{{z-index:2}}
+small{{font-weight:400;color:#45616c}}
+</style>
+<h1>RoboBench · Comparaison</h1>
+<p>Le taux de réussite est suivi du nombre de succès rapporté aux essais évaluables.
+Les essais sans verdict contribuent au total et aux mesures disponibles.</p>
+<p>Chaque moyenne est suivie du nombre de mesures disponibles. Un tiret indique une valeur
+indisponible. Vérifiez que les graines et les budgets sont comparables avant toute conclusion.</p>
+<div><table><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></div></html>"""
+
+
+def report(runs: Path, out: Path) -> list[Row]:
+    """Aggregate runs/*/result.json, preserving separate agents, models and levels."""
+    groups: dict[tuple[Any, ...], list[Row]] = defaultdict(list)
+    for path in sorted(runs.glob("*/result.json")):
+        run = _read(path)
+        groups[tuple(run[name] for name in _DIMENSIONS)].append(run)
+    if not groups:
+        raise ValueError(f"Aucun résultat dans {runs}/*/result.json")
+    rows = [_summarize(groups[key]) for key in sorted(groups)]
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "comparison.json").write_text(
+        json.dumps(rows, indent=2, allow_nan=False, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    with (out / "comparison.csv").open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(_COLUMNS)
+        writer.writerows([_csv_cell(row[k]) for k in _COLUMNS] for row in rows)
+    (out / "comparison.html").write_text(_html(rows), encoding="utf-8")
+    return rows

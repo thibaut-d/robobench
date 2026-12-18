@@ -1,0 +1,176 @@
+"""Run from the repository root or pass absolute paths."""
+
+import argparse
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from .api import Robot, catalog
+from .ipc import PORT, Client
+from .scenes import SCENES
+
+
+def doctor() -> None:
+    print("Python", sys.version)
+    print("Espace libre (Go)", round(shutil.disk_usage(".").free / 1e9, 1))
+    print("Isaac Sim 6.2 · référence NVIDIA : RTX 4080, 16 Go VRAM, 32 Go RAM, SSD 50 Go")
+    if shutil.which("nvidia-smi"):
+        subprocess.run(
+            ["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv"],
+            check=True,
+        )
+    else:
+        print("nvidia-smi introuvable")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="robobench")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("doctor")
+    sub.add_parser("missions")
+    export = sub.add_parser("export")
+    export.add_argument("--out", type=Path, required=True)
+    export.add_argument("--scene", choices=SCENES, default="room")
+    export.add_argument("--seed", type=int, default=0)
+    rep = sub.add_parser("report")
+    rep.add_argument("--out", type=Path, default=Path("reports"))
+    sim = sub.add_parser("sim")
+    sim.add_argument("--scene", choices=SCENES, default="fixed")
+    sim.add_argument("--headless", action="store_true")
+    tutorial = sub.add_parser("tutorial")
+    tutorial.add_argument("--controller", choices=("cumotion", "pink"), default="cumotion")
+    mcp = sub.add_parser("mcp")
+    native = sub.add_parser("native")
+    native.add_argument("--agent", required=True)
+    native.add_argument("--provider", required=True)
+    native.add_argument("--model", required=True)
+    native.add_argument("--mission", type=int, required=True, choices=range(1, 11))
+    rpc = sub.add_parser("call")
+    rpc.add_argument("name")
+    rpc.add_argument("args", nargs="?", default="{}")
+    bench = sub.add_parser("bench")
+    bench.add_argument("--profiles", nargs="+", default=["local"])
+    bench.add_argument("--config", type=Path, default=Path("config/models.toml"))
+    bench.add_argument("--missions", nargs="+", type=int, choices=range(1, 11), default=[1])
+    bench.add_argument("--repeat", type=int, default=1)
+    bench.add_argument("--max-requests", type=int)
+    bench.add_argument("--allow-remote", action="store_true")
+    for p in (sim, bench, tutorial, native):
+        p.add_argument("--isaac", type=Path, default=os.getenv("ISAAC_ROOT"))
+    for p in (bench, sim, rep, native):
+        p.add_argument("--runs", type=Path, default=Path("runs"))
+    for p in (sim, bench, native):
+        p.add_argument("--seed", type=int, default=0)
+    for p in (sim, mcp, rpc, bench, native):
+        p.add_argument("--level", choices=("A", "B", "C"), default="C")
+    for p in (sim, mcp, rpc):
+        p.add_argument("--port", type=int, default=PORT)
+    options = parser.parse_args()
+    if hasattr(options, "isaac") and not options.isaac:
+        parser.error("Indiquer --isaac ou ISAAC_ROOT (installation binaire Isaac Sim 6.2)")
+    match options.cmd:
+        case "doctor":
+            doctor()
+        case "export":
+            from .scenes import export_usd
+
+            export_usd(options.out, options.scene, options.seed)
+        case "tutorial":
+            from .isaac.tutorial import run
+
+            run(options.isaac, options.controller)
+        case "sim":
+            from .launch import develop, directory
+
+            folder = directory(options.runs)
+            print(folder, flush=True)
+            develop(
+                options.isaac,
+                folder,
+                dict(
+                    experiment=False,
+                    scene=options.scene,
+                    seed=options.seed,
+                    headless=options.headless,
+                    level=options.level,
+                    port=options.port,
+                    agent="development",
+                    tools=catalog(options.level),
+                ),
+            )
+        case "mcp":
+            from .mcp_server import run as serve
+
+            asyncio.run(serve(Robot(Client(options.port), options.level)))
+        case "native":
+            from .mcp_server import run as serve_trial
+            from .native import Trial
+
+            trial = Trial(
+                options.isaac,
+                options.runs,
+                options.mission,
+                options.seed,
+                options.level,
+                options.agent,
+                options.model,
+                options.provider,
+            )
+            try:
+                asyncio.run(serve_trial(trial))
+            finally:
+                trial.close()
+        case "call":
+            print(
+                json.dumps(
+                    Robot(Client(options.port), options.level).call(
+                        options.name, json.loads(options.args)
+                    )
+                )
+            )
+        case "missions":
+            from .science import MISSIONS
+
+            for n, m in MISSIONS.items():
+                print(f"{n}. {m.prompt} ({m.max_actions} actions, {m.max_seconds} s)")
+        case "report":
+            from .science import report
+
+            report(options.runs, options.out)
+        case "bench":
+            from .benchmark import experiment
+            from .launch import command
+            from .providers import load
+
+            command(options.isaac)
+            if options.repeat < 1:
+                parser.error("--repeat doit être positif")
+            models = [load(options.config, k) for k in options.profiles]
+            if any(not m.settings["local"] for m in models) and not (
+                options.allow_remote and options.max_requests and options.max_requests > 0
+            ):
+                parser.error("Profil distant : fournir --allow-remote et --max-requests par essai")
+            for mission in options.missions:
+                for seed in range(options.seed, options.seed + options.repeat):
+                    for model in models:
+                        print(
+                            experiment(
+                                options.isaac,
+                                options.runs,
+                                model,
+                                mission,
+                                seed,
+                                options.level,
+                                options.max_requests,
+                                options.allow_remote,
+                            ),
+                            flush=True,
+                        )
+
+
+if __name__ == "__main__":
+    main()
