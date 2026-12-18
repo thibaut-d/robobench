@@ -35,6 +35,21 @@ Une fois l’usage du modèle autorisé, demander à l’agent d’appeler `obse
 
 Le projet verrouille volontairement le [SDK Python officiel MCP](https://github.com/modelcontextprotocol/python-sdk) en branche 1.x pour l’API bas niveau `Server` testée. La branche 2.x impose une migration et une nouvelle qualification du transport.
 
+## Astra avec Codex
+
+Le lanceur cible [GPT-6.3 Astra dans Codex](https://learn.chatgpt.com/docs/models) sur un compte ChatGPT connecté. Il exige [Codex CLI](https://developers.openai.com/codex/noninteractive/) dans le PATH et les modèles robotiques en cache. Vérifier que le compte dispose du quota souhaité. La commande transmet les images simulées, la mission et les observations à OpenAI. Elle ne demande aucune clé API. La présence du modèle dans Codex ne prouve pas l’accès à l’API Responses.
+
+```sh
+uv run robobench assets
+codex login status
+uv run robobench astra --mission 6 --seed 42 --level C --allow-remote
+uv run robobench report --runs runs/astra --out reports/astra
+```
+
+Chaque invocation de `astra` lance un essai de développement et impose une connexion ChatGPT. Le modèle choisit ses mesures, ses positions et ses commandes. Le lanceur crée un dossier temporaire vide pour le client, ignore sa configuration personnelle, désactive les extensions, les applications, le terminal, les sous-agents et la recherche web. Le bac à sable est en lecture seule. La règle d’approbation automatique est limitée au serveur MCP de simulation lancé pour cette exécution. Aucun réglage persistant. Le client et le serveur partagent encore une identité système. Pour une expérience isolée, appliquer les précautions ci-dessous.
+
+Le superviseur limite les actions et la durée de la mission. Le temps de démarrage et le résumé final du client disposent ensemble de 150 s supplémentaires avant interruption du client. Ce délai et le budget du robot ne constituent pas un plafond de jetons. `codex.json` conserve le message initial, la dernière réponse et les compteurs communiqués par Codex pour le tour complet, contexte en cache inclus. `result.json` contient le verdict du juge, les métriques et les compteurs disponibles. Le coût reste inconnu. Un échec de démarrage sans mission ne fournit aucun score. Ne pas agréger ces résultats avec ceux de la boucle générique.
+
 ## Essai natif instrumenté
 
 Utiliser un hôte d’évaluation distinct et limiter sa surface aux outils de ce serveur. À la place de `mcp --level B`, passer par exemple les arguments suivants après `robobench`, sur une seule ligne. Remplacer les chemins et les trois identifiants par les valeurs réelles.
@@ -43,7 +58,7 @@ Utiliser un hôte d’évaluation distinct et limiter sa surface aux outils de c
 native --engine mujoco --runs /chemin/prive/runs --agent claude-code --provider anthropic --model IDENTIFIANT_EFFECTIF --mission 2 --seed 42 --level B
 ```
 
-Le client lance le serveur stdio. La consigne initiale est « Appelle begin une fois, suis la mission reçue et termine avec finish. Utilise seulement les outils RoboBench. » Le premier appel ouvre une simulation neuve, fournit l’image du mât et déclenche le budget. Une soumission `finish(answer=...)` clôt l’essai. Redémarrer le serveur pour un nouvel essai. Le juge enregistre le verdict hors du dialogue. Les tokens et les coûts du client natif restent inconnus. Les identifiants natifs sont déclaratifs.
+Le client lance le serveur stdio. La consigne initiale est « Appelle begin une fois, suis la mission reçue et termine avec finish. Utilise seulement les outils RoboBench. » Le premier appel ouvre une simulation neuve, fournit l’image du mât et déclenche le budget. Une soumission `finish(answer=...)` clôt l’essai. Redémarrer le serveur pour un nouvel essai. Le juge enregistre le verdict hors du dialogue. Avec un client externe sans collecte des compteurs, les tokens et les coûts restent inconnus. Les identifiants natifs sont déclaratifs.
 
 Préparer les modèles sous le compte qui exécutera le serveur. Si le cache est personnalisé, transmettre `ROBOBENCH_CACHE` dans son environnement. Pour utiliser Isaac Sim, remplacer `--engine mujoco` par `--engine isaac --isaac /chemin/installation`. Prévoir un délai client couvrant le démarrage du moteur, jusqu’à dix minutes pour `begin`.
 

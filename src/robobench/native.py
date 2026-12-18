@@ -5,6 +5,7 @@ import time
 from contextlib import ExitStack
 from dataclasses import asdict
 from pathlib import Path
+from uuid import UUID
 
 from .agent import FINISH
 from .api import Data, Level, Robot, catalog
@@ -33,11 +34,13 @@ class Trial:
         model: str,
         provider: str,
         engine: EngineName = "mujoco",
+        run_id: UUID | None = None,
     ):
         self.level = level
         self.root = root
         self.engine = engine
         self.runs = runs
+        self.run_id = run_id
         self.task = MISSIONS[mission]
         self.tools = [BEGIN, *catalog(level), FINISH]
         self.state: Data = dict(
@@ -64,7 +67,11 @@ class Trial:
         self.closed = False
 
     def begin(self) -> None:
-        self.folder = directory(self.runs)
+        if self.run_id is None:
+            self.folder = directory(self.runs)
+        else:
+            self.folder = self.runs / self.run_id.hex
+            self.folder.mkdir(mode=0o700, parents=True)
         cfg = dict(
             **hardware(self.engine),
             experiment=True,

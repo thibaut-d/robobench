@@ -46,14 +46,16 @@ Pour piloter la pince à partir d’une image, voir [l’exemple Python](docs/ar
 - **Client natif**. Configurer [Claude Code ou Codex via MCP](docs/agents.md). La commande `mcp` rejoint une simulation existante et `native` gère une mission instrumentée.
 - **Boucle commune**. Choisir un [profil de modèle](docs/modeles.md) puis exécuter les mêmes outils avec le superviseur Python. Les réponses et le contexte sont gérés par RoboBench.
 
+Pour essayer la prise du cube rouge avec GPT-6.3 Astra, vérifier que Codex CLI est connecté via ChatGPT et que le modèle est disponible. La commande envoie les observations au modèle hébergé et utilise le quota du compte. Elle démarre sa propre simulation MuJoCo, puis le juge enregistre son verdict. Voir [le protocole et ses limites](docs/agents.md#astra-avec-codex).
+
 ```sh
+codex login status
 uv run robobench missions
-uv run python -m robobench.providers local
-uv run robobench bench --profiles local --missions 1 2 --repeat 3 --seed 42 --level B
-uv run robobench report --runs runs --out reports
+uv run robobench astra --mission 6 --seed 42 --level C --allow-remote
+uv run robobench report --runs runs/astra --out reports/astra
 ```
 
-Cet exemple suppose un serveur de vision local déjà démarré sur le port 8000, avec l’alias `local-vision`. Une [recette pour Qwen et llama.cpp](docs/mujoco.md#premiers-essais-avec-un-modèle-local) est disponible. Les profils distants exigent `--allow-remote` et un plafond de requêtes par essai. Ce plafond ne fixe pas le coût. Vérifier le budget autorisé et la destination des images avant tout appel.
+Pour la boucle générique, les profils distants exigent `--allow-remote` et un plafond de requêtes par essai. Ce plafond ne fixe pas le coût. Vérifier le budget autorisé et la destination des images avant tout appel.
 
 Les [dix missions](docs/science.md) partagent trois niveaux d’assistance. Le niveau A fournit le RGB et la proprioception, B ajoute la profondeur et C ajoute la géométrie 3D et le LiDAR. Les exports JSON, CSV et HTML distinguent les moteurs, les pinces et les orchestrations. Le juge utilise des traces privées et laisse les mesures inconnues à `null`.
 

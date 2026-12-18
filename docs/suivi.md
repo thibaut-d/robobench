@@ -6,7 +6,7 @@ Les mesures ci-dessous proviennent d’un PC Windows 11 avec Intel Core i7-11800
 
 Les tests avec opérateur scripté servent à vérifier les mécanismes physiques. Seuls les appels aux modèles, avec une mission et un juge indépendant, donnent un résultat d’IA. Les parcours en coordonnées connues ne sont pas des compétences accessibles aux agents.
 
-La suite complète a donné 105 tests réussis et 3 tests Isaac Sim ignorés en 68,64 s. Ruff, le contrôle du format et mypy ont réussi. Une installation isolée de la roue Python a chargé la scène fixe et avancé la simulation de 0,5 s.
+La suite complète a donné 109 tests réussis et 3 tests Isaac Sim ignorés en 91,41 s. Ruff, le contrôle du format et mypy ont réussi. Une installation isolée de la roue Python a chargé la scène fixe et avancé la simulation de 0,5 s.
 
 ## Qualification MuJoCo
 
@@ -24,7 +24,18 @@ La suite complète a donné 105 tests réussis et 3 tests Isaac Sim ignorés en 
 
 Reproduire ces contrôles avec `uv run robobench assets`, `uv run robobench demo --headless` et `uv run pytest -m mujoco -rs`. Les fichiers de contrôle sont dans `tests/test_mj_tasks.py`, `tests/test_mj_sensors.py`, `tests/test_mobile.py`, `tests/test_engines.py` et `tests/test_mcp_mujoco.py`. Les tests de la plateforme seule vérifient également que les roues ne propulsent pas la base dans le vide.
 
-## Clients et modèles
+## GPT-6.3 Astra dans Codex
+
+Deux essais de développement sur la mission 6, avec Codex CLI 0.177.3 connecté à ChatGPT et MuJoCo en niveau C. Après un premier démarrage annulé avant la mission faute d’approbation interactive, le lanceur a limité l’approbation des appels au serveur de simulation éphémère. Le modèle a sélectionné ses pixels, utilisé les mesures 3D et piloté le bras et la pince. Le juge a vérifié la levée, la stabilité et le contact sur la dernière demi-seconde. La graine détermine la disposition des cubes, sans garantir les mêmes décisions du modèle.
+
+| Graine | Levée minimale finale | Actions | Temps de mission | Temps simulé | Collisions | Verdict |
+|---|---:|---:|---:|---:|---:|---|
+| 42 | 16,87 cm | 18 | 35,38 s | 23,69 s | 0 | Réussite |
+| 43 | 15,98 cm | 18 | 42,09 s | 28,06 s | 0 | Réussite |
+
+Les positions latérales commandées à la prise ont été respectivement +20,7 et −26,5 cm. Les deux traces montrent un maintien par les deux doigts. Pour le premier essai, la réponse et les compteurs de Codex ont été retranscrits à partir de la sortie du client. Le [lanceur final](agents.md#astra-avec-codex) les a enregistrés automatiquement au second essai. Ces résultats portent sur le couple Codex et Astra. La boucle générique OpenAI reste à qualifier. Deux essais ne permettent pas d’estimer le taux de réussite général.
+
+## Autres essais de clients et de modèles
 
 - **Claude Code** a utilisé une configuration éphémère, le serveur local llama.cpp et Qwen3.5-0.8B. Sur consigne explicite, le client a appelé `move_arm_to_pose` avec `home` sur la simulation fixe. Cet essai ne mesure pas un modèle Claude.
 - **Codex** a obtenu un PNG 640 × 480 et déplacé le bras en posture `home` par les appels directs `mcpServer/tool/call` du serveur d’application. Le test distinct de `codex exec` avec le même petit modèle local a échoué. Le serveur llama.cpp a rejeté l’ordre des messages système et signalé des outils de type namespace non pris en charge. La boucle autonome Codex avec ce modèle reste à qualifier.
