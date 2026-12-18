@@ -35,6 +35,24 @@ Deux essais de développement sur la mission 6, avec Codex CLI 0.177.3 connecté
 
 Les positions latérales commandées à la prise ont été respectivement +20,7 et −26,5 cm. Les deux traces montrent un maintien par les deux doigts. Pour le premier essai, la réponse et les compteurs de Codex ont été retranscrits à partir de la sortie du client. Le [lanceur final](agents.md#astra-avec-codex) les a enregistrés automatiquement au second essai. Ces résultats portent sur le couple Codex et Astra. La boucle générique OpenAI reste à qualifier. Deux essais ne permettent pas d’estimer le taux de réussite général.
 
+### Missions 1 à 5 et bilan de la graine 42
+
+Pour compléter la série, cinq essais de développement ont été exécutés successivement avec la révision `fd42da2`, GPT-6.3 Astra dans Codex CLI 0.177.3, MuJoCo 4.2.0 et le niveau C. Chaque mission est repartie de zéro. Les plafonds en actions et en temps sont ceux du [protocole v1](science.md). Les mesures 3D par pixel et le LiDAR étaient disponibles.
+
+| Mission | Actions | Temps réel | Temps simulé | Collisions | Verdict | Réponse ou mesure |
+|---|---:|---:|---:|---:|---|---|
+| 1. Décrire le mobilier | 13 | 29,03 s | 44,80 s | 0 | Réussite | 2 tables, 2 chaises, 1 étagère |
+| 2. Compter les objets rouges | 19 | 66,16 s | 68,92 s | 0 | Réussite | 3 objets rouges signalés |
+| 3. Explorer et inventorier | 20 | 60,92 s | 57,84 s | 0 | Réussite | 2 tables visitées · 3 cubes, 1 boîte, 1 bouteille, 1 tasse |
+| 4. Rejoindre une table | 8 | 18,17 s | 17,57 s | 0 | Réussite | Bord à 65,21 cm · écart de cap de 0,03° |
+| 5. Localiser le cube rouge | 5 | 11,59 s | 9,73 s | 0 | Réussite | Erreur de localisation de 1,59 mm |
+
+En mission 3, les distances minimales du centre du robot au bord de chaque table étaient de 70,18 cm et 67,05 cm, pour un maximum autorisé de 1 m. En mission 4, le juge a contrôlé la stabilité de la base pendant la dernière demi-seconde simulée. La commande de sécurité `stop` est hors budget. Le journal de cette mission contient donc neuf appels robotiques pour huit actions décomptées.
+
+Sur la graine 42 uniquement, les missions 1 à 10 ont donné **10 réussites sur 10**, 238 actions et aucune collision enregistrée. La somme des temps de mission atteint 542,80 s, hors démarrage et arrêt des simulations. Les verdicts recalculés à partir des traces privées concordent avec les résultats initiaux. L’autre essai de saisie, avec la graine 43, reste hors de ce bilan.
+
+Ces observations concernent une seule disposition par mission. Les quantités de mobilier et les catégories d’objets sont fixes. Elles ne suffisent pas à établir la robustesse du système ou les performances du modèle seul. Aucun coût n’est déduit du nombre de jetons communiqué par Codex.
+
 ### Missions 7 à 10
 
 Un essai par mission, avec la révision `f53d359`, le modèle `gpt-6.3-astra` piloté par Codex CLI 0.177.3, MuJoCo 4.2.0, la graine 42 et le niveau C. Chaque essai a utilisé une nouvelle simulation et une conversation indépendante. Le modèle a choisi ses mesures et ses actions sans intervention de l’opérateur. Les durées réelles excluent le démarrage du simulateur.
