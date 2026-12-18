@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+from datetime import date
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from uuid import UUID
@@ -47,6 +48,17 @@ def main() -> None:
     export.add_argument("--out", type=Path, required=True)
     export.add_argument("--scene", choices=SCENES, default="room")
     export.add_argument("--seed", type=int, default=0)
+    archive = sub.add_parser("archive", help="Extraire une série légère depuis les traces locales")
+    archive.add_argument("--runs", type=Path, nargs="+", required=True)
+    archive.add_argument("--out", type=Path, required=True)
+    archive.add_argument("--seeds", type=int, nargs="+", required=True)
+    archive.add_argument("--repeat", type=int, default=1)
+    archive.add_argument("--date", type=date.fromisoformat, required=True)
+    archive.add_argument("--revision", default="unknown")
+    scores = sub.add_parser("scores", help="Recalculer ou comparer des archives publiques")
+    scores.add_argument("--input", nargs="+", type=Path, required=True)
+    scores.add_argument("--out", type=Path, required=True)
+    scores.add_argument("--check", action="store_true")
     rep = sub.add_parser("report")
     rep.add_argument("--out", type=Path, default=Path("reports"))
     sim = sub.add_parser("sim")
@@ -206,6 +218,26 @@ def main() -> None:
 
             for n, m in MISSIONS.items():
                 print(f"{n}. {m.prompt} ({m.max_actions} actions, {m.max_seconds} s)")
+        case "scores" | "archive":
+            from .science.archive import Archive, collect
+            from .science.scorecard import render, write
+
+            try:
+                if options.cmd == "archive":
+                    bundle = collect(
+                        options.runs, options.seeds, options.repeat, options.date, options.revision
+                    )
+                    files = render([bundle])
+                    files["trials.json"] = bundle.model_dump_json(indent=2) + "\n"
+                    write(options.out, files)
+                else:
+                    archives = [
+                        Archive.model_validate_json(path.read_bytes()) for path in options.input
+                    ]
+                    write(options.out, render(archives), options.check)
+            except (OSError, ValueError, TypeError, KeyError) as exc:
+                parser.error(str(exc))
+            print(options.out / "README.md")
         case "report":
             from .science import report
 

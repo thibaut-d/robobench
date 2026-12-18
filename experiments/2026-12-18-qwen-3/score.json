@@ -1,0 +1,100 @@
+{
+  "version": "robobench-v1",
+  "protocol_sha256": "3f2c207ed24e666ec22a810ae5a91c8d6da071b4027d67f2d3ba179af95919f9",
+  "seeds": [
+    42,
+    43
+  ],
+  "repeat": 1,
+  "series": [
+    {
+      "setup": {
+        "agent": "generic",
+        "provider": "llama.cpp",
+        "model": "Qwen3.5-0.8B-Q4_K_M",
+        "requested_effort": "unknown",
+        "engine": "mujoco",
+        "engine_version": "unknown",
+        "gripper": "2F-85",
+        "assets_revision": "unknown",
+        "level": "C",
+        "tools_sha256": "2f2708928206f35b9ef33ddee0c838aafb139309ba5e763d7cf061fed3b9d89c",
+        "prompt_sha256": "58d010fbb74121b2c72fe128f0cedf42b49e3ba02f3393afa54505e27ab116a9",
+        "max_requests": 3,
+        "max_tokens": 384,
+        "stream": false,
+        "protocol": "chat"
+      },
+      "archive_date": "2026-12-18",
+      "revision": "unknown",
+      "expected": 20,
+      "observed": 4,
+      "scored": 4,
+      "successes": 0,
+      "unscored": 0,
+      "score": null,
+      "axes": {
+        "Perception": null,
+        "Navigation": null,
+        "Localisation": null,
+        "Manipulation": null,
+        "Rangement et transport": null,
+        "Sans collision": null,
+        "Marge en actions": null,
+        "Marge en temps": null
+      },
+      "missions": {
+        "1": {
+          "observed": 0,
+          "successes": 0,
+          "rate": null
+        },
+        "2": {
+          "observed": 2,
+          "successes": 0,
+          "rate": 0.0
+        },
+        "3": {
+          "observed": 0,
+          "successes": 0,
+          "rate": null
+        },
+        "4": {
+          "observed": 0,
+          "successes": 0,
+          "rate": null
+        },
+        "5": {
+          "observed": 2,
+          "successes": 0,
+          "rate": 0.0
+        },
+        "6": {
+          "observed": 0,
+          "successes": 0,
+          "rate": null
+        },
+        "7": {
+          "observed": 0,
+          "successes": 0,
+          "rate": null
+        },
+        "8": {
+          "observed": 0,
+          "successes": 0,
+          "rate": null
+        },
+        "9": {
+          "observed": 0,
+          "successes": 0,
+          "rate": null
+        },
+        "10": {
+          "observed": 0,
+          "successes": 0,
+          "rate": null
+        }
+      }
+    }
+  ]
+}

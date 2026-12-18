@@ -4,6 +4,16 @@ RoboBench mesure ce qu’un modèle multimodal généraliste peut faire aux comm
 
 **MuJoCo est le moteur par défaut.** Le robot utilise un bras UR10e à six axes et une pince Robotiq 2F-85. Isaac Sim 6.2 reste disponible comme second moteur avec la 2F-140. Le [journal de qualification](docs/suivi.md) sépare les essais de physique, les tests de clients et les résultats de modèles.
 
+## Résultats et reprise
+
+Le [registre des expériences](experiments/) contient les conclusions, les mesures par essai et un exemple d’erreur illustré. **Astra avec Codex obtient 100/100** sur les dix missions v1 au niveau C, graine 42, une exécution par mission. L’effort de raisonnement de cette série historique est inconnu.
+
+![Profil radar des dix missions réalisées par Astra avec Codex](experiments/2026-12-18-astra-c42/radar.svg)
+
+- [Comprendre les huit axes, vérifier les scores et comparer des séries](docs/scores.md)
+- [Reprendre les dix missions avec Mistral par API ou Vibe Code par MCP](docs/reprise-mistral.md)
+- [Exporter les observations en vidéo hors du dépôt](docs/videos.md)
+
 ## Voir le robot saisir un cube
 
 Installer [UV](https://docs.astral.sh/uv/getting-started/installation/) puis exécuter depuis la racine du dépôt. UV sélectionne Python 3.12. La commande `assets` télécharge uniquement les modèles nécessaires depuis MuJoCo Menagerie et vérifie leur intégrité.

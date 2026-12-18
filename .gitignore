@@ -22,3 +22,14 @@ build/
 *.jpg
 *.gguf
 MUJOCO_LOG.TXT
+
+# Les seules exceptions d'images sont les captures de simulation revues individuellement.
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.avi
+*.gif
+*.jpeg
+*.jsonl
+!experiments/2026-12-18-qwen-8/poignet-05.png

@@ -1,5 +1,13 @@
 # Journal de reprise · 19 décembre 2026
 
+## 19 décembre · Conservation des expériences
+
+Les [quatre séries historiques](../experiments/) regroupent 17 essais. La relecture des traces privées par le juge a retrouvé les 16 verdicts et l’absence de verdict pour l’interruption fournisseur. Le [score v1](scores.md) et le radar se reconstruisent à partir des seules données légères. La série Astra de graine 42 est la seule complète. Garder cette référence de développement séparée des futures comparaisons à effort explicite.
+
+Le [montage local](videos.md) de la mission 7 a été décodé intégralement avec FFmpeg. Il dure 36 secondes pour neuf captures. Le [guide Mistral](reprise-mistral.md) décrit les deux modes à qualifier. Aucune nouvelle inférence n’a servi à l’archivage.
+
+La suite a donné 132 tests réussis et 3 tests Isaac Sim ignorés en 54,05 s, sans distribution NVIDIA configurée. Ruff, le contrôle du format et mypy ont réussi.
+
 ## 19 décembre · Préparation des comparaisons
 
 Le lanceur `robobench codex` accepte Sol et Astra avec effort explicite. Les exports séparent les efforts demandés et conservent les essais historiques sans effort documenté à part. La vérification des 60 combinaisons de paramètres pour les dix missions, deux modèles et trois efforts a utilisé un lanceur de test sans inférence. Aucun score supplémentaire de modèle.

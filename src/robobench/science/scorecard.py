@@ -1,0 +1,244 @@
+"""Reproducible, dependency-free rendering of public v1 metrics."""
+
+import json
+import math
+from html import escape
+from pathlib import Path
+
+from .archive import AXES, Archive, Row, scores
+
+COLORS = ("#087871", "#cc5427", "#4d5ac4", "#8b3c86", "#77581e", "#29759e")
+NAMES = (
+    "Mobilier",
+    "Objets rouges",
+    "Inventaire",
+    "Approche",
+    "Localisation",
+    "Saisie",
+    "Empilage",
+    "Transport",
+    "Tri",
+    "Relocalisation",
+)
+
+
+def number(x: float | None) -> str:
+    return "—" if x is None else f"{x:.1f}".removesuffix(".0").replace(".", ",")
+
+
+def label(a: Archive) -> str:
+    effort = a.setup.requested_effort
+    return a.setup.model + " · " + ("effort inconnu" if effort == "unknown" else effort)
+
+
+def radar(series: list[Archive], results: list[Row]) -> str:
+    def point(axis: int, value: float) -> tuple[float, float]:
+        theta = 2 * math.pi * axis / len(AXES)
+        return 355 + 1.77 * value * math.sin(theta), 316 - 1.77 * value * math.cos(theta)
+
+    def shape(values: list[float]) -> str:
+        return " ".join("{:.2f},{:.2f}".format(*point(i, x)) for i, x in enumerate(values))
+
+    def text(
+        x: float,
+        y: float,
+        s: str,
+        size: int = 16,
+        align: str = "start",
+        color: str = "#142f3e",
+        weight: int = 500,
+    ) -> str:
+        return f'<text x="{x:.2f}" y="{y:.2f}" font-size="{size}" text-anchor="{align}" fill="{color}" font-weight="{weight}">{escape(s)}</text>'
+
+    first = series[0]
+    seeds = f"Graine {first.seeds[0]}" if len(first.seeds) == 1 else f"{len(first.seeds)} graines"
+    repeats = "1 répétition" if first.repeat == 1 else f"{first.repeat} répétitions"
+    svg = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" font-family="DejaVu Sans, Arial, sans-serif">',
+        "<title>RoboBench · Profil sur huit axes, en points sur 100</title>",
+        '<rect width="1120" height="620" rx="18" fill="#f3f7f7"/>',
+        '<rect x="705" y="24" width="391" height="572" rx="14" fill="#fff"/>',
+        text(32, 43, "ROBOBENCH   /   V1", 17, color="#087871", weight=700),
+        text(
+            675,
+            43,
+            f"Niveau {first.setup.level}  ·  {seeds}  ·  {repeats}",
+            14,
+            "end",
+        ),
+    ]
+    for ring in [25, 50, 75, 100]:
+        svg.append(
+            f'<polygon points="{shape([ring] * len(AXES))}" fill="none" stroke="#b3c7c9" stroke-width="1.25"/>'
+        )
+    for i, axis in enumerate(AXES):
+        x, y = point(i, 100)
+        svg.append(f'<path d="M355 316 L{x:.1f} {y:.1f}" stroke="#bfd0d1"/>')
+        x, y = point(i, 112)
+        anchor = "middle" if i % 4 == 0 else ("start" if i < 4 else "end")
+        svg.append(text(x, y + 5, axis, 15, anchor, weight=700))
+
+    for j, r in enumerate(results):
+        vals = [r["axes"][axis] for axis in AXES]
+        color = COLORS[j]
+        dash = ["none", "10 4", "3 4", "10 4 2 4", "15 6", "6 2"][j]
+        svg.append(
+            f'<polygon points="{shape(vals)}" fill="{color}" fill-opacity=".09" stroke="{color}" stroke-width="3" stroke-dasharray="{dash}"/>'
+        )
+        for i, v in enumerate(vals):
+            x, y = point(i, v)
+            svg.append(
+                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" stroke="white" stroke-width="1.5" fill="{color}"/>'
+            )
+    for n in (25, 50, 75):
+        svg.append(text(347, 320 - n * 1.77, str(n), 12, "end", "#4b6770"))
+    svg.append(
+        text(
+            355,
+            588,
+            "Centre 0   ·   Bord 100   ·   Plus le score est élevé, mieux c’est",
+            14,
+            "middle",
+        )
+    )
+    svg.append(text(731, 65, "SCORE GLOBAL", 15, color="#4b6770", weight=700))
+    if len(series) == 1:
+        svg.extend(
+            [
+                text(
+                    731,
+                    131,
+                    number(results[0]["score"]) + " / 100",
+                    44,
+                    color=COLORS[0],
+                    weight=700,
+                ),
+                text(731, 163, label(first)[:36], 16),
+                text(
+                    731,
+                    190,
+                    first.setup.agent[:28] + "  ·  " + first.setup.engine,
+                    14,
+                    color="#4b6770",
+                ),
+            ]
+        )
+        for i, (axis, val) in enumerate(results[0]["axes"].items()):
+            y = 237 + 44 * i
+            svg.extend(
+                [
+                    text(731, y, axis, 15),
+                    text(1065, y, number(val), 16, "end", weight=700),
+                    f'<rect x="731" y="{y + 9}" width="334" height="5" rx="2" fill="#e1eaea"/>',
+                    f'<rect x="731" y="{y + 9}" width="{3.34 * val:.2f}" height="5" rx="2" fill="{COLORS[0]}"/>',
+                ]
+            )
+    else:
+        for i, (a, r) in enumerate(zip(series, results, strict=True)):
+            y = 110 + 82 * i
+            svg.append(text(731, y, label(a)[:36], 16, color=COLORS[i], weight=700))
+            svg.append(text(731, y + 30, number(r["score"]) + " / 100", 22, weight=700))
+    return "\n".join(svg + ["</svg>", ""])
+
+
+def render(series: list[Archive]) -> dict[str, str]:
+    if not 1 <= len(series) <= len(COLORS):
+        raise ValueError("Choisir une à six séries")
+    first = series[0]
+    setup = first.setup
+    results = [scores(a) for a in series]
+    if len(series) > 1:
+        if len(set(map(label, series))) != len(series):
+            raise ValueError("Séries portant le même libellé")
+        for a, r in zip(series, results, strict=True):
+            if (
+                a.setup.conditions() != setup.conditions()
+                or a.seeds != first.seeds
+                or a.repeat != first.repeat
+                or r["score"] is None
+            ):
+                raise ValueError(
+                    "Comparaison impossible, conditions différentes ou série incomplète"
+                )
+            if a.setup.agent == "native/codex" and a.setup.requested_effort == "unknown":
+                raise ValueError("L’effort historique inconnu reste hors comparatif Codex")
+    data = [
+        {
+            "setup": a.setup.model_dump(),
+            "archive_date": a.campaign_date.isoformat(),
+            "revision": a.revision,
+            **r,
+        }
+        for a, r in zip(series, results, strict=True)
+    ]
+    payload = {
+        "version": first.version,
+        "protocol_sha256": first.protocol_sha256,
+        "seeds": first.seeds,
+        "repeat": first.repeat,
+        "series": data,
+    }
+    files = {
+        "score.json": json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
+    }
+    lines = [
+        "# RoboBench · Résultats v1",
+        "",
+        f"{setup.agent} · {setup.engine} · {setup.gripper} · Niveau {setup.level} · Graines {', '.join(map(str, first.seeds))} · Répétitions par graine {first.repeat}",
+        "",
+        "| Modèle et effort demandé | Score / 100 | Succès | Évalués / prévus | Sans verdict | Manquants |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for a, r in zip(series, results, strict=True):
+        lines.append(
+            f"| {label(a)} | **{number(r['score'])}** | {r['successes']} | {r['scored']} / {r['expected']} | {r['unscored']} | {r['expected'] - r['observed']} |"
+        )
+    if all(None not in r["axes"].values() for r in results):
+        files["radar.svg"] = radar(series, results)
+        lines += ["", "![Profil des performances sur huit axes](radar.svg)"]
+    else:
+        lines += [
+            "",
+            "Profil indisponible. Un tiret indique une mesure absente ou une couverture insuffisante.",
+        ]
+
+    def table(name: str, labels: list[str], values: list[list[float | None]]) -> None:
+        lines.extend(
+            [
+                "",
+                "| " + name + " | " + " | ".join(map(label, series)) + " |",
+                "|---|" + "---:|" * len(series),
+            ]
+        )
+        for i, key in enumerate(labels):
+            lines.append(f"| {key} | " + " | ".join(number(v[i]) for v in values) + " |")
+
+    table("Axe sur 100", list(AXES), [[r["axes"][axis] for axis in AXES] for r in results])
+    table(
+        "Réussite (%)",
+        [f"{i:02} · {name}" for i, name in enumerate(NAMES, 1)],
+        [[m["rate"] for m in r["missions"].values()] for r in results],
+    )
+    lines += [
+        "",
+        "Le score global donne le même poids aux dix missions. Les marges et contacts complètent le profil sans modifier le score. Les marges expriment la part moyenne de budget restante, avec zéro en cas d’échec.",
+        "",
+        "[Données du score](score.json)",
+    ]
+    files["README.md"] = "\n".join(lines) + "\n"
+    return files
+
+
+def write(out: Path, files: dict[str, str], check: bool = False) -> None:
+    if check:
+        for name, value in files.items():
+            if (out / name).read_text(encoding="utf-8") != value:
+                raise ValueError(f"Fichier différent du recalcul {out / name}")
+        if (out / "radar.svg").exists() and "radar.svg" not in files:
+            raise ValueError("Radar inattendu")
+        return
+    if out.exists() and any(out.iterdir()):
+        raise ValueError("Choisir un nouveau répertoire de résultats")
+    out.mkdir(exist_ok=True, parents=True)
+    for name, value in files.items():
+        (out / name).write_text(value, encoding="utf-8", newline="\n")

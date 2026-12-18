@@ -1,5 +1,7 @@
 # Protocole expérimental v1
 
+Les [règles du score global et des huit axes](scores.md) complètent les critères ci-dessous. Le [registre des expériences](../experiments/) donne les résultats par série et les limites de chaque mesure.
+
 Une répétition correspond à une mission, une graine, un moteur, une pince, un agent, un modèle, un budget et un niveau d’assistance. Repartir d’une simulation neuve et d’une conversation vide pour chaque répétition. Figer la version du code, les assets, le pas physique, les paramètres d’inférence et le pilote graphique pour la série. La graine détermine le placement initial. Elle ne garantit pas une exécution identique des contacts ou du modèle.
 
 L’[extension proposée](extension.md) conserve ces dix missions puis ajoute des prises contraintes, la lecture de consignes visuelles et une chambre à ranger en dernier.

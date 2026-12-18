@@ -1,0 +1,50 @@
+{
+  "version": "robobench-v1",
+  "campaign_date": "2026-12-18",
+  "revision": "unknown",
+  "protocol_sha256": "3f2c207ed24e666ec22a810ae5a91c8d6da071b4027d67f2d3ba179af95919f9",
+  "setup": {
+    "agent": "native/codex",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "requested_effort": "unknown",
+    "engine": "mujoco",
+    "engine_version": "4.2.0",
+    "gripper": "2F-85",
+    "assets_revision": "c78175e250ba36b0c131b8886bdce64eb77bb22a",
+    "level": "C",
+    "tools_sha256": "c49b91d1f679b3df0fc9ace04b6c7331577644f28b76cdbd270812d72dce7607",
+    "prompt_sha256": "af3aad0ed49d529d584c57083272c1e7adb1436fa2fe21e77de6f39cba6d1cc2",
+    "max_requests": null,
+    "max_tokens": null,
+    "stream": null,
+    "protocol": null
+  },
+  "seeds": [
+    43
+  ],
+  "repeat": 1,
+  "entries": [
+    {
+      "source_sha256": "5613255bbb1416636b3adb485e4bb6c10bb309c1593e1ff4780c2bc94b25757f",
+      "mission": 6,
+      "seed": 43,
+      "success": true,
+      "status": "finished",
+      "actions": 18,
+      "seconds": 42.094000000011874,
+      "sim_seconds": 28.05999999999505,
+      "wall_seconds": 48.5,
+      "collisions": 0,
+      "requests": null,
+      "input_tokens": 283752,
+      "output_tokens": 669,
+      "cost_usd": null,
+      "metrics": {
+        "drift_m": 4.030242289275504e-6,
+        "lift_m": 0.1598328888771534,
+        "held_contact": true
+      }
+    }
+  ]
+}

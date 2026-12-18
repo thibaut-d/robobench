@@ -1,0 +1,34 @@
+# Registre des expériences
+
+**Astra avec Codex obtient 100/100** pour les dix missions v1, au niveau C, avec la graine 42. Chaque mission a été exécutée une seule fois. Cette série montre que le système peut réussir tout le parcours dans cette configuration. Il reste à mesurer la variabilité entre répétitions, dispositions et efforts de raisonnement.
+
+![Résultats d’Astra avec Codex et détail des huit axes](2026-12-18-astra-c42/radar.svg)
+
+## Essais du 18 décembre 2026
+
+Les quatre séries de développement regroupent **17 essais**, dont 11 réussites, 5 échecs et 1 interruption sans verdict. Les liens donnent le détail par mission et les données de calcul. Les campagnes incomplètes restent visibles. Il n’y a pour l’instant qu’un seul score global.
+
+| Système et graine | Périmètre | Réussis / jugés | Sans verdict | Score / 100 | Données |
+| --- | --- | ---: | ---: | ---: | --- |
+| [Astra avec Codex, 42](2026-12-18-astra-c42/) | 1 à 10 | 10 / 10 | 0 | **100** | [Essais](2026-12-18-astra-c42/trials.json) |
+| [Astra avec Codex, 43](2026-12-18-astra-c43/) | 6 | 1 / 1 | 0 | — | [Essai](2026-12-18-astra-c43/trials.json) |
+| [Qwen, boucle commune, 42 et 43](2026-12-18-qwen-3/) | 2 et 5, plafond de 3 requêtes | 0 / 4 | 0 | — | [Essais](2026-12-18-qwen-3/trials.json) |
+| [Qwen, boucle commune, 42](2026-12-18-qwen-8/) | 4 et 5, plafond de 8 requêtes | 0 / 1 | 1 | — | [Essais](2026-12-18-qwen-8/trials.json) |
+
+### Ce qu’on peut conclure
+
+- À la graine 42, Astra a consommé 238 actions en 542,8 secondes cumulées de mission. Aucun événement de collision n’a été enregistré. Les marges moyennes de 64,1 % en actions et 84,9 % en temps donnent des points de comparaison lorsque plusieurs systèmes réussissent toutes les missions.
+- À la graine 43, le second essai de saisie confirme la réussite sur une autre disposition pour cette seule mission.
+- Les essais historiques de Qwen3.5-0.8B Q4_K_M avec llama.cpp et projecteur F16 testaient la boucle générique. À trois requêtes, les deux comptages sont incorrects et les deux localisations épuisent leur budget. À huit requêtes, l’approche a été interrompue par un délai fournisseur et la localisation a échoué. Les budgets et l’orchestration diffèrent de ceux de Codex. Ces pilotes ne permettent aucun classement entre les deux modèles.
+
+### Comprendre un échec de localisation
+
+![Deuxième observation de la mission 5 depuis la caméra de poignet](2026-12-18-qwen-8/poignet-05.png)
+
+*Mission 5, graine 42, Qwen, plafond de huit requêtes.* Le modèle a demandé la profondeur puis le point 3D du pixel (100, 100) de cette vue du poignet. Il a soumis ce point comme centre du cube. La distance au centre mesurée par le juge est de **29,26 cm**, pour une tolérance de **3 cm**. Une mesure de surface exige de vérifier la cible dans l’image et d’estimer son centre.
+
+### Provenance et limites
+
+Les campagnes utilisent le niveau C et la pince 2F-85 sur le [PC de qualification](../docs/suivi.md). Les traces de Codex CLI 0.177.3 indiquent MuJoCo 4.2.0 et `gpt-6.3-astra`. L’effort de raisonnement n’était pas consigné. Plusieurs révisions ont servi à compléter la série, dont `fd42da2` pour les missions 1 à 5 et `f53d359` pour les missions 7 à 10. Les premiers essais de la mission 6 datent de la mise au point du lanceur. La réponse et les compteurs du premier ont été retranscrits à partir de la sortie du client. Aucune révision unique n’est attribuée rétroactivement. Les premiers fichiers Qwen ne renseignent pas la version du moteur ni la révision des assets.
+
+Les [règles de calcul et de vérification](../docs/scores.md) permettent de régénérer les fiches à partir des verdicts. Pour ajouter une campagne, conserver les précédentes, documenter son protocole et ses limites ici, puis vérifier les fiches. Les vidéos et les journaux complets restent [hors dépôt](../docs/videos.md).
