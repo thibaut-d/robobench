@@ -29,34 +29,46 @@ def _box(parent: ET.Element, pos: V, dims: V, color: V, **attrs: str) -> ET.Elem
     )
 
 
-def _table(world: ET.Element, index: int, x: float, w: float, length: float) -> None:
+def _table(
+    world: ET.Element, index: int, x: float, w: float, length: float, *, bedroom: bool = False
+) -> None:
     _box(world, (x, 0, 0.715), (w, length, 0.05), WOOD, name=f"table{index}")
-    for a, b in product((-1, 1), repeat=2):
+    for leg, (a, b) in enumerate(product((-1, 1), repeat=2)):
         _box(
             world,
             (x + a * (w / 2 - 0.06), b * (length / 2 - 0.06), 0.345),
             (0.055, 0.055, 0.69),
             STEEL,
+            **({"name": f"guard_table_{index}_leg_{leg}"} if bedroom else {}),
         )
     # Thin edge band below the work surface.
     _box(world, (x, 0, 0.697), (w + 0.001, length + 0.001, 0.012), (0.38, 0.26, 0.17), **DECOR)
 
 
-def _room(world: ET.Element) -> None:
+def _room(world: ET.Element, *, bedroom: bool = False) -> None:
     # Paired tables and chairs, shelf on +Y, door on -Y, window on +X.
     for i, s in enumerate((1, -1)):
-        _table(world, i, 1.65 * s, 0.8, 1.4)
+        _table(world, i, 1.65 * s, 0.8, 1.4, bedroom=bedroom)
         x, y = s * 1.72, s * 1.1
         _box(world, (x, y, 0.44), (0.44, 0.44, 0.06), (0.17, 0.43, 0.42))
         _box(world, (x, y + s * 0.20, 0.69), (0.44, 0.04, 0.44), WOOD)
         for a, b in product((-1, 1), repeat=2):
             _box(world, (x + 0.18 * a, y + 0.18 * b, 0.205), (0.04, 0.04, 0.41), STEEL)
-        _box(world, (s * 0.65, 2.28, 0.93), (0.04, 0.4, 1.86), WOOD)
+        _box(
+            world,
+            (s * 0.65, 2.28, 0.93),
+            (0.04, 0.4, 1.86),
+            WOOD,
+            **({"name": f"guard_upright_{i}"} if bedroom else {}),
+        )
         _box(world, (s * 2.99, 0, 0.05), (0.02, 5, 0.1), STEEL)
         _box(world, (-1.6 + s * 0.48, -2.46, 1.06), (0.045, 0.07, 2.12), TRIM)
         _box(world, (2.955, 0.25, 1.68 + s * 0.635), (0.055, 2.3, 0.04), TRIM)
     for i in range(5):
-        _box(world, (0, 2.28, 0.08 + 0.44 * i), (1.26, 0.4, 0.038), WOOD)
+        attrs = {}
+        if bedroom:
+            attrs["name"] = "tea_support" if i == 1 else f"guard_shelf_{i}"
+        _box(world, (0, 2.28, 0.08 + 0.44 * i), (1.26, 0.4, 0.038), WOOD, **attrs)
     _box(world, (-1.6, -2.48, 1.04), (0.92, 0.04, 2.08), WOOD)
     _box(world, (-1.28, -2.42, 1.03), (0.13, 0.08, 0.025), STEEL)
     _box(world, (-1.6, -2.46, 2.1), (1, 0.07, 0.045), TRIM)
@@ -74,7 +86,11 @@ def _room(world: ET.Element) -> None:
 
 
 def _bedroom(world: ET.Element) -> None:
-    """Fixed furniture on the rear wall, clear of the doorway and both work tables."""
+    """Fixed obstacles specific to the last challenge."""
+    # Stretcher between the two inner legs. A carried bottle must clear it on exit.
+    _box(world, (1.31, 0, 0.066), (0.048, 1.225, 0.052), STEEL, name="guard_rail")
+    for i, x in enumerate((-0.32, 0.0)):
+        _box(world, (x, 2.28, 0.74), (0.028, 0.40, 0.402), WOOD, name=f"guard_divider_{i}")
     linen = (0.93, 0.90, 0.80)
     sea = (0.12, 0.38, 0.42)
     for i, (x, y) in enumerate(product((-0.49, 1.49), (-2.38, -1.46))):
@@ -241,7 +257,7 @@ def populate(root: ET.Element, scene: str, seed: int) -> None:
         for x, y in [(1.6, 0.1), (-1.3, -1), (0, 1.55), (-2, 0.9), (0.8, -1.7)]:
             _box(world, (x, y + rng.uniform(-0.2, 0.2), 0.36), (0.55, 0.55, 0.72), WOOD)
     if scene == "room":
-        _room(world)
+        _room(world, bedroom=number == 20)
     if number == 20:
         _bedroom(world)
     if number:

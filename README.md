@@ -67,7 +67,7 @@ Pour piloter la pince à partir d’une image, voir [l’exemple Python](docs/ar
 | `room` | Pièce de 6 × 5 m, deux tables, chaises, étagère et six objets | Inventaire, transport, tri et adaptation |
 | `challenge11` à `challenge17` | Banc avec contraintes, obstacles ou pile | Extraction, contrôle des contacts et dépôt |
 | `challenge18` et `challenge19` | Bacs étiquetés sur le banc | Association et dépilement de cubes |
-| `challenge20` | [Chambre avec huit objets du quotidien](docs/extension.md#la-chambre-finale) | Lire les étiquettes, explorer, saisir au sol et sous le lit, transporter et ranger |
+| `challenge20` | [Chambre avec huit objets du quotidien](docs/extension.md#la-chambre-finale) | Lire les étiquettes, dégager des objets sous le lit, sous un bureau et dans un casier, puis les ranger sans heurter les meubles |
 
 ## Connecter une IA
 

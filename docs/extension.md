@@ -50,14 +50,26 @@ Ces vues extérieures proviennent de MuJoCo, graine 42. Seules les caméras du m
 | Objet | Emplacement initial | Difficulté |
 |---|---|---|
 | Livre bleu et appareil photo | Bureau est | Dépiler, puis saisir un livre large de 68 mm |
-| Flacon rose | Parquet, côté est | Saisir sous le bouchon et transporter le flacon debout |
+| Flacon rose | Sous le bureau est, derrière la traverse | Soulever le flacon assez haut pour franchir la traverse tout en gardant le poignet sous le plateau |
 | Voiture miniature jaune | Assise d’une chaise | Contourner la table et éviter le dossier |
 | Tasse verte | Bureau ouest | Tenir compte de l’anse décentrée |
-| Boîte de thé rouge | Parquet, côté ouest | Maintenir un cylindre entre les doigts |
+| Boîte de thé rouge | Dans un casier de la bibliothèque | Orienter la pince entre les cloisons et dégager la boîte sous la tablette supérieure |
 | Réveil couleur menthe | Couette | Passer au-dessus du bord du lit |
 | Télécommande TV | Parquet, entièrement sous le sommier | S’engager sous le lit, sortir à faible hauteur puis lever |
 
 Les graines 42 et 43 conservent les positions des missions 11 à 20. Sur les missions 18 à 20, seule l’affectation des étiquettes change. Le juge utilise la permutation correspondante. Les [tests de rangement](../tests/test_tidy.py) vérifient que l’écriture change de bac et que les solides restent identiques. Les étiquettes sont tracées avec un alphabet matriciel sans collision. Pour rejouer uniquement les deux parcours complets de la chambre, exécuter `uv run --locked pytest -s tests/test_tidy.py -k bedroom_complete_route`. Le script de qualification utilise les poses privées pour choisir ses points de passage. Il agit par les commandes du robot, sans déplacer directement les objets ou le châssis. Il impose le repli du bras en roulant et contrôle le maintien entre les deux doigts après transport. La réussite mesure la faisabilité physique. La découverte des objets et la lecture par une IA sont des expériences distinctes.
+
+### Évitement des collisions dans la chambre
+
+| Flacon derrière la traverse | Prise inclinée dans le casier |
+|---|---|
+| ![Le flacon soulevé sous le bureau](chambre-traverse.jpg) | ![Le poignet incliné sous la tablette supérieure](chambre-casier.jpg) |
+
+Ces captures de la graine 42 montrent, au même instant pour chaque prise, la vue extérieure du contrôleur de référence et les deux vues embarquées.
+
+Le centre du flacon se trouve à 23,5 cm du bord du bureau. La traverse culmine à 9,2 cm du sol. Le robot doit prévoir le passage du fond du flacon dès la prise. Dans la bibliothèque, le centre de la boîte est en retrait de 13 cm dans une ouverture de 29,2 cm de large et 40,2 cm de haut. Le contrôleur de référence incline la pince de 38° par rapport à la verticale puis retire la boîte horizontalement. Le juge accepte toute trajectoire qui respecte les critères de la mission.
+
+Pour vérifier ces contraintes, lancer `uv run --locked pytest -s tests/test_tidy.py -k bedroom`. En plus des deux parcours et des contrôles de placement, deux essais provoquent volontairement un contact. Dans le premier, le flacon seul heurte la traverse pendant un retrait trop bas. Dans le second, le poignet heurte la tablette lors d’une approche verticale. Dans les deux cas, le moteur interrompt le mouvement et le juge conserve le contact interdit. L’erreur envoyée à l’agent ne révèle ni le nom de l’obstacle ni ses coordonnées.
 
 <details>
 <summary>Contrôle visuel au poignet de la télécommande cachée</summary>

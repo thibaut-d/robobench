@@ -57,6 +57,13 @@ class Monitor:
         self.parts = {name: _parts(m, i) for i, name in items.items()} if number == 20 else {}
         self.bodies = m.geom_bodyid.tolist()
         self.guards = {i for i in range(m.ngeom) if m.geom(i).name.startswith(("guard_", "rim_"))}
+        # These horizontal boards support objects on top. Their undersides remain
+        # obstacles, even for a slow-moving load that does not hit the arm.
+        self.boards = {
+            i: float(m.geom_pos[i, 2])
+            for i in range(m.ngeom)
+            if number == 20 and m.geom(i).name in ("table0", "table1", "tea_support")
+        }
         self.start = {i: d.xpos[i].copy() for i in items}
         self.protected = {
             i for i, name in items.items() if number in (12, 16) and name.startswith("green")
@@ -83,7 +90,12 @@ class Monitor:
         for j, c in enumerate(d.contact):
             a, b = int(c.geom[0]), int(c.geom[1])
             x, y = self.bodies[a], self.bodies[b]
-            if a in self.guards or b in self.guards:
+            if (
+                a in self.guards
+                or b in self.guards
+                or (a in self.boards and c.pos[2] < self.boards[a])
+                or (b in self.boards and c.pos[2] < self.boards[b])
+            ):
                 pair = (min(a, b), max(a, b))
                 if pair not in self.active and pair not in current:
                     self.forbidden += 1

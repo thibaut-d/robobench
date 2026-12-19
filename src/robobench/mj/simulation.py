@@ -156,11 +156,13 @@ class Simulator:
             return mobile.lidar()
         driving = name in ("move_forward", "move_backward", "rotate")
         before = self.collisions
+        room = self.monitor if self.monitor and self.monitor.number == 20 else None
+        forbidden_before = room.forbidden if room else 0
 
         def guard() -> None:
             if cancelled() or not self.is_running():
                 raise InterruptedError
-            if self.collisions > before:
+            if self.collisions > before or (room and room.forbidden > forbidden_before):
                 raise RuntimeError("Contact inattendu, mouvement interrompu")
             if mobile:
                 if driving and not self.arm.stowed():

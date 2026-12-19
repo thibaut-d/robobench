@@ -1,6 +1,14 @@
 # Journal de reprise · 19 décembre 2026
 
-## 19 décembre · Chambre à objets du quotidien
+## 19 décembre · Prises sous le bureau et dans la bibliothèque
+
+La [mission 20](extension.md#évitement-des-collisions-dans-la-chambre) conserve sa consigne, ses huit objets et son budget. Le flacon et la boîte de thé quittent les zones de parquet dégagées. Une traverse et deux cloisons limitent désormais le mouvement. Le simulateur surveille aussi les contacts de la charge avec les obstacles et le dessous des plateaux. Comparer les modèles sur la même révision de la chambre et conserver l’empreinte de la scène. Les mesures de la version précédente restent historiques.
+
+Sur ce PC, le contrôleur de référence a rangé les huit objets en 121 commandes par parcours MuJoCo, sans réinitialisation intermédiaire, contact interdit, chute ni dommage. La durée simulée atteint 307,64 s pour la graine 42 et 307,26 s pour la graine 43. Les deux tests de collision volontaire ont déclenché l’arrêt attendu. Aucune évaluation de modèle pour cette révision.
+
+Qualification par lots avec Ruff, formatage et mypy conformes. Pytest a validé 159 tests du socle, 6 tests physiques de la chambre et 31 autres tests physiques. Les 3 tests Isaac Sim ont été ignorés faute de configuration de `ISAAC_ROOT`.
+
+## 19 décembre · Première chambre à objets du quotidien
 
 La [mission 20](extension.md#la-chambre-finale) remplace les huit cubes de la première version par huit [objets rigides](../src/robobench/mj/household.py) de 68 à 115 g. L’agent reçoit toujours « Range la chambre. » Chaque bac porte le nom de son objet. Les étiquettes changent entre les graines 42 et 43. Le décor et les objets gardent leurs poses. Les résultats d’une ancienne chambre ne sont pas comparables à ceux de cette révision. Conserver la révision du générateur et l’empreinte des scènes avec chaque expérience.
 
