@@ -1,4 +1,4 @@
-"""Private synthetic judge checks. Only the drop calibration uses real MuJoCo dynamics."""
+"""Synthetic judge checks and physical drop and impact tests in MuJoCo."""
 
 import sys
 from copy import deepcopy
@@ -213,3 +213,78 @@ def test_physical_drop_calibration(height, damage):
     assert bool(monitor.dropped) == damage
     assert bool(monitor.damage) == damage
     assert (monitor.peak > MAX_IMPULSE) == damage
+
+
+@pytest.mark.parametrize("height,damage", [(0.042, False), (0.0588, False), (0.083, True)])
+def test_bedroom_drop_uses_free_travel_not_cube_impulse(height, damage):
+    import mujoco as mj
+
+    from robobench.mj.safety import MAX_IMPULSE, Monitor
+
+    model = mj.MjModel.from_xml_string(f"""
+    <mujoco><option timestep="0.002" cone="elliptic" impratio="10"/>
+    <worldbody><geom type="box" pos="0 0 -.004" size=".12 .111 .004"/>
+    <body name="book" pos="0 0 {0.02 + height}"><freejoint/>
+    <geom type="box" size=".063 .034 .02" mass=".115"/></body></worldbody></mujoco>""")
+    data = mj.MjData(model)
+    mj.mj_forward(model, data)
+    monitor = Monitor(model, data, {1: "book"}, 20, 42)
+    for _ in range(250):
+        mj.mj_step(model, data)
+        monitor.step(model, data, {})
+    assert monitor.peak > MAX_IMPULSE
+    assert not monitor.strikes
+    assert monitor.damage == monitor.dropped == ({"book"} if damage else set())
+
+
+@pytest.mark.parametrize(
+    "arm_speed,object_speed,strike",
+    [(0.8, 0, True), (0.12, 0, False), (0, -0.8, False), (0.8, 0.6, False)],
+)
+def test_bedroom_detects_direct_strikes(arm_speed, object_speed, strike):
+    import mujoco as mj
+
+    from robobench.mj.safety import Monitor
+
+    model = mj.MjModel.from_xml_string("""
+    <mujoco><option timestep="0.002" gravity="0 0 0"/>
+    <worldbody>
+    <body name="arm" pos="-.06 0 0"><joint type="slide" axis="1 0 0" />
+    <geom type="box" size=".02 .02 .02" mass="1"/></body>
+    <body name="tea"><freejoint/>
+    <geom type="cylinder" size=".031 .0415" mass=".068"/></body>
+    </worldbody></mujoco>""")
+    data = mj.MjData(model)
+    data.qvel[:2] = [arm_speed, object_speed]
+    mj.mj_forward(model, data)
+    monitor = Monitor(model, data, {2: "tea"}, 20, 42)
+    touched = False
+    for _ in range(100):
+        mj.mj_step(model, data)
+        monitor.step(model, data, {})
+        touched |= bool(data.ncon)
+    assert touched and not monitor.dropped
+    assert monitor.damage == monitor.strikes == ({"tea"} if strike else set())
+
+
+def test_rotating_link_strikes_object_at_its_tip():
+    import mujoco as mj
+
+    from robobench.mj.safety import Monitor
+
+    model = mj.MjModel.from_xml_string("""
+    <mujoco><option timestep="0.002" gravity="0 0 0"/>
+    <worldbody>
+    <body name="tea" pos=".24 .06 0"><freejoint/>
+    <geom type="cylinder" size=".031 .0415" mass=".068"/></body>
+    <body name="arm"><joint type="hinge" axis="0 0 1"/>
+    <geom type="box" size=".26 .02 .02" mass="1"/></body>
+    </worldbody></mujoco>""")
+    data = mj.MjData(model)
+    data.qvel[-1] = 3.0
+    mj.mj_forward(model, data)
+    monitor = Monitor(model, data, {1: "tea"}, 20, 42)
+    for _ in range(50):
+        mj.mj_step(model, data)
+        monitor.step(model, data, {})
+    assert monitor.damage == monitor.strikes == {"tea"}

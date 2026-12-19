@@ -1,5 +1,13 @@
 # Journal de reprise · 19 décembre 2026
 
+## 19 décembre · Réévaluation des dommages de la chambre
+
+Les [observations de l’essai Astra C42](../experiments/2026-12-19-astra-chambre-c42/observations.md) distinguent le résultat d’origine et la relecture physique des mêmes commandes. Les deux relectures reproduisent les 73 610 positions enregistrées à 100 Hz avec un écart maximal nul. Le nombre d’objets déclarés abîmés passe de huit à un. Les 175 contacts interdits restent éliminatoires.
+
+Pour la mission 20, le juge retient une descente sans appui de plus de 60 mm ou un choc direct du robot selon les [critères physiques](extension.md). Il conserve l’impulsion comme mesure diagnostique. L’archive de la révision `390abc1` reste lisible avec son empreinte historique. Ne pas la comparer aux essais du nouveau protocole. Les traces privées et le ralenti restent hors dépôt.
+
+Validation locale avec 168 tests du socle et quatre tests physiques ciblés de la chambre. Les seuils restent des conventions du benchmark. La souplesse numérique des contacts au fond des bacs reste à calibrer.
+
 ## 19 décembre · Tasse dans l’angle nord-ouest
 
 Dans la [chambre finale](extension.md#la-chambre-finale), la tasse verte se trouve désormais au sol près des deux murs. Après le dépôt de la boîte de thé, le contrôleur contourne le bureau ouest, passe devant la bibliothèque et oriente la base avant de descendre la pince. Il revient en marche arrière avec le bras replié. La surveillance de la mission 20 inclut désormais les murs et les plinthes, y compris pour un contact de la charge seule. Utiliser la même empreinte de scène pour comparer les agents.

@@ -16,6 +16,12 @@ IMPACT_WINDOW = 0.020
 MAX_SHIFT = 0.005
 
 
+def _point_velocity(m: mj.MjModel, d: mj.MjData, body: int, point: np.ndarray) -> np.ndarray:
+    """Pre-impact velocity at the contact, including rotation about the tree COM."""
+    twist = d.cvel[body]
+    return twist[3:] + np.cross(twist[:3], point - d.subtree_com[m.body_rootid[body]])
+
+
 def _parts(m: mj.MjModel, body: int) -> list[tuple[int, int, np.ndarray]]:
     """Keep the contact geometry of a single free body, excluding visual details."""
     first = int(m.body_geomadr[body])
@@ -71,6 +77,8 @@ class Monitor:
         self.unsupported: dict[int, float] = {}
         self.dropped: set[str] = set()
         self.damage: set[str] = set()
+        self.strikes: set[str] = set()
+        self.robot_pairs: set[tuple[int, int]] = set()
         self.grasped: set[str] = set()
         self.lifts = dict.fromkeys(items.values(), 0.0)
         self.active: set[tuple[int, int]] = set()
@@ -86,6 +94,7 @@ class Monitor:
         # Count onsets, not steps. Integrate all normal forces on the same pair.
         current: set[tuple[int, int]] = set()
         support: set[int] = set()
+        robot_pairs: set[tuple[int, int]] = set()
         impulses: dict[tuple[int, int], tuple[float, float]] = {}
         for j, c in enumerate(d.contact):
             a, b = int(c.geom[0]), int(c.geom[1])
@@ -105,8 +114,19 @@ class Monitor:
             if x not in self.items and y not in self.items:
                 continue
             support.update((x, y))
-            # Exclude clamp forces. The existing robot collision guard covers arm strikes.
+            # A sustained squeeze is not a strike. Test only the first contact step
+            # and require the robot to move into the object, not the reverse.
             if (x and x not in self.items) or (y and y not in self.items):
+                if self.number == 20 and c.efc_address >= 0:
+                    robot, item = (y, x) if x in self.items else (x, y)
+                    robot_pairs.add((robot, item))
+                    if (robot, item) not in self.robot_pairs:
+                        normal = c.frame[:3] if robot == x else -c.frame[:3]
+                        speed = _point_velocity(m, d, robot, c.pos) @ normal
+                        closing = speed - _point_velocity(m, d, item, c.pos) @ normal
+                        if speed >= MIN_APPROACH and closing >= MIN_APPROACH:
+                            self.strikes.add(self.items[item])
+                            self.damage.add(self.items[item])
                 continue
             key = (min(a, b), max(a, b))
             if key not in self.impulses and key not in impulses:
@@ -121,11 +141,14 @@ class Monitor:
                 mj.mj_contactForce(m, d, j, self.force)
                 total += max(float(self.force[0]), 0.0) * m.opt.timestep
                 self.peak = max(self.peak, total)
-                if total > MAX_IMPULSE:
+                # The impulse calibration is for 60 g cubes. For the heterogeneous
+                # bedroom objects keep this measurement, but never score a bin tap.
+                if self.number != 20 and total > MAX_IMPULSE:
                     self.damage.update(self.items[i] for i in (x, y) if i in self.items)
             impulses[key] = start, total
         self.active = current
         self.impulses = impulses
+        self.robot_pairs = robot_pairs
         for i, name in self.items.items():
             pos = d.xpos[i]
             z = float(pos[2])
@@ -171,6 +194,7 @@ class Monitor:
             lifts=self.lifts.copy(),
         )
         if self.number == 20:
+            sample["robot_strikes"] = sorted(self.strikes)
             sample["bounds"] = {name: _bounds(d, parts) for name, parts in self.parts.items()}
         else:
             # Missions 11 to 19 use centered cubes with 50 mm sides.

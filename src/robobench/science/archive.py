@@ -19,6 +19,14 @@ type Version = Literal["robobench-v1", "robobench-v2"]
 TASKS = tuple(range(1, 11))
 TASKS_V2 = tuple(range(1, 21))
 VARIANTS = (42, 43)
+# Recorded with the original impulse rule. Read-only compatibility for archived
+# measurements. New collection and comparison still require identical protocols.
+HISTORICAL_V2 = {
+    (
+        "390abc1e4740b3ed129c4f7d510d347f7a51352d",
+        "778f4728131fe15fa3feb5950268b96e76235dca85ce466c1058cc7227bab285",
+    ),
+}
 SKILLS = {
     "Perception": (1, 2),
     "Navigation": (3, 4),
@@ -223,7 +231,11 @@ class Archive(Record):
 
     @model_validator(mode="after")
     def consistent(self) -> Self:
-        if self.protocol_sha256 != protocol_id(self.version):
+        historical = (
+            self.version == "robobench-v2"
+            and (self.revision, self.protocol_sha256) in HISTORICAL_V2
+        )
+        if not historical and self.protocol_sha256 != protocol_id(self.version):
             raise ValueError("Version des missions différente")
         if self.version == "robobench-v2" and (
             self.setup.engine != "mujoco" or not set(self.seeds).issubset(VARIANTS)
