@@ -1,5 +1,9 @@
 # Registre des expériences
 
+## 19 décembre 2026 · Chambre, mission 20 de la v2
+
+Sur [un essai avec Astra et Codex, niveau C, graine 42](2026-12-19-astra-chambre-c42/observations.md), les huit objets terminent dans leur bac. Le juge refuse la réussite en raison des collisions et dommages. Cet essai isolé ne donne pas de score global.
+
 ## 19 décembre 2026 · Astra avec Codex
 
 [Résultats détaillés, exemples de prise et analyse des échecs](2026-12-19-astra/). La série couvre les dix missions v1, une fois par configuration, à la graine 42. Les colonnes d’effort donnent les scores sur 100. Les liens ouvrent les radars comparatifs.
