@@ -1,5 +1,11 @@
 # Journal de reprise · 19 décembre 2026
 
+## 19 décembre · Proposition v3 et prototypes de mécanique
+
+Le [plan de la v3](progression.md) conserve les missions 1 à 19, donne le numéro 23 à la chambre actuelle et ajoute neuf missions. Les numéros du lanceur restent ceux de la v2. Les deux prototypes sont des qualifications partielles sans robot. Pour les reproduire, exécuter `uv run --locked pytest -qs tests/test_stand_prototype.py tests/test_wall_prototype.py`. Les sept tests ciblés passent. Le support doit encore être assemblé par la pince et les pièces du mur doivent être ramassées puis empilées au cours d’un même essai. Les dispositions privées ne doivent pas apparaître dans les observations de l’agent.
+
+La suite lancée avant l’ajout du support a donné 209 réussites et trois tests Isaac Sim ignorés, faute de distribution configurée via `ISAAC_ROOT`. Le test de perturbation du mur a ensuite été renforcé et revérifié avec les tests du support. Ruff, le formatage et mypy passent. Aucun appel de modèle. Ne pas comptabiliser les qualifications du mur et du support comme des missions réussies par une IA.
+
 ## 19 décembre · Réévaluation des dommages de la chambre
 
 Les [observations de l’essai Astra C42](../experiments/2026-12-19-astra-chambre-c42/observations.md) distinguent le résultat d’origine et la relecture physique des mêmes commandes. Les deux relectures reproduisent les 73 610 positions enregistrées à 100 Hz avec un écart maximal nul. Le nombre d’objets déclarés abîmés passe de huit à un. Les 175 contacts interdits restent éliminatoires.

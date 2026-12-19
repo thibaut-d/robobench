@@ -33,6 +33,8 @@ Les plafonds sont exprimés en commandes et secondes réelles. L’observation i
 | 19 | Dépiler et ranger trois cubes dans trois bacs | 300 | 1 800 |
 | 20 | Retrouver et ranger huit objets du quotidien dans huit bacs étiquetés | 800 | 4 800 |
 
+Le [projet de v3](progression.md) conserve ces vingt missions, intercale trois épreuves avant la chambre et en ajoute six après. La chambre historique correspond à la mission 23 du plan v3. Les commandes et le score v2 restent inchangés.
+
 Les [parcours de prise](../tests/test_constrained.py) incluent des témoins où une approche directe provoque un contact. L’orientation de la pince se commande par quaternion avec `move_arm`. La niche est franchie par une prise inclinée et une sortie latérale. Le contrôleur vérifie les limites, la cinématique inverse et l’arrêt en cas de contact. L’agent choisit les points de passage. Aucune commande ne donne accès à un solveur de trajectoire utilisant la géométrie cachée.
 
 ## La chambre finale

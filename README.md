@@ -8,6 +8,8 @@ RoboBench mesure ce qu’un modèle multimodal généraliste peut faire aux comm
 
 La [v2](docs/extension.md) couvre **20 missions** sur MuJoCo. Elle conserve les dix missions v1 et ajoute des prises entre des obstacles, le dépilement, la lecture d’étiquettes et le rangement d’une chambre. La dernière consigne est « Range la chambre. »
 
+Le [plan de la v3](docs/progression.md) décrit 29 missions et deux prototypes mécaniques sans bras. Le lanceur utilise encore la numérotation v2.
+
 Depuis la racine du dépôt avec UV, ces commandes exécutent des contrôles logiciels et des parcours physiques scriptés. Elles ne contactent aucun modèle. Les téléchargements concernent les dépendances Python et les assets du robot.
 
 ```sh
