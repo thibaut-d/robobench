@@ -6,6 +6,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pytest
 from mcp import ClientSession, StdioServerParameters, types
@@ -91,11 +92,23 @@ def test_emergency_stop(live):
         assert backend.stopped.is_set()
 
 
-def test_timeout_stops_motion(live):
+def test_timeout_stops_motion(live, monkeypatch):
     backend, port = live
-    with pytest.raises(RobotError, match="TIMEOUT|CANCELLED"):
-        Robot(Client(port, "unit", 0.1)).rotate(0.4)
+    # Expire the deadline only after rotation starts. A slow TCP handshake can
+    # otherwise expire a real 100 ms request before the engine sees it.
+    clock = SimpleNamespace(monotonic=lambda: 1.0 if backend.started.is_set() else 0.0)
+    monkeypatch.setattr("robobench.ipc.time", clock)
+    with pytest.raises(RobotError, match="CANCELLED"):
+        Robot(Client(port, "unit", 0.5)).rotate(0.4)
+    assert backend.started.is_set()
     assert backend.stopped.wait(1)
+
+
+def test_expired_request_never_starts(live):
+    backend, port = live
+    with pytest.raises(RobotError, match="TIMEOUT"):
+        Robot(Client(port, "unit", 0.0)).rotate(0.4)
+    assert not backend.started.is_set()
 
 
 def test_mcp_stdio(live):
