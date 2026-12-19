@@ -1,4 +1,4 @@
-"""Public v1 records. Never serialize private result/config dictionaries directly."""
+"""Versioned public records. Never serialize private result/config dictionaries directly."""
 
 import hashlib
 import json
@@ -15,7 +15,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .missions import MISSIONS
 
 # Frozen scoring scope. Do not silently include future missions in historical scores.
+type Version = Literal["robobench-v1", "robobench-v2"]
 TASKS = tuple(range(1, 11))
+TASKS_V2 = tuple(range(1, 21))
+VARIANTS = (42, 43)
 SKILLS = {
     "Perception": (1, 2),
     "Navigation": (3, 4),
@@ -24,6 +27,13 @@ SKILLS = {
     "Rangement et transport": (8, 9),
 }
 AXES = (*SKILLS, "Sans collision", "Marge en actions", "Marge en temps")
+SKILLS_V2 = {
+    **SKILLS,
+    "Accès contraint": (11, 12, 13, 14, 15),
+    "Prises délicates": (16, 17),
+    "Tri par étiquette": (18, 19, 20),
+}
+AXES_V2 = (*SKILLS_V2, "Sans dommage", "Sans collision", "Marge en actions", "Marge en temps")
 MEASURES = {
     "tables_visited",
     "early_finish",
@@ -40,6 +50,19 @@ MEASURES = {
     "edge_distance_m",
     "heading_error_deg",
     "stopped",
+}
+CHALLENGE_MEASURES = {
+    "drift_m",
+    "damaged",
+    "forbidden_contacts",
+    "drops",
+    "sorted_cubes",
+    "misplaced",
+    "held_contact",
+    "released",
+    "lift_m",
+    "protected_shift_m",
+    "peak_impulse_ns",
 }
 type Row = dict[str, Any]
 Count = Annotated[int, Field(ge=0)]
@@ -87,7 +110,7 @@ class Setup(Record):
 
 class Entry(Record):
     source_sha256: Digest
-    mission: Annotated[int, Field(ge=1, le=10)]
+    mission: Annotated[int, Field(ge=1, le=20)]
     seed: int
     success: bool | None
     status: Literal[
@@ -106,8 +129,24 @@ class Entry(Record):
 
     @model_validator(mode="after")
     def check_result(self) -> Self:
-        if set(self.metrics) - MEASURES:
+        allowed = MEASURES if self.mission in TASKS else CHALLENGE_MEASURES
+        if set(self.metrics) - allowed:
             raise ValueError("Métrique hors protocole")
+        if self.mission not in TASKS:
+            for name in ("damaged", "forbidden_contacts", "drops", "sorted_cubes", "misplaced"):
+                if name in self.metrics:
+                    value = self.metrics[name]
+                    if type(value) is not int or value < 0:
+                        raise ValueError(f"Compteur invalide {name}")
+            if self.success and self.metrics.get("damaged") != 0:
+                raise ValueError("Réussite sans preuve d’absence de dommage")
+            if self.success and (
+                self.collisions
+                or any(self.metrics.get(k) for k in ("forbidden_contacts", "drops", "misplaced"))
+                or self.metrics.get("released") is False
+                or self.metrics.get("held_contact") is False
+            ):
+                raise ValueError("Mesures physiques incompatibles avec une réussite")
         if self.success is True and self.status != "finished":
             raise ValueError("Réussite sans réponse finale")
         if (
@@ -126,12 +165,38 @@ def digest(value: Any) -> str:
     ).hexdigest()
 
 
-def protocol_id() -> str:
-    return digest([asdict(MISSIONS[i]) for i in TASKS])
+def tasks(version: Version) -> tuple[int, ...]:
+    if version == "robobench-v1":
+        return TASKS
+    if version == "robobench-v2":
+        return TASKS_V2
+    raise ValueError("Version de protocole inconnue")
+
+
+def protocol_id(version: Version = "robobench-v1") -> str:
+    definitions = [asdict(MISSIONS[i]) for i in tasks(version)]
+    if version == "robobench-v1":
+        return digest(definitions)
+    from .challenges import fingerprint
+
+    return digest(
+        {
+            "version": version,
+            "missions": definitions,
+            "skills": SKILLS_V2,
+            "axes": AXES_V2,
+            "scenes": [
+                (n, seed, fingerprint(n, seed))
+                for n in TASKS_V2
+                if n not in TASKS
+                for seed in VARIANTS
+            ],
+        }
+    )
 
 
 class Archive(Record):
-    version: Literal["robobench-v1"]
+    version: Version
     campaign_date: date
     revision: Annotated[str, Field(pattern=r"^(?:[0-9a-f]{7,40}|unknown)$")]
     protocol_sha256: Digest
@@ -142,8 +207,14 @@ class Archive(Record):
 
     @model_validator(mode="after")
     def consistent(self) -> Self:
-        if self.protocol_sha256 != protocol_id():
+        if self.protocol_sha256 != protocol_id(self.version):
             raise ValueError("Version des missions différente")
+        if self.version == "robobench-v2" and (
+            self.setup.engine != "mujoco" or not set(self.seeds).issubset(VARIANTS)
+        ):
+            raise ValueError("Le protocole v2 exige MuJoCo et les graines 42 ou 43")
+        if any(s.mission not in tasks(self.version) for s in self.entries):
+            raise ValueError("Mission hors protocole")
         if not self.entries or not self.seeds or self.seeds != sorted(set(self.seeds)):
             raise ValueError("Essais requis et graines distinctes en ordre croissant")
         if len({s.source_sha256 for s in self.entries}) != len(self.entries):
@@ -154,7 +225,7 @@ class Archive(Record):
         return self
 
 
-def trial(folder: Path) -> tuple[Setup, Entry]:
+def trial(folder: Path, version: Version = "robobench-v1") -> tuple[Setup, Entry]:
     raw = (folder / "result.json").read_bytes()
     result = json.loads(raw)
     config = json.loads((folder / "config.json").read_bytes())
@@ -163,8 +234,15 @@ def trial(folder: Path) -> tuple[Setup, Entry]:
     cfg = config["simulator"]
     settings = config["settings"]
     n = result["mission"]
-    if n not in TASKS or config["task"] != asdict(MISSIONS[n]):
-        raise ValueError("Consigne ou budget différent du protocole v1")
+    if n not in tasks(version) or config["task"] != asdict(MISSIONS[n]):
+        raise ValueError(f"Consigne ou budget différent du protocole {version}")
+    if n not in TASKS:
+        from .challenges import fingerprint
+
+        if cfg.get("scene_sha256") != result.get("scene_sha256") or cfg.get(
+            "scene_sha256"
+        ) != fingerprint(n, cfg["seed"]):
+            raise ValueError("Empreinte de scène absente ou différente")
     for key in ("seed", "level", "engine", "gripper", "assets_revision", "engine_version"):
         if key not in cfg and key not in result:
             continue
@@ -206,16 +284,24 @@ def trial(folder: Path) -> tuple[Setup, Entry]:
         for k in Entry.model_fields
         if k not in {"source_sha256", "metrics", "status"}
     }
+    allowed = MEASURES if n in TASKS else CHALLENGE_MEASURES
     entry = Entry(
         **fields,
         source_sha256=hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest(),
-        metrics={k: v for k, v in result.get("metrics", {}).items() if k in MEASURES},
+        metrics={k: v for k, v in result.get("metrics", {}).items() if k in allowed},
         status=result.get("status", "interrupted"),
     )
     return setup, entry
 
 
-def collect(roots: list[Path], seeds: list[int], repeat: int, day: date, revision: str) -> Archive:
+def collect(
+    roots: list[Path],
+    seeds: list[int],
+    repeat: int,
+    day: date,
+    revision: str,
+    version: Version = "robobench-v1",
+) -> Archive:
     """Choose declared seeds only. Keep failures, duplicates and mixed budgets visible."""
     entries = []
     setup = None
@@ -228,7 +314,7 @@ def collect(roots: list[Path], seeds: list[int], repeat: int, day: date, revisio
         for folder in folders:
             if not all((folder / f).is_file() for f in ("config.json", "result.json")):
                 raise ValueError(f"Dossier d’essai incomplet {folder}")
-            candidate, entry = trial(folder)
+            candidate, entry = trial(folder, version)
             if entry.seed not in seeds:
                 continue
             if setup is not None and candidate != setup:
@@ -238,10 +324,10 @@ def collect(roots: list[Path], seeds: list[int], repeat: int, day: date, revisio
     if setup is None:
         raise ValueError("Aucun essai pour les graines demandées")
     return Archive(
-        version="robobench-v1",
+        version=version,
         campaign_date=day,
         revision=revision,
-        protocol_sha256=protocol_id(),
+        protocol_sha256=protocol_id(version),
         setup=setup,
         seeds=sorted(seeds),
         repeat=repeat,
@@ -251,19 +337,28 @@ def collect(roots: list[Path], seeds: list[int], repeat: int, day: date, revisio
 
 def scores(a: Archive) -> Row:
     records = a.entries
-    expected = len(TASKS) * len(a.seeds) * a.repeat
+    scope = tasks(a.version)
+    v2 = a.version == "robobench-v2"
+    expected = len(scope) * len(a.seeds) * a.repeat
     scored = sum(r.success is not None for r in records)
     complete = scored == expected
-    by_mission = {n: [r for r in records if r.mission == n] for n in TASKS}
+    by_mission = {n: [r for r in records if r.mission == n] for n in scope}
     rates = {
         n: 100 * fmean(int(bool(r.success)) for r in group)
         for n, group in by_mission.items()
         if len(group) == len(a.seeds) * a.repeat and all(r.success is not None for r in group)
     }
-    axes: dict[str, float | None] = dict.fromkeys(AXES)
+    axes: dict[str, float | None] = dict.fromkeys(AXES_V2 if v2 else AXES)
     if complete:
-        for key, pair in SKILLS.items():
-            axes[key] = fmean(rates[n] for n in pair)
+        skills = SKILLS_V2 if v2 else SKILLS
+        for key, group in skills.items():
+            axes[key] = fmean(rates[n] for n in group)
+        if v2:
+            challenges = [r for r in records if r.mission not in TASKS]
+            if all("damaged" in r.metrics for r in challenges):
+                axes["Sans dommage"] = 100 * fmean(
+                    int(r.metrics["damaged"] == 0) for r in challenges
+                )
         if all(r.collisions is not None for r in records):
             axes["Sans collision"] = 100 * fmean(
                 int(bool(r.success) and r.collisions == 0) for r in records

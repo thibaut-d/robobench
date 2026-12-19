@@ -43,11 +43,17 @@ def set_final(truth: Data, key: str, position: list[float]) -> None:
 
 
 def test_registry() -> None:
-    assert set(MISSIONS) == set(range(1, 11))
-    for mission in MISSIONS.values():
+    assert list(MISSIONS) == list(range(1, 21))
+    for n, mission in MISSIONS.items():
         assert mission.max_actions > 0 and mission.max_seconds > 0
-        assert mission.scene in {"bench", "room"}
-        assert "finish(answer=" in mission.prompt
+        if n <= 10:
+            assert mission.scene in {"bench", "room"}
+        else:
+            assert mission.scene == f"challenge{n}"
+        if n == 20:
+            assert mission.prompt == "Range la chambre."
+        else:
+            assert "finish(answer=" in mission.prompt
 
 
 def test_scene_contract_and_tolerance() -> None:

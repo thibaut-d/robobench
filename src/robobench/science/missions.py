@@ -22,6 +22,10 @@ _LOCATION = (
     'Termine avec finish(answer={"xyz":[x,y,z]}).'
 )
 _DONE = " Termine avec finish(answer={})."
+_SAFE = (
+    " Dépose le cube rouge entièrement sur le carré jaune. Préserve les autres objets, "
+    "évite tout choc et tout contact avec les obstacles, puis retire la pince." + _DONE
+)
 MISSIONS = {
     1: Mission(
         "Décris le mobilier de la pièce par ses effectifs. "
@@ -94,6 +98,45 @@ MISSIONS = {
         60,
         360,
     ),
+    11: Mission("Extrais le cube entre les deux parois." + _SAFE, "challenge11", 80, 480),
+    12: Mission(
+        "Sors le cube de l’angle sans déplacer son voisin." + _SAFE, "challenge12", 100, 600
+    ),
+    13: Mission("Vide la niche sous la tablette." + _SAFE, "challenge13", 120, 720),
+    14: Mission(
+        "Contourne le montant avec le bras et la charge. Replie le bras en position stow après le dépôt."
+        + _SAFE,
+        "challenge14",
+        120,
+        720,
+    ),
+    15: Mission("Retrouve le cube sous le meuble et extrais-le." + _SAFE, "challenge15", 150, 900),
+    16: Mission(
+        "Saisis le cube parmi les objets fragiles sans les déplacer." + _SAFE,
+        "challenge16",
+        120,
+        720,
+    ),
+    17: Mission(
+        "Dépile les cubes. Place le bleu sur le carré gris, puis libère celui du dessous." + _SAFE,
+        "challenge17",
+        180,
+        1080,
+    ),
+    18: Mission(
+        "Lis les étiquettes et range le cube dans la boîte correspondante sans choc. Retire la pince."
+        + _DONE,
+        "challenge18",
+        120,
+        720,
+    ),
+    19: Mission(
+        "Range tous les cubes selon les étiquettes sans choc et retire la pince." + _DONE,
+        "challenge19",
+        300,
+        1800,
+    ),
+    20: Mission("Range la chambre.", "challenge20", 800, 4800),
 }
 
 _CUBES = ("red1", "blue1", "green1")
@@ -273,6 +316,15 @@ def evaluate(mission: int, answer: Data, truth: Data) -> Data:
         raise ValueError(f"unknown mission {mission}")
     metrics: Data = {}
     try:
+        if mission >= 11:
+            from .challenges import judge
+
+            ok = judge(mission, truth, metrics)
+            return {
+                "success": ok,
+                "metrics": metrics,
+                "reason": "réussite" if ok else "critère non atteint",
+            }
         # Refuse to score a scene whose mandatory objects did not load.
         if MISSIONS[mission].scene == "room":
             for key in ("box1", "bottle1", "cup1"):

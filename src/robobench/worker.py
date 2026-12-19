@@ -13,7 +13,7 @@ if __name__ == "__main__":
 from robobench.api import Data
 from robobench.ipc import Backend, Engine, Server
 from robobench.journal import append, record, save
-from robobench.scenes import palette
+from robobench.scenes import CHALLENGES, palette
 
 
 class Simulator(Backend, Protocol):
@@ -119,7 +119,7 @@ def run(cfg: Data) -> None:
                         if remaining > 0:
                             time.sleep(remaining)
                 if isolated and sim.is_running():
-                    target = sim.snapshot()["time"] + 0.65
+                    target = sim.snapshot()["time"] + (2.15 if cfg["scene"] in CHALLENGES else 0.65)
                     while sim.snapshot()["time"] < target:
                         sim.step()
                     trace.sample(sim, True)

@@ -11,6 +11,7 @@ from .journal import save
 from .launch import EngineName, directory, hardware, session
 from .providers import Provider
 from .science import MISSIONS, evaluate
+from .science.challenges import provenance
 
 
 def score(folder: Path, state: Data) -> Data:
@@ -23,6 +24,16 @@ def score(folder: Path, state: Data) -> Data:
         "sim_seconds": truth["time"] - history[0]["time"],
         "collisions": truth["collisions"],
     }
+    if state.get("mission", 0) >= 11:
+        if truth.get("safety", {}).get("seed") != state["seed"]:
+            return result | dict(success=None, metrics={}, reason="Variante de scène incohérente")
+        verdict = evaluate(
+            state["mission"], state["answer"] or {}, {**truth, "history": history[:-1]}
+        )
+        if state["answer"] is None:
+            verdict["success"] = False if state["status"] in ("abandoned", "budget") else None
+            verdict["reason"] = state["status"]
+        return result | verdict
     if state["answer"] is None:
         failed = state["status"] in ("abandoned", "budget")
         return result | dict(success=False if failed else None, metrics={}, reason=state["status"])
@@ -43,12 +54,14 @@ def experiment(
     if not model.settings["local"] and (not allow_remote or requests is None):
         raise ValueError("Profil externe : --allow-remote et --max-requests requis")
     task = MISSIONS[mission]
+    scene_details = provenance(mission, seed, engine)
     limit = requests if requests is not None else task.max_actions + 1
     if limit <= 0:
         raise ValueError("Budget de requêtes invalide")
     folder = directory(runs)
     cfg = dict(
         **hardware(engine),
+        **scene_details,
         experiment=True,
         scene=task.scene,
         seed=seed,
@@ -71,6 +84,7 @@ def experiment(
     )
     state: Data = dict(
         **hardware(engine),
+        **scene_details,
         model=model.settings["model"],
         provider=model.settings["provider"],
         agent="generic",

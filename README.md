@@ -4,14 +4,29 @@ RoboBench mesure ce qu’un modèle multimodal généraliste peut faire aux comm
 
 **MuJoCo est le moteur par défaut.** Le robot utilise un bras UR10e à six axes et une pince Robotiq 2F-85. Isaac Sim 6.2 reste disponible comme second moteur avec la 2F-140. Le [journal de qualification](docs/suivi.md) sépare les essais de physique, les tests de clients et les résultats de modèles.
 
+## Tester le benchmark sans IA
+
+La [v2](docs/extension.md) couvre **20 missions** sur MuJoCo. Elle conserve les dix missions v1 et ajoute des prises entre des obstacles, le dépilement, la lecture d’étiquettes et le rangement d’une chambre. La dernière consigne est « Range la chambre. »
+
+Depuis la racine du dépôt avec UV, ces commandes exécutent des contrôles logiciels et des parcours physiques scriptés. Elles ne contactent aucun modèle. Les téléchargements concernent les dépendances Python et les assets du robot.
+
+```sh
+uv sync --locked
+uv run --locked robobench qualify --suite core
+uv run --locked robobench assets
+uv run --locked robobench qualify --suite physics
+```
+
+Avec les assets déjà en cache, la commande unique `uv run --locked robobench qualify` couvre les deux suites. Lancer `uv run --locked robobench missions` pour voir les consignes ou `uv run --locked robobench sim --scene challenge20 --seed 42` pour inspecter la chambre sous MuJoCo.
+
 ## Résultats et reprise
 
 Le [registre des expériences](experiments/) contient les conclusions, les mesures par essai et des exemples d’erreurs illustrés. [Astra avec Codex](experiments/2026-12-19-astra/) réussit **88 essais sur 90** pour les dix missions v1 à la graine 42, avec trois niveaux d’assistance et trois efforts. Sur les 30 essais de chaque niveau, 30 se terminent par une réussite sans collision enregistrée en C, 17 en B et 14 en A. Chaque configuration a été exécutée une seule fois.
 
 ![Comparaison des trois efforts d’Astra avec Codex au niveau A](experiments/2026-12-19-astra/A/radar.svg)
 
-- [Comprendre les huit axes, vérifier les scores et comparer des séries](docs/scores.md)
-- [Reprendre les dix missions avec Mistral par API ou Vibe Code par MCP](docs/reprise-mistral.md)
+- [Calculer les scores v2 sur vingt missions et douze axes](docs/scores-v2.md) ou [vérifier les scores historiques v1](docs/scores.md)
+- [Reprendre avec Mistral par API ou Vibe Code par MCP](docs/reprise-mistral.md)
 - [Exporter les observations en vidéo hors du dépôt](docs/videos.md)
 
 ## Voir le robot saisir un cube
@@ -50,6 +65,8 @@ Pour piloter la pince à partir d’une image, voir [l’exemple Python](docs/ar
 | `bench` | Plateforme différentielle et trois cubes | Localisation et empilage |
 | `navigation` | Robot mobile et obstacles | Odométrie, rotation, LiDAR, arrêt sur collision |
 | `room` | Pièce de 6 × 5 m, deux tables, chaises, étagère et six objets | Inventaire, transport, tri et adaptation |
+| `challenge11` à `challenge17` | Banc avec contraintes, obstacles ou pile | Extraction, contrôle des contacts et dépôt |
+| `challenge18` à `challenge20` | Bacs étiquetés sur banc ou dans la chambre | Association, dépilement et rangement |
 
 ## Connecter une IA
 
@@ -67,9 +84,9 @@ uv run robobench report --runs runs/astra --out reports/astra
 
 Pour la boucle générique, les profils distants exigent `--allow-remote` et un plafond de requêtes par essai. Ce plafond ne fixe pas le coût. Vérifier le budget autorisé et la destination des images avant tout appel.
 
-Les [dix missions](docs/science.md) partagent trois niveaux d’assistance. Le niveau A fournit le RGB et la proprioception, B ajoute la profondeur et C ajoute la géométrie 3D et le LiDAR. Les exports JSON, CSV et HTML distinguent les moteurs, les pinces et les orchestrations. Le juge utilise des traces privées et laisse les mesures inconnues à `null`.
+Les [vingt missions](docs/extension.md) partagent trois niveaux d’assistance. Le niveau A fournit le RGB et la proprioception, B ajoute la profondeur et C ajoute la géométrie 3D et le LiDAR. Les exports JSON, CSV et HTML distinguent les moteurs, les pinces et les orchestrations. Le juge utilise des traces privées et laisse les mesures inconnues à `null`.
 
-Le [protocole de comparaison Sol et Astra](docs/extension.md#comparer-sol-et-astra) décrit le lanceur `robobench codex` avec effort explicite et les dix missions supplémentaires proposées. Seules les missions 1 à 10 sont disponibles pour les agents.
+Le [protocole de comparaison Sol et Astra](docs/extension.md#comparer-sol-et-astra) distingue l’effort demandé, l’assistance et la variante de scène. Les missions 11 à 20 requièrent MuJoCo et la graine 42 ou 43.
 
 ## Second moteur et tests
 

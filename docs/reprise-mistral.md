@@ -1,5 +1,13 @@
 # Reprendre une campagne Mistral
 
+## Valider le code avant toute campagne
+
+Pour tester le logiciel, utiliser [la qualification locale](extension.md#tester-le-logiciel-sans-ia). La commande `uv run --locked robobench qualify` se passe de fournisseur et de clé. Les exemples d’inférence plus bas concernent la reproduction de la référence historique v1 et nécessitent une autorisation distincte.
+
+Pour une campagne **v2** autorisée, garder MuJoCo, choisir 42 ou 43 et parcourir `1..20` dans l’ordre avec un répertoire neuf. En MCP, changer le numéro après `--mission` pour les vingt essais et terminer par la chambre. En boucle générique, revoir le plafond de la v1 avant de lancer la série. La chambre autorise 800 actions. Un plafond commun de 801 requêtes par essai couvrirait le parcours nominal et la soumission, hors reprises, soit jusqu’à 16 020 tentatives par profil et graine. Ce calcul ne vaut pas accord de dépense. Pour archiver la série, fournir `--version robobench-v2` et les graines prévues à `archive`. Vérifier [les règles v2](scores-v2.md) avant de comparer.
+
+## Reproduire la référence historique v1
+
 Ce guide s’adresse à l’opérateur. **Ne pas le transmettre à l’agent évalué.** La recette v1 couvre les missions 1 à 10, une fois chacune, sur MuJoCo 4.2.0 avec UR10e et Robotiq 2F-85, graine 42, assistance C. La [définition des missions](science.md) fixe les critères, les plafonds d’actions et les durées. Une seule graine permet de reproduire un protocole, sans estimer la fiabilité du modèle.
 
 | Question | Commande | Qui choisit les messages et gère le contexte ? |

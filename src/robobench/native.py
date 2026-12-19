@@ -14,6 +14,7 @@ from .ipc import Client, RobotError
 from .journal import append, save
 from .launch import EngineName, directory, hardware, session
 from .science import MISSIONS
+from .science.challenges import provenance
 
 BEGIN = {
     "name": "begin",
@@ -43,9 +44,11 @@ class Trial:
         self.runs = runs
         self.run_id = run_id
         self.task = MISSIONS[mission]
+        self.scene_details = provenance(mission, seed, engine)
         self.tools = [BEGIN, *catalog(level), FINISH]
         self.state: Data = dict(
             **hardware(engine),
+            **self.scene_details,
             mission=mission,
             seed=seed,
             level=level,
@@ -76,6 +79,7 @@ class Trial:
             self.folder.mkdir(mode=0o700, parents=True)
         cfg = dict(
             **hardware(self.engine),
+            **self.scene_details,
             experiment=True,
             scene=self.task.scene,
             seed=self.state["seed"],

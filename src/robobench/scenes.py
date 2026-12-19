@@ -10,6 +10,7 @@ STEEL = (0.15, 0.18, 0.20)
 PAINT = (0.76, 0.74, 0.68)
 COLORS = {"red": (0.84, 0.018, 0.01), "green": (0.028, 0.48, 0.08), "blue": (0.017, 0.14, 0.8)}
 SCENES = ("fixed", "bench", "navigation", "room")
+CHALLENGES = tuple(f"challenge{i}" for i in range(11, 21))
 
 
 def palette(seed: int) -> dict[str, str]:
@@ -22,6 +23,15 @@ def palette(seed: int) -> dict[str, str]:
 
 
 def layout(scene: str, seed: int) -> dict[str, V]:
+    if scene in CHALLENGES:
+        n = int(scene[9:])
+        if n <= 17:
+            from .mj import constrained
+
+            return constrained.positions(n)
+        from .mj import tidy
+
+        return tidy.positions(n)
     rng = random.Random(seed)
     if scene not in SCENES:
         raise ValueError(scene)
@@ -45,6 +55,8 @@ def layout(scene: str, seed: int) -> dict[str, V]:
 def build(stage: Any, scene: str, seed: int) -> dict[str, str]:
     from pxr import Gf, UsdGeom, UsdLux, UsdPhysics
 
+    if scene in CHALLENGES:
+        raise ValueError("Scène disponible sous MuJoCo uniquement")
     coords = layout(scene, seed)
     colors = palette(seed)
     root = "/World/Playground"

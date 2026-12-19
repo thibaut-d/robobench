@@ -4,7 +4,7 @@ Les [règles du score global et des huit axes](scores.md) complètent les critè
 
 Une répétition correspond à une mission, une graine, un moteur, une pince, un agent, un modèle, un budget et un niveau d’assistance. Repartir d’une simulation neuve et d’une conversation vide pour chaque répétition. Figer la version du code, les assets, le pas physique, les paramètres d’inférence et le pilote graphique pour la série. La graine détermine le placement initial. Elle ne garantit pas une exécution identique des contacts ou du modèle.
 
-L’[extension proposée](extension.md) conserve ces dix missions puis ajoute des prises contraintes, la lecture de consignes visuelles et une chambre à ranger en dernier.
+La [v2](extension.md) conserve ces dix missions puis ajoute des prises contraintes, la lecture d’étiquettes et une chambre à ranger en dernier. Les [scores v2](scores-v2.md) couvrent les vingt missions.
 
 ## Informations accessibles
 

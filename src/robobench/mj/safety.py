@@ -1,0 +1,131 @@
+"""Private MuJoCo measurements for constrained manipulation. Never sent to tools."""
+
+import math
+from typing import Any
+
+import mujoco as mj
+import numpy as np
+
+from robobench.api import Data
+
+# A 60 g cube falling 6 cm reaches ~1.08 m/s. See physical calibration tests.
+MAX_DROP = 0.06
+MAX_IMPULSE = 0.065
+MIN_APPROACH = 0.45
+IMPACT_WINDOW = 0.020
+MAX_SHIFT = 0.005
+
+
+class Monitor:
+    def __init__(self, m: mj.MjModel, d: mj.MjData, items: dict[int, str], number: int, seed: int):
+        self.number = number
+        self.seed = seed
+        self.items = items
+        self.bodies = m.geom_bodyid.tolist()
+        self.guards = {i for i in range(m.ngeom) if m.geom(i).name.startswith(("guard_", "rim_"))}
+        self.start = {i: d.xpos[i].copy() for i in items}
+        self.protected = {
+            i for i, name in items.items() if number in (12, 16) and name.startswith("green")
+        }
+        self.unsupported: dict[int, float] = {}
+        self.dropped: set[str] = set()
+        self.damage: set[str] = set()
+        self.grasped: set[str] = set()
+        self.lifts = dict.fromkeys(items.values(), 0.0)
+        self.active: set[tuple[int, int]] = set()
+        self.forbidden = 0
+        self.max_shift = 0.0
+        self.peak = 0.0
+        self.impulses: dict[tuple[int, int], tuple[float, float]] = {}
+        self.force = np.empty(6)
+        self.events: list[Data] = []
+        self.ordered = True
+
+    def step(self, m: mj.MjModel, d: mj.MjData, contacts: dict[str, set[str]]) -> None:
+        # Count onsets, not steps. Integrate all normal forces on the same pair.
+        current: set[tuple[int, int]] = set()
+        support: set[int] = set()
+        impulses: dict[tuple[int, int], tuple[float, float]] = {}
+        for j, c in enumerate(d.contact):
+            a, b = int(c.geom[0]), int(c.geom[1])
+            x, y = self.bodies[a], self.bodies[b]
+            if a in self.guards or b in self.guards:
+                pair = (min(a, b), max(a, b))
+                if pair not in self.active and pair not in current:
+                    self.forbidden += 1
+                    if len(self.events) < 64:
+                        self.events.append(dict(time=d.time, geoms=list(pair)))
+                current.add(pair)
+            if x not in self.items and y not in self.items:
+                continue
+            support.update((x, y))
+            # Exclude clamp forces. The existing robot collision guard covers arm strikes.
+            if (x and x not in self.items) or (y and y not in self.items):
+                continue
+            key = (min(a, b), max(a, b))
+            if key not in self.impulses and key not in impulses:
+                # cvel still describes the pre-integration velocity of the free cubes.
+                # A clamp can load a resting cube against the table without an impact.
+                closing = float((d.cvel[x, 3:] - d.cvel[y, 3:]) @ c.frame[:3])
+                if closing < MIN_APPROACH:
+                    impulses[key] = (d.time - IMPACT_WINDOW, 0.0)
+                    continue
+            start, total = impulses.get(key, self.impulses.get(key, (d.time, 0.0)))
+            if d.time - start < IMPACT_WINDOW - 1e-9:
+                mj.mj_contactForce(m, d, j, self.force)
+                total += max(float(self.force[0]), 0.0) * m.opt.timestep
+                self.peak = max(self.peak, total)
+                if total > MAX_IMPULSE:
+                    self.damage.update(self.items[i] for i in (x, y) if i in self.items)
+            impulses[key] = start, total
+        self.active = current
+        self.impulses = impulses
+        for i, name in self.items.items():
+            pos = d.xpos[i]
+            z = float(pos[2])
+            if i in self.protected:
+                shift = math.dist(pos, self.start[i])
+                self.max_shift = max(self.max_shift, shift)
+                if shift > MAX_SHIFT or d.xmat[i, 8] < 0.96:
+                    self.damage.add(name)
+            if i in support:
+                self.unsupported.pop(i, None)
+            else:
+                top = max(z, self.unsupported.get(i, z))
+                self.unsupported[i] = top
+                if top - z > MAX_DROP:
+                    self.dropped.add(name)
+                    self.damage.add(name)
+            if len(contacts.get(name, ())) == 2:
+                if self.number == 17 and name == "red1" and name not in self.grasped:
+                    from .constrained import BUFFER, REST
+
+                    blue = d.xpos[m.body("blue1").id]
+                    self.ordered = bool(
+                        "blue1" in self.grasped
+                        and abs(blue[2] - REST) < 0.004
+                        and all(abs(blue[j] - BUFFER[j]) <= 0.05 for j in (0, 1))
+                    )
+                self.grasped.add(name)
+                self.lifts[name] = max(self.lifts[name], z - float(self.start[i][2]))
+
+    def snapshot(self, d: mj.MjData, site: int) -> dict[str, Any]:
+        # Exact half extents of the world-aligned bounding box of each rotated 5 cm cube.
+        return dict(
+            number=self.number,
+            seed=self.seed,
+            forbidden_contacts=self.forbidden,
+            clearance_m=min(math.dist(d.site_xpos[site], d.xpos[i]) for i in self.items),
+            ordered=self.ordered,
+            hits=list(self.events),
+            damaged=sorted(self.damage),
+            drops=sorted(self.dropped),
+            protected_shift_m=self.max_shift,
+            peak_impulse_ns=self.peak,
+            grasped=sorted(self.grasped),
+            lifts=self.lifts.copy(),
+            extents={
+                name: (0.025 * np.abs(d.xmat[i].reshape(3, 3)).sum(axis=1)).tolist()
+                for i, name in self.items.items()
+            },
+        )

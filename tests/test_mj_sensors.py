@@ -53,6 +53,7 @@ def test_navigation_reproducibility() -> None:
     assert np.any(m.geom_pos != other.geom_pos)
 
 
+@pytest.mark.mujoco
 def test_rgb_depth_world_and_frame_cache() -> None:
     m, d = model(
         "fixed",
@@ -98,6 +99,7 @@ def test_rgb_depth_world_and_frame_cache() -> None:
     assert sensors.renderer is None and not sensors.frames
 
 
+@pytest.mark.mujoco
 def test_rgb_depth_rotated_chassis() -> None:
     # Robot rotated +90 degrees, camera above the cube at local (1,0).
     m, d = model(

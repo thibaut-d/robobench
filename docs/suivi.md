@@ -1,5 +1,16 @@
 # Journal de reprise · 19 décembre 2026
 
+## 19 décembre · Qualification de la v2 sans modèle
+
+Les [vingt missions](extension.md) sont disponibles sous MuJoCo, avec [calcul v2 sur 100 et radar à douze axes](scores-v2.md). Les résultats de modèles du registre restent en v1. Aucun modèle n’a été interrogé pour qualifier cette extension. Les clients de test utilisent une suite de commandes prédéfinie. Leurs parcours et les archives synthétiques ne sont pas des mesures de performance d’une IA.
+
+- Sur le PC Windows de qualification, la suite complète a donné **186 tests réussis et 3 tests Isaac Sim ignorés en 425,16 s**. Les trois contrôles ignorés nécessitent `ISAAC_ROOT`. Ruff, format et mypy ont réussi. La commande `robobench qualify --suite core` a validé 153 tests sans rendu graphique. Les images MuJoCo nécessitent un contexte OpenGL disponible sur le poste.
+- Les 24 contrôles physiques de prise contrainte comprennent 7 parcours nominaux, 14 variations de ±1 mm et 3 trajectoires fautives interrompues par la protection. Les essais ont révélé qu’un serrage contre la table pouvait produire un faux dommage. Le filtre de vitesse normale exclut les appuis quasi statiques. Les lâchers de calibration ont été rejoués après correction.
+- Le juge a accepté les parcours de rangement des missions 18 à 20 avec chacune des deux permutations des étiquettes. La chambre comprend huit cubes, deux piles et un cube en partie sous une tablette. Les scripts opèrent par les commandes du robot et utilisent la vérité terrain pour choisir leurs mouvements. Les captures intégrées à la documentation concernent la première table. Une exécution de contrôle avec une chambre laissée en l’état a échoué comme prévu.
+- Les archives vérifient les empreintes des scènes. Un changement du générateur pendant un essai d’intégration a provoqué le refus de son archive. Une exécution complète après stabilisation des sources a validé le scénario. Pour reprendre, garder les sources identiques de la préparation jusqu’à l’archivage.
+
+La portée actuelle couvre les cubes de 5 cm, les étiquettes de couleur et des dommages simulés. Les autres formes, matériaux, langues et appareils restent à qualifier. Les missions 11 à 20 ne sont pas portées sous Isaac Sim. Pour le développement, préférer `uv run --locked robobench qualify`. Une campagne d’inférence exige un périmètre et un budget explicitement autorisés.
+
 ## 19 décembre · Astra aux trois niveaux et trois efforts
 
 La [campagne Astra](../experiments/2026-12-19-astra/) est complète. Les 90 essais MuJoCo de la révision `368f180` ont donné 88 réussites et deux échecs. Le contrôle des traces a retrouvé tous les verdicts. La fiche de campagne détaille les deux interruptions du lanceur, la télémétrie manquante sur un essai et les différences de contacts. Quatre captures revues accompagnent le compte rendu. Deux montages locaux des observations A4 en effort faible et B8 en effort élevé ont été intégralement décodés avec FFmpeg.

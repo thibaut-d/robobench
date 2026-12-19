@@ -87,7 +87,7 @@ def test_comparison_requires_remote_opt_in(monkeypatch):
 def test_complete_comparison_matrix(monkeypatch, tmp_path):
     from robobench.science import MISSIONS
 
-    assert list(MISSIONS) == list(range(1, 11))
+    assert list(MISSIONS) == list(range(1, 21))
     calls = []
 
     def capture(runs, mission, seed, level, *, model, effort):
@@ -117,4 +117,4 @@ def test_complete_comparison_matrix(monkeypatch, tmp_path):
                 monkeypatch.setattr(sys, "argv", args)
                 cli.main()
                 assert calls[-1] == (mission, 42, "C", model, effort)
-    assert len(set(calls)) == 60
+    assert len(set(calls)) == 120

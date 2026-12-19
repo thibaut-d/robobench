@@ -1,11 +1,11 @@
-"""Reproducible, dependency-free rendering of public v1 metrics."""
+"""Reproducible, dependency-free rendering of public metrics."""
 
 import json
 import math
 from html import escape
 from pathlib import Path
 
-from .archive import AXES, Archive, Row, scores
+from .archive import Archive, Row, scores
 
 COLORS = ("#087871", "#cc5427", "#4d5ac4", "#8b3c86", "#77581e", "#29759e")
 NAMES = (
@@ -20,6 +20,19 @@ NAMES = (
     "Tri",
     "Relocalisation",
 )
+NAMES_V2 = (
+    *NAMES,
+    "Passage entre deux parois",
+    "Prise en angle",
+    "Niche",
+    "Contournement du montant",
+    "Objet sous un meuble",
+    "Voisins fragiles",
+    "Dépilement",
+    "Lecture des étiquettes",
+    "Petit rangement",
+    "Rangement de la chambre",
+)
 
 
 def number(x: float | None) -> str:
@@ -32,9 +45,15 @@ def label(a: Archive) -> str:
 
 
 def radar(series: list[Archive], results: list[Row]) -> str:
+    first = series[0]
+    v2 = first.version == "robobench-v2"
+    axes = list(results[0]["axes"])
+    count = "douze" if v2 else "huit"
+
     def point(axis: int, value: float) -> tuple[float, float]:
-        theta = 2 * math.pi * axis / len(AXES)
-        return 355 + 1.77 * value * math.sin(theta), 316 - 1.77 * value * math.cos(theta)
+        theta = 2 * math.pi * axis / len(axes)
+        radius = 1.65 if v2 else 1.77
+        return 355 + radius * value * math.sin(theta), 316 - radius * value * math.cos(theta)
 
     def shape(values: list[float]) -> str:
         return " ".join("{:.2f},{:.2f}".format(*point(i, x)) for i, x in enumerate(values))
@@ -50,15 +69,16 @@ def radar(series: list[Archive], results: list[Row]) -> str:
     ) -> str:
         return f'<text x="{x:.2f}" y="{y:.2f}" font-size="{size}" text-anchor="{align}" fill="{color}" font-weight="{weight}">{escape(s)}</text>'
 
-    first = series[0]
     seeds = f"Graine {first.seeds[0]}" if len(first.seeds) == 1 else f"{len(first.seeds)} graines"
     repeats = "1 répétition" if first.repeat == 1 else f"{first.repeat} répétitions"
     svg = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" font-family="DejaVu Sans, Arial, sans-serif">',
-        "<title>RoboBench · Profil sur huit axes, en points sur 100</title>",
+        f"<title>RoboBench · Profil sur {count} axes, en points sur 100</title>",
         '<rect width="1120" height="620" rx="18" fill="#f3f7f7"/>',
         '<rect x="705" y="24" width="391" height="572" rx="14" fill="#fff"/>',
-        text(32, 43, "ROBOBENCH   /   V1", 17, color="#087871", weight=700),
+        text(
+            32, 43, "ROBOBENCH   /   " + first.version[-2:].upper(), 17, color="#087871", weight=700
+        ),
         text(
             675,
             43,
@@ -69,17 +89,18 @@ def radar(series: list[Archive], results: list[Row]) -> str:
     ]
     for ring in [25, 50, 75, 100]:
         svg.append(
-            f'<polygon points="{shape([ring] * len(AXES))}" fill="none" stroke="#b3c7c9" stroke-width="1.25"/>'
+            f'<polygon points="{shape([ring] * len(axes))}" fill="none" stroke="#b3c7c9" stroke-width="1.25"/>'
         )
-    for i, axis in enumerate(AXES):
+    for i, axis in enumerate(axes):
         x, y = point(i, 100)
         svg.append(f'<path d="M355 316 L{x:.1f} {y:.1f}" stroke="#bfd0d1"/>')
         x, y = point(i, 112)
-        anchor = "middle" if i % 4 == 0 else ("start" if i < 4 else "end")
-        svg.append(text(x, y + 5, axis, 15, anchor, weight=700))
+        half = len(axes) // 2
+        anchor = "middle" if i % half == 0 else ("start" if i < half else "end")
+        svg.append(text(x, y + 5, axis, 14 if v2 else 15, anchor, weight=700))
 
     for j, r in enumerate(results):
-        vals = [r["axes"][axis] for axis in AXES]
+        vals = [r["axes"][axis] for axis in axes]
         color = COLORS[j]
         dash = ["none", "10 4", "3 4", "10 4 2 4", "15 6", "6 2"][j]
         svg.append(
@@ -91,7 +112,7 @@ def radar(series: list[Archive], results: list[Row]) -> str:
                 f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" stroke="white" stroke-width="1.5" fill="{color}"/>'
             )
     for n in (25, 50, 75):
-        svg.append(text(347, 320 - n * 1.77, str(n), 12, "end", "#4b6770"))
+        svg.append(text(347, point(0, n)[1] + 4, str(n), 12, "end", "#4b6770"))
     svg.append(
         text(
             355,
@@ -124,7 +145,7 @@ def radar(series: list[Archive], results: list[Row]) -> str:
             ]
         )
         for i, (axis, val) in enumerate(results[0]["axes"].items()):
-            y = 237 + 44 * i
+            y = 225 + 30 * i if v2 else 237 + 44 * i
             svg.extend(
                 [
                     text(731, y, axis, 15),
@@ -145,6 +166,11 @@ def render(series: list[Archive]) -> dict[str, str]:
     if not 1 <= len(series) <= len(COLORS):
         raise ValueError("Choisir une à six séries")
     first = series[0]
+    if any(
+        a.version != first.version or a.protocol_sha256 != first.protocol_sha256 for a in series
+    ):
+        raise ValueError("Comparaison impossible entre protocoles différents")
+    v2 = first.version == "robobench-v2"
     setup = first.setup
     results = [scores(a) for a in series]
     if len(series) > 1:
@@ -182,7 +208,7 @@ def render(series: list[Archive]) -> dict[str, str]:
         "score.json": json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
     }
     lines = [
-        "# RoboBench · Résultats v1",
+        "# RoboBench · Résultats " + first.version[-2:],
         "",
         f"{setup.agent} · {setup.engine} · {setup.gripper} · Niveau {setup.level} · Graines {', '.join(map(str, first.seeds))} · Répétitions par graine {first.repeat}",
         "",
@@ -195,7 +221,8 @@ def render(series: list[Archive]) -> dict[str, str]:
         )
     if all(None not in r["axes"].values() for r in results):
         files["radar.svg"] = radar(series, results)
-        lines += ["", "![Profil des performances sur huit axes](radar.svg)"]
+        count = "douze" if v2 else "huit"
+        lines += ["", f"![Profil des performances sur {count} axes](radar.svg)"]
     else:
         lines += [
             "",
@@ -213,15 +240,24 @@ def render(series: list[Archive]) -> dict[str, str]:
         for i, key in enumerate(labels):
             lines.append(f"| {key} | " + " | ".join(number(v[i]) for v in values) + " |")
 
-    table("Axe sur 100", list(AXES), [[r["axes"][axis] for axis in AXES] for r in results])
+    axes = list(results[0]["axes"])
+    table("Axe sur 100", axes, [[r["axes"][axis] for axis in axes] for r in results])
     table(
         "Réussite (%)",
-        [f"{i:02} · {name}" for i, name in enumerate(NAMES, 1)],
+        [f"{i:02} · {name}" for i, name in enumerate(NAMES_V2 if v2 else NAMES, 1)],
         [[m["rate"] for m in r["missions"].values()] for r in results],
     )
+    if v2:
+        lines += [
+            "",
+            "Le score global donne le même poids aux vingt missions. L’axe « Sans dommage » mesure les essais sans dommage détecté sur les missions 11 à 20, échecs compris. L’axe « Sans collision » mesure les réussites sans collision sur les vingt missions. Les marges expriment la part moyenne de budget restante, avec zéro en cas d’échec.",
+        ]
+    else:
+        lines += [
+            "",
+            "Le score global donne le même poids aux dix missions. Les marges et contacts complètent le profil sans modifier le score. Les marges expriment la part moyenne de budget restante, avec zéro en cas d’échec.",
+        ]
     lines += [
-        "",
-        "Le score global donne le même poids aux dix missions. Les marges et contacts complètent le profil sans modifier le score. Les marges expriment la part moyenne de budget restante, avec zéro en cas d’échec.",
         "",
         "[Données du score](score.json)",
     ]

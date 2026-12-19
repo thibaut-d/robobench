@@ -1,6 +1,6 @@
 # Score global et profil radar v1
 
-Le [registre](../experiments/) conserve les résultats des dix [missions v1](science.md#critères-et-budgets). Un score décrit **un modèle, une orchestration et des conditions précises**. Le résultat de Codex avec Astra inclut les décisions de Codex sur le contexte et les outils. Pour mesurer les modèles dans une boucle identique, utiliser `bench` pour tous les candidats. Les [missions supplémentaires](extension.md) feront l’objet d’une nouvelle version du score.
+Le [registre](../experiments/) conserve les résultats des dix [missions v1](science.md#critères-et-budgets). Un score décrit **un modèle, une orchestration et des conditions précises**. Le résultat de Codex avec Astra inclut les décisions de Codex sur le contexte et les outils. Pour mesurer les modèles dans une boucle identique, utiliser `bench` pour tous les candidats. Les [vingt missions v2](extension.md) ont leur [propre score](scores-v2.md).
 
 ## Vérifier un résultat public
 

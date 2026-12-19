@@ -18,7 +18,8 @@ from robobench.mj.assets import verified
 
 
 @pytest.mark.mujoco
-def test_native_mujoco_mcp(tmp_path: Path) -> None:
+@pytest.mark.parametrize("mission", [4, 20])
+def test_native_mujoco_mcp(tmp_path: Path, mission: int) -> None:
     try:
         verified()
     except RuntimeError as err:
@@ -34,7 +35,9 @@ def test_native_mujoco_mcp(tmp_path: Path) -> None:
                 "--runs",
                 str(tmp_path),
                 "--mission",
-                "4",
+                str(mission),
+                "--seed",
+                "42",
                 "--agent",
                 "integration-test",
                 "--effort",
@@ -65,12 +68,24 @@ def test_native_mujoco_mcp(tmp_path: Path) -> None:
                 assert not result.isError, result.structuredContent
                 assert result.structuredContent is not None
                 assert (
-                    not {"objects", "contacts", "collisions", "engine", "colors"}
+                    not {
+                        "objects",
+                        "contacts",
+                        "collisions",
+                        "engine",
+                        "colors",
+                        "safety",
+                        "seed",
+                        "scene_sha256",
+                    }
                     & result.structuredContent.keys()
                 )
                 return result
 
-            for frame in [await tool("begin"), await tool("observe", camera="wrist")]:
+            initial = await tool("begin")
+            if mission == 20:
+                assert initial.structuredContent["mission"] == "Range la chambre."
+            for frame in [initial, await tool("observe", camera="wrist")]:
                 block = frame.content[1]
                 assert isinstance(block, types.ImageContent) and block.mimeType == "image/png"
                 with Image.open(io.BytesIO(base64.b64decode(block.data, validate=True))) as image:
@@ -89,7 +104,13 @@ def test_native_mujoco_mcp(tmp_path: Path) -> None:
     (folder,) = tmp_path.iterdir()
     result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
     assert result["engine"] == "mujoco" and result["gripper"] == "2F-85"
-    assert result["success"] is True, result
+    assert result["success"] is (mission == 4), result
+    if mission == 20:
+        from robobench.science.archive import trial
+
+        setup, entry = trial(folder, "robobench-v2")
+        assert setup.agent == "native/integration-test"
+        assert entry.metrics["misplaced"] == 8 and entry.metrics["damaged"] == 0
     assert result["collisions"] == 0
     assert result["requested_effort"] == "test"
     assert result["input_tokens"] is None

@@ -14,7 +14,8 @@ from uuid import UUID
 
 from .api import Robot, catalog
 from .ipc import PORT, Client
-from .scenes import SCENES
+from .scenes import CHALLENGES, SCENES
+from .science import MISSIONS
 
 
 def doctor() -> None:
@@ -41,6 +42,12 @@ def main() -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor")
     sub.add_parser("missions")
+    qualify = sub.add_parser("qualify", help="Tests locaux scriptés, aucun modèle IA")
+    qualify.add_argument("--suite", choices=("core", "physics", "all"), default="all")
+    qualify.add_argument("--repeat", type=int, default=1)
+    qualify.add_argument(
+        "--tolerance", action="store_true", help="Tester aussi les variations de prise"
+    )
     sub.add_parser("assets", help="Préparer les modèles MuJoCo UR10e et Robotiq 2F-85")
     demo = sub.add_parser("demo", help="Exécuter la démonstration de préhension MuJoCo")
     demo.add_argument("--headless", action="store_true")
@@ -55,6 +62,9 @@ def main() -> None:
     archive.add_argument("--repeat", type=int, default=1)
     archive.add_argument("--date", type=date.fromisoformat, required=True)
     archive.add_argument("--revision", default="unknown")
+    archive.add_argument(
+        "--version", choices=("robobench-v1", "robobench-v2"), default="robobench-v1"
+    )
     scores = sub.add_parser("scores", help="Recalculer ou comparer des archives publiques")
     scores.add_argument("--input", nargs="+", type=Path, required=True)
     scores.add_argument("--out", type=Path, required=True)
@@ -62,7 +72,7 @@ def main() -> None:
     rep = sub.add_parser("report")
     rep.add_argument("--out", type=Path, default=Path("reports"))
     sim = sub.add_parser("sim")
-    sim.add_argument("--scene", choices=SCENES, default="fixed")
+    sim.add_argument("--scene", choices=(*SCENES, *CHALLENGES), default="fixed")
     sim.add_argument("--headless", action="store_true")
     tutorial = sub.add_parser("tutorial")
     tutorial.add_argument("--controller", choices=("cumotion", "pink"), default="cumotion")
@@ -73,9 +83,9 @@ def main() -> None:
     codex = sub.add_parser("codex", help="Une mission avec un modèle et un effort explicites")
     codex.add_argument("--model", choices=MODELS, required=True)
     codex.add_argument("--effort", choices=EFFORTS, required=True)
-    codex.add_argument("--mission", type=int, required=True, choices=range(1, 11))
+    codex.add_argument("--mission", type=int, required=True, choices=tuple(MISSIONS))
     astra.set_defaults(model=MODEL, effort=None)
-    astra.add_argument("--mission", type=int, default=6, choices=range(1, 11))
+    astra.add_argument("--mission", type=int, default=6, choices=tuple(MISSIONS))
     for client, series in [(astra, "astra"), (codex, "codex")]:
         client.add_argument("--seed", type=int, default=42)
         client.add_argument("--runs", type=Path, default=Path("runs") / series)
@@ -91,14 +101,14 @@ def main() -> None:
     native.add_argument("--agent", required=True)
     native.add_argument("--provider", required=True)
     native.add_argument("--model", required=True)
-    native.add_argument("--mission", type=int, required=True, choices=range(1, 11))
+    native.add_argument("--mission", type=int, required=True, choices=tuple(MISSIONS))
     rpc = sub.add_parser("call")
     rpc.add_argument("name")
     rpc.add_argument("args", nargs="?", default="{}")
     bench = sub.add_parser("bench")
     bench.add_argument("--profiles", nargs="+", default=["local"])
     bench.add_argument("--config", type=Path, default=Path("config/models.toml"))
-    bench.add_argument("--missions", nargs="+", type=int, choices=range(1, 11), default=[1])
+    bench.add_argument("--missions", nargs="+", type=int, choices=tuple(MISSIONS), default=[1])
     bench.add_argument("--repeat", type=int, default=1)
     bench.add_argument("--max-requests", type=int)
     bench.add_argument("--allow-remote", action="store_true")
@@ -127,7 +137,50 @@ def main() -> None:
             if not (root := os.getenv("ISAAC_ROOT")):
                 parser.error("Indiquer --isaac ou ISAAC_ROOT (installation binaire Isaac Sim 6.2)")
             options.isaac = Path(root)
+    targets = getattr(options, "missions", [getattr(options, "mission", 0)])
+    if any(n > 10 for n in targets) or getattr(options, "scene", "") in CHALLENGES:
+        if getattr(options, "engine", "mujoco") != "mujoco":
+            parser.error("Les scènes 11 à 20 nécessitent MuJoCo")
+        if options.seed not in (42, 43) or options.seed + getattr(options, "repeat", 1) > 44:
+            parser.error("Variantes fixes des scènes 11 à 20, utiliser --seed 42 ou 43")
+        if 20 in targets and targets[-1] != 20:
+            parser.error("Le rangement de la chambre termine la série")
     match options.cmd:
+        case "qualify":
+            if options.repeat < 1:
+                parser.error("--repeat doit être positif")
+            directory_tests = Path("tests")
+            if not (directory_tests / "test_challenges.py").is_file():
+                parser.error("Lancer qualify depuis la racine du dépôt RoboBench")
+            if options.suite != "core":
+                from .mj.assets import verified
+
+                verified()
+            selectors = {
+                "core": "not physics and not mujoco",
+                "physics": "mujoco",
+                "all": "not physics",
+            }
+            env = os.environ.copy()
+            env["ROBOBENCH_TOLERANCE"] = "1" if options.tolerance else "0"
+            for attempt in range(options.repeat):
+                print(f"Qualification locale {attempt + 1}/{options.repeat}", flush=True)
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "pytest",
+                        "tests",
+                        "-q",
+                        "-rs",
+                        "--tb=short",
+                        "-m",
+                        selectors[options.suite],
+                    ],
+                    env=env,
+                )
+                if result.returncode:
+                    raise SystemExit(result.returncode)
         case "doctor":
             doctor()
         case "assets":
@@ -214,8 +267,6 @@ def main() -> None:
                 )
             )
         case "missions":
-            from .science import MISSIONS
-
             for n, m in MISSIONS.items():
                 print(f"{n}. {m.prompt} ({m.max_actions} actions, {m.max_seconds} s)")
         case "scores" | "archive":
@@ -225,7 +276,12 @@ def main() -> None:
             try:
                 if options.cmd == "archive":
                     bundle = collect(
-                        options.runs, options.seeds, options.repeat, options.date, options.revision
+                        options.runs,
+                        options.seeds,
+                        options.repeat,
+                        options.date,
+                        options.revision,
+                        version=options.version,
                     )
                     files = render([bundle])
                     files["trials.json"] = bundle.model_dump_json(indent=2) + "\n"

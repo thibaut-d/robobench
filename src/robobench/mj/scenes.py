@@ -4,7 +4,7 @@ import random
 from itertools import product
 from xml.etree import ElementTree as ET
 
-from robobench.scenes import COLORS, V, layout, palette
+from robobench.scenes import CHALLENGES, COLORS, V, layout, palette
 
 STEEL = (0.2, 0.25, 0.28)
 WOOD = (0.77, 0.57, 0.37)
@@ -71,6 +71,23 @@ def _room(world: ET.Element) -> None:
             (0.53 + 0.021 * (i % 3), 0.44 + 0.012 * (i % 4), 0.35),
             **DECOR,
         )
+
+
+def _bedroom(world: ET.Element) -> None:
+    """Fixed furniture on the rear wall, clear of the doorway and both work tables."""
+    linen = (0.93, 0.90, 0.80)
+    sea = (0.12, 0.38, 0.42)
+    _box(world, (0.5, -1.92, 0.17), (2.10, 1.04, 0.34), WOOD, name="guard_bed")
+    _box(world, (1.58, -1.92, 0.46), (0.06, 1.06, 0.92), WOOD, name="guard_headboard")
+    _box(world, (0.5, -1.92, 0.43), (2.05, 1, 0.18), linen, name="guard_mattress")
+    _box(world, (0.24, -1.92, 0.55), (1.54, 1.02, 0.06), sea, name="guard_duvet")
+    _box(world, (1.28, -1.92, 0.585), (0.38, 0.74, 0.13), linen, name="guard_pillow")
+    for x in (-0.39, -0.33, 0.84, 0.9):
+        _box(world, (x, -1.92, 0.581), (0.025, 1.02, 0.002), linen, **DECOR)
+    _box(world, (1.89, -2.14, 0.28), (0.48, 0.52, 0.56), WOOD, name="guard_nightstand")
+    for z in (0.17, 0.42):
+        _box(world, (1.89, -1.872, z), (0.43, 0.016, 0.205), linen, **DECOR)
+        _box(world, (1.89, -1.855, z), (0.11, 0.018, 0.02), STEEL, **DECOR)
 
 
 def _item(world: ET.Element, name: str, pos: V, color: V) -> None:
@@ -202,6 +219,9 @@ def _style(root: ET.Element, asset: ET.Element, world: ET.Element, scene: str) -
 
 def populate(root: ET.Element, scene: str, seed: int) -> None:
     coords = layout(scene, seed)
+    number = int(scene[9:]) if scene in CHALLENGES else 0
+    if number:
+        scene = "room" if number == 20 else "bench"
     colors = palette(seed)
     world = root.find("worldbody")
     asset = root.find("asset")
@@ -220,5 +240,20 @@ def populate(root: ET.Element, scene: str, seed: int) -> None:
             _box(world, (x, y + rng.uniform(-0.2, 0.2), 0.36), (0.55, 0.55, 0.72), WOOD)
     if scene == "room":
         _room(world)
+    if number == 20:
+        _bedroom(world)
+    if number:
+        if number <= 17:
+            from . import constrained
+
+            constrained.furnish(world, number)
+        else:
+            from . import tidy
+
+            tidy.furnish(world, number, seed)
+        pigments = {**COLORS, "yellow": (0.95, 0.78, 0.06)}
+        for name, p in coords.items():
+            _item(world, name, p, pigments[name.rstrip("0123456789")])
+        return
     for name, p in coords.items():
         _item(world, name, p, COLORS[colors[name]])

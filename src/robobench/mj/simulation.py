@@ -8,11 +8,12 @@ import mujoco as mj
 import numpy as np
 
 from robobench.api import Data, validate
-from robobench.scenes import layout
+from robobench.scenes import CHALLENGES, layout
 
 from .arm import Arm
 from .mobile import Mobile
 from .model import build
+from .safety import Monitor
 from .sensors import Sensors
 
 
@@ -33,8 +34,11 @@ class Simulator:
         self.contacts: dict[str, set[str]] = {}
         self.wheels = {i for i in range(m.nbody) if m.body(i).name.startswith("wheel_")}
         self.floor = m.geom("floor").id
+        self.monitor: Monitor | None = None
         for _ in range(50):
             self.step()
+        if scene in CHALLENGES:
+            self.monitor = Monitor(m, d, self.items, int(scene[9:]), seed)
         if self.mobile:
             self.mobile.verify()
         if not headless:
@@ -72,6 +76,8 @@ class Simulator:
             hits.add((min(x, y), max(x, y)))
         self.collisions += len(hits - self.touch)
         self.touch = hits
+        if self.monitor is not None:
+            self.monitor.step(self.m, self.d, self.contacts)
 
     def step(self) -> None:
         for _ in range(5):
@@ -93,6 +99,14 @@ class Simulator:
             contacts=sorted(self.contacts),
             bilateral=sorted(k for k, v in self.contacts.items() if len(v) == 2),
             collisions=self.collisions,
+            **(
+                {
+                    "safety": self.monitor.snapshot(self.d, self.arm.site),
+                    "stowed": self.arm.stowed(),
+                }
+                if self.monitor
+                else {}
+            ),
         )
 
     def disturb(self) -> None:

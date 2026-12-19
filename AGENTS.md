@@ -2,6 +2,8 @@
 
 Ces consignes concernent le développement. Un agent évalué ne doit pas recevoir le dépôt, ces instructions, les scènes, les traces privées ou les solutions.
 
+Pour une demande de développement ou de test du benchmark, utiliser [la qualification sans IA](docs/extension.md#tester-le-logiciel-sans-ia) avec `uv run --locked robobench qualify`. Ne lancer aucune campagne, même locale ou sur abonnement, sans accord explicite sur son périmètre et son budget. Garder les [scores v2](docs/scores-v2.md) séparés de la v1. Les scripts de référence servent uniquement à valider la faisabilité physique.
+
 1. Lire [le suivi](docs/suivi.md) et le document du module concerné. Travailler depuis la racine avec `uv sync --locked`. Conserver l’environnement Kit séparé.
 2. Préserver la frontière entre le catalogue public de `api.py` et la vérité terrain de `worker.py`. Tout nouvel outil doit être validé côté moteur, limité par niveau et testé dans les deux modes. Restreindre les erreurs aux informations utiles à l’agent.
 3. Ne jamais repositionner un objet en cours de jeu, le souder à la pince ou écrire directement la pose du châssis pour le déplacer. Utiliser les actionneurs et les contacts du moteur choisi. Respecter les interverrouillages de la base et du bras.

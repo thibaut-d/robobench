@@ -1,0 +1,153 @@
+"""Private synthetic judge checks. Only the drop calibration uses real MuJoCo dynamics."""
+
+import sys
+from copy import deepcopy
+
+import pytest
+
+from robobench import cli
+from robobench.mj import constrained, tidy
+from robobench.scenes import layout
+from robobench.science import evaluate
+from robobench.science.challenges import fingerprint, provenance
+
+
+def fixture(number, seed=42):
+    initial = layout(f"challenge{number}", seed)
+    if number <= 17:
+        goals = {"red1": constrained.TARGET}
+        if number == 17:
+            goals["blue1"] = constrained.BUFFER
+        bottom = 0.74
+    else:
+        goals = tidy.destinations(number, seed)
+        bottom = tidy.BOTTOM
+    objects = initial.copy()
+    for name, (x, y) in goals.items():
+        offset = (0.04 if name.endswith("1") else -0.04) if number == 20 else 0
+        objects[name] = [x + offset, y, bottom + 0.025]
+    safety = dict(
+        number=number,
+        seed=seed,
+        damaged=[],
+        drops=[],
+        grasped=list(goals),
+        lifts=dict.fromkeys(goals, 0.1),
+        extents={name: [0.025] * 3 for name in objects},
+        forbidden_contacts=0,
+        clearance_m=0.18,
+        protected_shift_m=0.0,
+        peak_impulse_ns=0.02,
+        ordered=True,
+    )
+    truth = dict(time=2.1, objects=objects, safety=safety, contacts=[], collisions=0, stowed=True)
+    truth["history"] = [dict(deepcopy(truth), time=i / 10) for i in range(21)]
+    return truth
+
+
+@pytest.mark.parametrize("number", range(11, 21))
+def test_release_stability_lift_and_damage(number):
+    truth = fixture(number)
+    result = evaluate(number, {}, truth)
+    assert result["success"], result
+    for changes in (
+        dict(damaged=["red1"]),
+        dict(drops=["red1"]),
+        dict(grasped=[]),
+        dict(clearance_m=0.05),
+        dict(forbidden_contacts=1),
+        dict(protected_shift_m=0.008),
+    ):
+        altered = deepcopy(truth)
+        altered["safety"].update(changes)
+        assert evaluate(number, {}, altered)["success"] is False
+    truth["history"][5]["contacts"] = ["red1"]
+    assert evaluate(number, {}, truth)["success"] is False
+    truth["history"] = truth["history"][-10:]
+    assert evaluate(number, {}, truth)["success"] is None
+
+
+@pytest.mark.parametrize("number", [18, 19, 20])
+def test_labels_swap_without_moving_anything(number):
+    assert layout(f"challenge{number}", 42) == layout(f"challenge{number}", 43)
+    assert fingerprint(number, 42) != fingerprint(number, 43)
+    truth = fixture(number)
+    assert evaluate(number, {}, truth)["success"]
+    for sample in [truth, *truth["history"]]:
+        sample["safety"]["seed"] = 43
+    result = evaluate(number, {}, truth)
+    assert result["success"] is False and result["metrics"]["misplaced"] > 0
+    assert evaluate(number, {}, fixture(number, 43))["success"]
+
+
+def test_stow_and_unstack_in_order():
+    blocked = fixture(14)
+    blocked["stowed"] = False
+    assert evaluate(14, {}, blocked)["success"] is False
+    disordered = fixture(17)
+    disordered["safety"]["ordered"] = False
+    assert evaluate(17, {}, disordered)["success"] is False
+
+
+@pytest.mark.parametrize("change", ["overhang", "rim", "unstable", "missing", "unknown_damage"])
+def test_chamber_requires_full_containment(change):
+    truth = fixture(20)
+    if change == "overhang":
+        # Centre inside, rotated corner outside.
+        for item in [*truth["history"], truth]:
+            item["objects"]["red1"][0] = tidy.destinations(20, 42)["red1"][0] + tidy.HALF_X - 0.03
+            item["safety"]["extents"]["red1"] = [0.035, 0.035, 0.025]
+    elif change == "rim":
+        for item in [*truth["history"], truth]:
+            item["objects"]["red1"][2] = tidy.TOP + 0.025
+    elif change == "unstable":
+        truth["history"][-5]["objects"]["red1"][1] += 0.01
+    elif change == "missing":
+        del truth["objects"]["red1"]
+    else:
+        del truth["safety"]["damaged"]
+    verdict = evaluate(20, {}, truth)
+    if change in ("missing", "unknown_damage"):
+        assert verdict["success"] is None
+    else:
+        assert verdict["success"] is False
+
+
+def test_preflight_invalid_plan(monkeypatch):
+    for args in (
+        ["--missions", "20", "11", "--seed", "42"],
+        ["--missions", "18", "--seed", "44"],
+        ["--missions", "19", "--seed", "43", "--repeat", "2"],
+    ):
+        monkeypatch.setattr(sys, "argv", ["robobench", "bench", *args])
+        with pytest.raises(SystemExit) as exc:
+            cli.main()
+        assert exc.value.code == 2
+    with pytest.raises(ValueError):
+        provenance(11, 42, "isaac")
+    assert fingerprint(11, 42) == fingerprint(11, 43)
+
+
+@pytest.mark.parametrize(
+    "height,damage", [(0.004, False), (0.03, False), (0.10, True), (0.25, True)]
+)
+def test_physical_drop_calibration(height, damage):
+    import mujoco as mj
+
+    from robobench.mj.safety import MAX_IMPULSE, Monitor
+
+    model = mj.MjModel.from_xml_string(f"""
+    <mujoco><option timestep="0.002" cone="elliptic" impratio="10"/>
+    <worldbody><geom type="plane" size="1 1 .1"/>
+    <body name="red1" pos="0 0 {0.025 + height}"><freejoint/>
+    <geom type="box" size=".025 .025 .025" mass=".06"/></body></worldbody></mujoco>""")
+    data = mj.MjData(model)
+    mj.mj_forward(model, data)
+    monitor = Monitor(model, data, {1: "red1"}, 11, 42)
+    for _ in range(500):
+        mj.mj_step(model, data)
+        monitor.step(model, data, {})
+    print(height, monitor.peak)
+    assert bool(monitor.dropped) == damage
+    assert bool(monitor.damage) == damage
+    assert (monitor.peak > MAX_IMPULSE) == damage
