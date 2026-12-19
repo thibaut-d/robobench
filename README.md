@@ -6,9 +6,9 @@ RoboBench mesure ce qu’un modèle multimodal généraliste peut faire aux comm
 
 ## Résultats et reprise
 
-Le [registre des expériences](experiments/) contient les conclusions, les mesures par essai et un exemple d’erreur illustré. **Astra avec Codex obtient 100/100** sur les dix missions v1 au niveau C, graine 42, une exécution par mission. L’effort de raisonnement de cette série historique est inconnu.
+Le [registre des expériences](experiments/) contient les conclusions, les mesures par essai et des exemples d’erreurs illustrés. [Astra avec Codex](experiments/2026-12-19-astra/) réussit **88 essais sur 90** pour les dix missions v1 à la graine 42, avec trois niveaux d’assistance et trois efforts. Sur les 30 essais de chaque niveau, 30 se terminent par une réussite sans collision enregistrée en C, 17 en B et 14 en A. Chaque configuration a été exécutée une seule fois.
 
-![Profil radar des dix missions réalisées par Astra avec Codex](experiments/2026-12-18-astra-c42/radar.svg)
+![Comparaison des trois efforts d’Astra avec Codex au niveau A](experiments/2026-12-19-astra/A/radar.svg)
 
 - [Comprendre les huit axes, vérifier les scores et comparer des séries](docs/scores.md)
 - [Reprendre les dix missions avec Mistral par API ou Vibe Code par MCP](docs/reprise-mistral.md)

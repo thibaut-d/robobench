@@ -1,0 +1,277 @@
+{
+  "version": "robobench-v1",
+  "protocol_sha256": "3f2c207ed24e666ec22a810ae5a91c8d6da071b4027d67f2d3ba179af95919f9",
+  "seeds": [
+    42
+  ],
+  "repeat": 1,
+  "series": [
+    {
+      "setup": {
+        "agent": "native/codex",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "requested_effort": "low",
+        "engine": "mujoco",
+        "engine_version": "4.2.0",
+        "gripper": "2F-85",
+        "assets_revision": "c78175e250ba36b0c131b8886bdce64eb77bb22a",
+        "level": "B",
+        "tools_sha256": "596da4c93ea0564cf731aa5792d3fd8de9b09e3ae403bbe0b76f6b4979f236f9",
+        "prompt_sha256": "af3aad0ed49d529d584c57083272c1e7adb1436fa2fe21e77de6f39cba6d1cc2",
+        "max_requests": null,
+        "max_tokens": null,
+        "stream": null,
+        "protocol": null
+      },
+      "archive_date": "2026-12-19",
+      "revision": "368f180f6531bac0795ebfe9883be5d1c04bc834",
+      "expected": 10,
+      "observed": 10,
+      "scored": 10,
+      "successes": 10,
+      "unscored": 0,
+      "score": 100.0,
+      "axes": {
+        "Perception": 100.0,
+        "Navigation": 100.0,
+        "Localisation": 100.0,
+        "Manipulation": 100.0,
+        "Rangement et transport": 100.0,
+        "Sans collision": 60.0,
+        "Marge en actions": 48.67916666666667,
+        "Marge en temps": 79.20791805555417
+      },
+      "missions": {
+        "1": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "2": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "3": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "4": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "5": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "6": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "7": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "8": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "9": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "10": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        }
+      }
+    },
+    {
+      "setup": {
+        "agent": "native/codex",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "requested_effort": "medium",
+        "engine": "mujoco",
+        "engine_version": "4.2.0",
+        "gripper": "2F-85",
+        "assets_revision": "c78175e250ba36b0c131b8886bdce64eb77bb22a",
+        "level": "B",
+        "tools_sha256": "596da4c93ea0564cf731aa5792d3fd8de9b09e3ae403bbe0b76f6b4979f236f9",
+        "prompt_sha256": "af3aad0ed49d529d584c57083272c1e7adb1436fa2fe21e77de6f39cba6d1cc2",
+        "max_requests": null,
+        "max_tokens": null,
+        "stream": null,
+        "protocol": null
+      },
+      "archive_date": "2026-12-19",
+      "revision": "368f180f6531bac0795ebfe9883be5d1c04bc834",
+      "expected": 10,
+      "observed": 10,
+      "scored": 10,
+      "successes": 10,
+      "unscored": 0,
+      "score": 100.0,
+      "axes": {
+        "Perception": 100.0,
+        "Navigation": 100.0,
+        "Localisation": 100.0,
+        "Manipulation": 100.0,
+        "Rangement et transport": 100.0,
+        "Sans collision": 50.0,
+        "Marge en actions": 43.99583333333334,
+        "Marge en temps": 74.99146914682687
+      },
+      "missions": {
+        "1": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "2": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "3": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "4": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "5": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "6": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "7": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "8": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "9": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "10": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        }
+      }
+    },
+    {
+      "setup": {
+        "agent": "native/codex",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "requested_effort": "high",
+        "engine": "mujoco",
+        "engine_version": "4.2.0",
+        "gripper": "2F-85",
+        "assets_revision": "c78175e250ba36b0c131b8886bdce64eb77bb22a",
+        "level": "B",
+        "tools_sha256": "596da4c93ea0564cf731aa5792d3fd8de9b09e3ae403bbe0b76f6b4979f236f9",
+        "prompt_sha256": "af3aad0ed49d529d584c57083272c1e7adb1436fa2fe21e77de6f39cba6d1cc2",
+        "max_requests": null,
+        "max_tokens": null,
+        "stream": null,
+        "protocol": null
+      },
+      "archive_date": "2026-12-19",
+      "revision": "368f180f6531bac0795ebfe9883be5d1c04bc834",
+      "expected": 10,
+      "observed": 10,
+      "scored": 10,
+      "successes": 10,
+      "unscored": 0,
+      "score": 100.0,
+      "axes": {
+        "Perception": 100.0,
+        "Navigation": 100.0,
+        "Localisation": 100.0,
+        "Manipulation": 100.0,
+        "Rangement et transport": 100.0,
+        "Sans collision": 60.0,
+        "Marge en actions": 34.27916666666667,
+        "Marge en temps": 69.62637003968204
+      },
+      "missions": {
+        "1": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "2": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "3": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "4": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "5": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "6": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "7": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "8": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "9": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        },
+        "10": {
+          "observed": 1,
+          "successes": 1,
+          "rate": 100.0
+        }
+      }
+    }
+  ]
+}

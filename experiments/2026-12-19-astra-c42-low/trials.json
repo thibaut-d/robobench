@@ -1,0 +1,224 @@
+{
+  "version": "robobench-v1",
+  "campaign_date": "2026-12-19",
+  "revision": "368f180f6531bac0795ebfe9883be5d1c04bc834",
+  "protocol_sha256": "3f2c207ed24e666ec22a810ae5a91c8d6da071b4027d67f2d3ba179af95919f9",
+  "setup": {
+    "agent": "native/codex",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "requested_effort": "low",
+    "engine": "mujoco",
+    "engine_version": "4.2.0",
+    "gripper": "2F-85",
+    "assets_revision": "c78175e250ba36b0c131b8886bdce64eb77bb22a",
+    "level": "C",
+    "tools_sha256": "c49b91d1f679b3df0fc9ace04b6c7331577644f28b76cdbd270812d72dce7607",
+    "prompt_sha256": "af3aad0ed49d529d584c57083272c1e7adb1436fa2fe21e77de6f39cba6d1cc2",
+    "max_requests": null,
+    "max_tokens": null,
+    "stream": null,
+    "protocol": null
+  },
+  "seeds": [
+    42
+  ],
+  "repeat": 1,
+  "entries": [
+    {
+      "source_sha256": "fb8d0ac4e093e8992ee2b3b3eba3a0285509b2a422741b9fe5e3524ec410f474",
+      "mission": 1,
+      "seed": 42,
+      "success": true,
+      "status": "finished",
+      "actions": 12,
+      "seconds": 41.796999999991385,
+      "sim_seconds": 34.39999999999669,
+      "wall_seconds": 48.562999999994645,
+      "collisions": 0,
+      "requests": null,
+      "input_tokens": 150589,
+      "output_tokens": 472,
+      "cost_usd": null,
+      "metrics": {}
+    },
+    {
+      "source_sha256": "9875944ab3325cdd32ee922f98fbdcec483718780dd638b716f4e30241051836",
+      "mission": 2,
+      "seed": 42,
+      "success": true,
+      "status": "finished",
+      "actions": 22,
+      "seconds": 45.375,
+      "sim_seconds": 75.4500000000044,
+      "wall_seconds": 50.780999999988126,
+      "collisions": 0,
+      "requests": null,
+      "input_tokens": 215229,
+      "output_tokens": 540,
+      "cost_usd": null,
+      "metrics": {}
+    },
+    {
+      "source_sha256": "449ec3d56b42a8f4b1c4864e0c376e29ea6e5979c1b88a009b4264ec463f28eb",
+      "mission": 3,
+      "seed": 42,
+      "success": true,
+      "status": "finished",
+      "actions": 15,
+      "seconds": 38.078000000008615,
+      "sim_seconds": 47.10000000001221,
+      "wall_seconds": 44.92200000002049,
+      "collisions": 0,
+      "requests": null,
+      "input_tokens": 232729,
+      "output_tokens": 604,
+      "cost_usd": null,
+      "metrics": {
+        "tables_visited": 2
+      }
+    },
+    {
+      "source_sha256": "de4c0f0401df7ca929bad96ffafa91cde9b1663003634f04fc40ae2933c6099d",
+      "mission": 4,
+      "seed": 42,
+      "success": true,
+      "status": "finished",
+      "actions": 8,
+      "seconds": 18.73399999999674,
+      "sim_seconds": 17.820000000000725,
+      "wall_seconds": 21.360000000015134,
+      "collisions": 0,
+      "requests": null,
+      "input_tokens": 151139,
+      "output_tokens": 482,
+      "cost_usd": null,
+      "metrics": {
+        "edge_distance_m": 0.6620444395313619,
+        "heading_error_deg": 0.03063931922488284,
+        "stopped": true
+      }
+    },
+    {
+      "source_sha256": "e8a9c37a11268b8bba7fd3a306e5f51b1c58b01526b17deab208613d438d99a0",
+      "mission": 5,
+      "seed": 42,
+      "success": true,
+      "status": "finished",
+      "actions": 4,
+      "seconds": 13.687000000005355,
+      "sim_seconds": 8.959999999999829,
+      "wall_seconds": 17.514999999984866,
+      "collisions": 0,
+      "requests": null,
+      "input_tokens": 95728,
+      "output_tokens": 403,
+      "cost_usd": null,
+      "metrics": {
+        "error_m": 0.003543747798045339
+      }
+    },
+    {
+      "source_sha256": "a659cceac7773e37063ae30db40062495081fe57e38e1547a67e46655bf17c39",
+      "mission": 6,
+      "seed": 42,
+      "success": true,
+      "status": "finished",
+      "actions": 16,
+      "seconds": 35.594000000011874,
+      "sim_seconds": 28.009999999995078,
+      "wall_seconds": 42.530999999988126,
+      "collisions": 0,
+      "requests": null,
+      "input_tokens": 241944,
+      "output_tokens": 653,
+      "cost_usd": null,
+      "metrics": {
+        "drift_m": 3.6331781387446647e-6,
+        "lift_m": 0.15972559299440625,
+        "held_contact": true
+      }
+    },
+    {
+      "source_sha256": "2afa8d4f7b6b6089ad89b79e620a836e42718e8ad72d120f9f01dd25f61e6ca7",
+      "mission": 7,
+      "seed": 42,
+      "success": true,
+      "status": "finished",
+      "actions": 31,
+      "seconds": 78.125,
+      "sim_seconds": 51.580000000017684,
+      "wall_seconds": 82.75,
+      "collisions": 0,
+      "requests": null,
+      "input_tokens": 460949,
+      "output_tokens": 1077,
+      "cost_usd": null,
+      "metrics": {
+        "drift_m": 1.394260844128972e-6,
+        "offset_m": 0.003645864556118879
+      }
+    },
+    {
+      "source_sha256": "59a98b56f82bc4486ae48ad16b0d6964e1acf46fe5b23d8e991c5faf2658dc9e",
+      "mission": 8,
+      "seed": 42,
+      "success": true,
+      "status": "finished",
+      "actions": 30,
+      "seconds": 77.85899999999674,
+      "sim_seconds": 76.33000000000234,
+      "wall_seconds": 81.57800000000861,
+      "collisions": 0,
+      "requests": null,
+      "input_tokens": 483054,
+      "output_tokens": 1037,
+      "cost_usd": null,
+      "metrics": {
+        "drift_m": 3.999579246327668e-12,
+        "peak_lift_m": 0.2238029442388253,
+        "lifted_in_contact": true
+      }
+    },
+    {
+      "source_sha256": "aae41a8e445771a226a1bd2a2bf8ba2df6f4ad07e61a14d08c42ac851a37800b",
+      "mission": 9,
+      "seed": 42,
+      "success": true,
+      "status": "finished",
+      "actions": 38,
+      "seconds": 75.10899999999674,
+      "sim_seconds": 86.59999999997841,
+      "wall_seconds": 77.90700000000652,
+      "collisions": 0,
+      "requests": null,
+      "input_tokens": 578744,
+      "output_tokens": 1171,
+      "cost_usd": null,
+      "metrics": {
+        "drift_m": 1.1058862159352145e-17,
+        "sorted_cubes": 3
+      }
+    },
+    {
+      "source_sha256": "f8b97a00f42cef73d793c86589f65ea39153eac88d607c2a521621b58eebb20f",
+      "mission": 10,
+      "seed": 42,
+      "success": true,
+      "status": "finished",
+      "actions": 37,
+      "seconds": 29.0,
+      "sim_seconds": 15.99000000000174,
+      "wall_seconds": 34.01600000000326,
+      "collisions": 0,
+      "requests": null,
+      "input_tokens": 165294,
+      "output_tokens": 662,
+      "cost_usd": null,
+      "metrics": {
+        "displacement_m": 0.07503569706162194,
+        "error_m": 0.0020009724825008424
+      }
+    }
+  ]
+}

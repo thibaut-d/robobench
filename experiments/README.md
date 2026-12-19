@@ -1,12 +1,22 @@
 # Registre des expériences
 
-**Astra avec Codex obtient 100/100** pour les dix missions v1, au niveau C, avec la graine 42. Chaque mission a été exécutée une seule fois. Cette série montre que le système peut réussir tout le parcours dans cette configuration. Il reste à mesurer la variabilité entre répétitions, dispositions et efforts de raisonnement.
+## 19 décembre 2026 · Astra avec Codex
 
-![Résultats d’Astra avec Codex et détail des huit axes](2026-12-18-astra-c42/radar.svg)
+[Résultats détaillés, exemples de prise et analyse des échecs](2026-12-19-astra/). La série couvre les dix missions v1, une fois par configuration, à la graine 42. Les colonnes d’effort donnent les scores sur 100. Les liens ouvrent les radars comparatifs.
+
+| Assistance | low | medium | high | Réussis | Réussis sans collision |
+|---|---:|---:|---:|---:|---:|
+| [C · Géométrie 3D et LiDAR](2026-12-19-astra/C/) | 100 | 100 | 100 | 30/30 | 30/30 |
+| [B · RGB et profondeur](2026-12-19-astra/B/) | 100 | 100 | 100 | 30/30 | 17/30 |
+| [A · RGB](2026-12-19-astra/A/) | 80 | 100 | 100 | 28/30 | 14/30 |
 
 ## Essais du 18 décembre 2026
 
-Les quatre séries de développement regroupent **17 essais**, dont 11 réussites, 5 échecs et 1 interruption sans verdict. Les liens donnent le détail par mission et les données de calcul. Les campagnes incomplètes restent visibles. Il n’y a pour l’instant qu’un seul score global.
+Astra avec Codex obtient 100/100 pour les dix missions v1, au niveau C, avec la graine 42. L’effort n’était pas documenté.
+
+![Résultats d’Astra avec Codex et détail des huit axes](2026-12-18-astra-c42/radar.svg)
+
+Les quatre séries de développement de cette date regroupent **17 essais**, dont 11 réussites, 5 échecs et 1 interruption sans verdict. Les liens donnent le détail par mission et les données de calcul. Seule la série Astra à la graine 42 est complète pour cette journée.
 
 | Système et graine | Périmètre | Réussis / jugés | Sans verdict | Score / 100 | Données |
 | --- | --- | ---: | ---: | ---: | --- |

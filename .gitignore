@@ -33,3 +33,7 @@ MUJOCO_LOG.TXT
 *.jpeg
 *.jsonl
 !experiments/2026-12-18-qwen-8/poignet-05.png
+!experiments/2026-12-19-astra/B08-45.png
+!experiments/2026-12-19-astra/B08-47.png
+!experiments/2026-12-19-astra/B08-52.png
+!experiments/2026-12-19-astra/A04-16.png

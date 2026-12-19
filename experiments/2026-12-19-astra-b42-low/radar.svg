@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" font-family="DejaVu Sans, Arial, sans-serif">
+<title>RoboBench · Profil sur huit axes, en points sur 100</title>
+<rect width="1120" height="620" rx="18" fill="#f3f7f7"/>
+<rect x="705" y="24" width="391" height="572" rx="14" fill="#fff"/>
+<text x="32.00" y="43.00" font-size="17" text-anchor="start" fill="#087871" font-weight="700">ROBOBENCH   /   V1</text>
+<text x="675.00" y="43.00" font-size="14" text-anchor="end" fill="#142f3e" font-weight="500">Niveau B  ·  Graine 42  ·  1 répétition</text>
+<polygon points="355.00,271.75 386.29,284.71 399.25,316.00 386.29,347.29 355.00,360.25 323.71,347.29 310.75,316.00 323.71,284.71" fill="none" stroke="#b3c7c9" stroke-width="1.25"/>
+<polygon points="355.00,227.50 417.58,253.42 443.50,316.00 417.58,378.58 355.00,404.50 292.42,378.58 266.50,316.00 292.42,253.42" fill="none" stroke="#b3c7c9" stroke-width="1.25"/>
+<polygon points="355.00,183.25 448.87,222.13 487.75,316.00 448.87,409.87 355.00,448.75 261.13,409.87 222.25,316.00 261.13,222.13" fill="none" stroke="#b3c7c9" stroke-width="1.25"/>
+<polygon points="355.00,139.00 480.16,190.84 532.00,316.00 480.16,441.16 355.00,493.00 229.84,441.16 178.00,316.00 229.84,190.84" fill="none" stroke="#b3c7c9" stroke-width="1.25"/>
+<path d="M355 316 L355.0 139.0" stroke="#bfd0d1"/>
+<text x="355.00" y="122.76" font-size="15" text-anchor="middle" fill="#142f3e" font-weight="700">Perception</text>
+<path d="M355 316 L480.2 190.8" stroke="#bfd0d1"/>
+<text x="495.18" y="180.82" font-size="15" text-anchor="start" fill="#142f3e" font-weight="700">Navigation</text>
+<path d="M355 316 L532.0 316.0" stroke="#bfd0d1"/>
+<text x="553.24" y="321.00" font-size="15" text-anchor="start" fill="#142f3e" font-weight="700">Localisation</text>
+<path d="M355 316 L480.2 441.2" stroke="#bfd0d1"/>
+<text x="495.18" y="461.18" font-size="15" text-anchor="start" fill="#142f3e" font-weight="700">Manipulation</text>
+<path d="M355 316 L355.0 493.0" stroke="#bfd0d1"/>
+<text x="355.00" y="519.24" font-size="15" text-anchor="middle" fill="#142f3e" font-weight="700">Rangement et transport</text>
+<path d="M355 316 L229.8 441.2" stroke="#bfd0d1"/>
+<text x="214.82" y="461.18" font-size="15" text-anchor="end" fill="#142f3e" font-weight="700">Sans collision</text>
+<path d="M355 316 L178.0 316.0" stroke="#bfd0d1"/>
+<text x="156.76" y="321.00" font-size="15" text-anchor="end" fill="#142f3e" font-weight="700">Marge en actions</text>
+<path d="M355 316 L229.8 190.8" stroke="#bfd0d1"/>
+<text x="214.82" y="180.82" font-size="15" text-anchor="end" fill="#142f3e" font-weight="700">Marge en temps</text>
+<polygon points="355.00,139.00 480.16,190.84 532.00,316.00 480.16,441.16 355.00,493.00 279.91,391.09 268.84,316.00 255.87,216.87" fill="#087871" fill-opacity=".09" stroke="#087871" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="355.0" cy="139.0" r="5" stroke="white" stroke-width="1.5" fill="#087871"/>
+<circle cx="480.2" cy="190.8" r="5" stroke="white" stroke-width="1.5" fill="#087871"/>
+<circle cx="532.0" cy="316.0" r="5" stroke="white" stroke-width="1.5" fill="#087871"/>
+<circle cx="480.2" cy="441.2" r="5" stroke="white" stroke-width="1.5" fill="#087871"/>
+<circle cx="355.0" cy="493.0" r="5" stroke="white" stroke-width="1.5" fill="#087871"/>
+<circle cx="279.9" cy="391.1" r="5" stroke="white" stroke-width="1.5" fill="#087871"/>
+<circle cx="268.8" cy="316.0" r="5" stroke="white" stroke-width="1.5" fill="#087871"/>
+<circle cx="255.9" cy="216.9" r="5" stroke="white" stroke-width="1.5" fill="#087871"/>
+<text x="347.00" y="275.75" font-size="12" text-anchor="end" fill="#4b6770" font-weight="500">25</text>
+<text x="347.00" y="231.50" font-size="12" text-anchor="end" fill="#4b6770" font-weight="500">50</text>
+<text x="347.00" y="187.25" font-size="12" text-anchor="end" fill="#4b6770" font-weight="500">75</text>
+<text x="355.00" y="588.00" font-size="14" text-anchor="middle" fill="#142f3e" font-weight="500">Centre 0   ·   Bord 100   ·   Plus le score est élevé, mieux c’est</text>
+<text x="731.00" y="65.00" font-size="15" text-anchor="start" fill="#4b6770" font-weight="700">SCORE GLOBAL</text>
+<text x="731.00" y="131.00" font-size="44" text-anchor="start" fill="#087871" font-weight="700">100 / 100</text>
+<text x="731.00" y="163.00" font-size="16" text-anchor="start" fill="#142f3e" font-weight="500">gpt-6.3-astra · low</text>
+<text x="731.00" y="190.00" font-size="14" text-anchor="start" fill="#4b6770" font-weight="500">native/codex  ·  mujoco</text>
+<text x="731.00" y="237.00" font-size="15" text-anchor="start" fill="#142f3e" font-weight="500">Perception</text>
+<text x="1065.00" y="237.00" font-size="16" text-anchor="end" fill="#142f3e" font-weight="700">100</text>
+<rect x="731" y="246" width="334" height="5" rx="2" fill="#e1eaea"/>
+<rect x="731" y="246" width="334.00" height="5" rx="2" fill="#087871"/>
+<text x="731.00" y="281.00" font-size="15" text-anchor="start" fill="#142f3e" font-weight="500">Navigation</text>
+<text x="1065.00" y="281.00" font-size="16" text-anchor="end" fill="#142f3e" font-weight="700">100</text>
+<rect x="731" y="290" width="334" height="5" rx="2" fill="#e1eaea"/>
+<rect x="731" y="290" width="334.00" height="5" rx="2" fill="#087871"/>
+<text x="731.00" y="325.00" font-size="15" text-anchor="start" fill="#142f3e" font-weight="500">Localisation</text>
+<text x="1065.00" y="325.00" font-size="16" text-anchor="end" fill="#142f3e" font-weight="700">100</text>
+<rect x="731" y="334" width="334" height="5" rx="2" fill="#e1eaea"/>
+<rect x="731" y="334" width="334.00" height="5" rx="2" fill="#087871"/>
+<text x="731.00" y="369.00" font-size="15" text-anchor="start" fill="#142f3e" font-weight="500">Manipulation</text>
+<text x="1065.00" y="369.00" font-size="16" text-anchor="end" fill="#142f3e" font-weight="700">100</text>
+<rect x="731" y="378" width="334" height="5" rx="2" fill="#e1eaea"/>
+<rect x="731" y="378" width="334.00" height="5" rx="2" fill="#087871"/>
+<text x="731.00" y="413.00" font-size="15" text-anchor="start" fill="#142f3e" font-weight="500">Rangement et transport</text>
+<text x="1065.00" y="413.00" font-size="16" text-anchor="end" fill="#142f3e" font-weight="700">100</text>
+<rect x="731" y="422" width="334" height="5" rx="2" fill="#e1eaea"/>
+<rect x="731" y="422" width="334.00" height="5" rx="2" fill="#087871"/>
+<text x="731.00" y="457.00" font-size="15" text-anchor="start" fill="#142f3e" font-weight="500">Sans collision</text>
+<text x="1065.00" y="457.00" font-size="16" text-anchor="end" fill="#142f3e" font-weight="700">60</text>
+<rect x="731" y="466" width="334" height="5" rx="2" fill="#e1eaea"/>
+<rect x="731" y="466" width="200.40" height="5" rx="2" fill="#087871"/>
+<text x="731.00" y="501.00" font-size="15" text-anchor="start" fill="#142f3e" font-weight="500">Marge en actions</text>
+<text x="1065.00" y="501.00" font-size="16" text-anchor="end" fill="#142f3e" font-weight="700">48,7</text>
+<rect x="731" y="510" width="334" height="5" rx="2" fill="#e1eaea"/>
+<rect x="731" y="510" width="162.59" height="5" rx="2" fill="#087871"/>
+<text x="731.00" y="545.00" font-size="15" text-anchor="start" fill="#142f3e" font-weight="500">Marge en temps</text>
+<text x="1065.00" y="545.00" font-size="16" text-anchor="end" fill="#142f3e" font-weight="700">79,2</text>
+<rect x="731" y="554" width="334" height="5" rx="2" fill="#e1eaea"/>
+<rect x="731" y="554" width="264.55" height="5" rx="2" fill="#087871"/>
+</svg>

@@ -1,5 +1,13 @@
 # Journal de reprise · 19 décembre 2026
 
+## 19 décembre · Astra aux trois niveaux et trois efforts
+
+La [campagne Astra](../experiments/2026-12-19-astra/) est complète. Les 90 essais MuJoCo de la révision `368f180` ont donné 88 réussites et deux échecs. Le contrôle des traces a retrouvé tous les verdicts. La fiche de campagne détaille les deux interruptions du lanceur, la télémétrie manquante sur un essai et les différences de contacts. Quatre captures revues accompagnent le compte rendu. Deux montages locaux des observations A4 en effort faible et B8 en effort élevé ont été intégralement décodés avec FFmpeg.
+
+Pour confronter un autre modèle à ces données après autorisation, reprendre les dix missions de chaque configuration, graine 42, ordre C puis B puis A et rotation des efforts décrite dans la fiche. Maintenir les contrôleurs, les outils et le juge v1. Utiliser les [règles de comparaison](scores.md) et séparer les clients natifs de la boucle commune. Les missions 11 à 20 restent hors de ce score.
+
+Les contrôles Ruff et mypy ont réussi. La suite a donné 135 tests réussis et 3 tests Isaac Sim ignorés en 147,50 s faute de distribution NVIDIA configurée. Les tests de reconstruction vérifient les trois comparatifs et les fiches individuelles hors ligne.
+
 ## 19 décembre · Conservation des expériences
 
 Les [quatre séries historiques](../experiments/) regroupent 17 essais. La relecture des traces privées par le juge a retrouvé les 16 verdicts et l’absence de verdict pour l’interruption fournisseur. Le [score v1](scores.md) et le radar se reconstruisent à partir des seules données légères. La série Astra de graine 42 est la seule complète. Garder cette référence de développement séparée des futures comparaisons à effort explicite.
