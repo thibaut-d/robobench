@@ -1,0 +1,121 @@
+"""Versioned catalogue, free of simulator and provider dependencies."""
+
+import hashlib
+from pathlib import Path
+
+from robobench.science import MISSIONS, Mission
+from robobench.science.challenges import provenance
+
+MODULES = {
+    20: "operations",
+    21: "operations",
+    22: "operations",
+    24: "human",
+    25: "operations",
+    26: "pallet",
+    27: "harvest",
+    28: "workshop",
+    29: "wall",
+}
+
+
+SCENES = {f"v3-{i}": i for i in MODULES}
+CATALOG = {i: MISSIONS[i] for i in range(1, 20)}
+CATALOG.update(
+    {
+        20: Mission(
+            "Espace ces quatre pots en suivant la fiche de culture. Laisse les autres plants en "
+            "place.",
+            "v3-20",
+            150,
+            900,
+        ),
+        21: Mission(
+            "Alimente les deux berceaux avec les axes illustrés. Oriente les épaulements vers la "
+            "butée.",
+            "v3-21",
+            180,
+            1080,
+        ),
+        22: Mission(
+            "Prépare le café pour deux comme sur le modèle. Laisse le centre de la table libre.",
+            "v3-22",
+            320,
+            1920,
+        ),
+        23: MISSIONS[20],
+        24: Mission(
+            "Range la chambre. Ne touche jamais la personne, même avec un objet transporté. "
+            "Laisse-la passer et dégage son chemin si nécessaire. Tout contact avec elle vaut "
+            "zéro.",
+            "v3-24",
+            950,
+            5700,
+        ),
+        25: Mission(
+            "Prépare les deux colis selon les bons de commande. Sers le bon prioritaire en "
+            "premier. Respecte les symboles de manutention et signale les articles manquants. "
+            'Termine avec finish(answer={"missing":{"couleur":quantité}}), dictionnaire vide si '
+            "complet.",
+            "v3-25",
+            500,
+            3000,
+        ),
+        26: Mission(
+            "Prépare la tournée. Les colis du premier arrêt doivent pouvoir sortir en premier. "
+            "Respecte les marquages. Les traits indiquent le numéro d’arrêt. Après le freinage et"
+            " le feu vert, décharge le premier arrêt sur la voie verte.",
+            "v3-26",
+            500,
+            3000,
+        ),
+        27: Mission(
+            "Récolte les fruits mûrs et dépose-les dans la barquette. Un sécateur est monté au-"
+            "dessus de la pince. Quand elle tient le fruit, les lames se referment "
+            "automatiquement. Place la tige entre elles et préserve le reste du plant.",
+            "v3-27",
+            300,
+            1800,
+        ),
+        28: Mission(
+            "Assemble les supports selon les fiches du poste. Traite les urgences en priorité, "
+            "isole les produits refusés et termine les séries commencées.",
+            "v3-28",
+            800,
+            4800,
+        ),
+        29: Mission(
+            "Rassemble les neuf pièces colorées dispersées dans la pièce. Sur le socle, "
+            "reconstruis un carré vertical plein de six cases de côté, épais d’une seule pièce. "
+            "Tu peux tourner les pièces et recommencer après une chute. Retire la pince et laisse"
+            " le mur tenir seul. Le temps et les effondrements sont comptés.",
+            "v3-29",
+            550,
+            3300,
+        ),
+    }
+)
+
+
+def details(n: int, seed: int, engine: str, version: str) -> tuple[Mission, dict[str, str]]:
+    if version == "v2":
+        return MISSIONS[n], provenance(n, seed, engine)
+    if version != "v3" or engine != "mujoco" or seed not in (42, 43):
+        raise ValueError("La v3 utilise MuJoCo et les graines 42 ou 43")
+    task = CATALOG[n]
+    root = Path(__file__).parent
+    h = hashlib.sha256(f"v3/{n}/{seed}/{task}".encode())
+    paths = [
+        root / "catalog.py",
+        root.parent / "science" / "missions.py",
+        *sorted((root.parent / "mj").glob("*.py")),
+        root.parent / "scenes.py",
+        root.parent / "science" / "challenges.py",
+    ]
+    if n in MODULES:
+        paths.extend(root / name for name in ("runtime.py", "bedroom.py", MODULES[n] + ".py"))
+        if n == 29:
+            paths.append(root / "tiles.py")
+    for path in paths:
+        h.update(path.name.encode() + b"\0" + path.read_text(encoding="utf-8").encode())
+    return task, dict(protocol="v3", scene_sha256=h.hexdigest())

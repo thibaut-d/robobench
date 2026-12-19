@@ -13,8 +13,7 @@ from .benchmark import score
 from .ipc import Client, RobotError
 from .journal import append, save
 from .launch import EngineName, directory, hardware, session
-from .science import MISSIONS
-from .science.challenges import provenance
+from .v3.catalog import details
 
 BEGIN = {
     "name": "begin",
@@ -38,6 +37,7 @@ class Trial:
         run_id: UUID | None = None,
         effort: str | None = None,
         record_poses: bool = False,
+        version: str = "v2",
     ):
         if record_poses and engine != "mujoco":
             raise ValueError("Enregistrement des poses réservé à MuJoCo")
@@ -47,8 +47,7 @@ class Trial:
         self.engine = engine
         self.runs = runs
         self.run_id = run_id
-        self.task = MISSIONS[mission]
-        self.scene_details = provenance(mission, seed, engine)
+        self.task, self.scene_details = details(mission, seed, engine, version)
         self.tools = [BEGIN, *catalog(level), FINISH]
         self.state: Data = dict(
             **hardware(engine),
@@ -114,6 +113,8 @@ class Trial:
         self.closed = True
         self.state.update(status=status, seconds=time.monotonic() - self.start)
         try:
+            if self.task.scene == "v3-25" and status == "finished":
+                save(self.folder / "answer.json", self.state["answer"])
             self.stack.close()
             self.state.update(score(self.folder, self.state))
         except Exception:
@@ -137,6 +138,9 @@ class Trial:
                 name, args = "observe", {"camera": "mast"}
             if not self.robot:
                 raise RobotError("BEGIN_REQUIRED")
+            if (self.folder / "safety-stop").exists():
+                self.close()
+                raise RobotError("SAFETY_STOP")
             left = self.task.max_seconds - (time.monotonic() - self.start)
             if left <= 0:
                 self.close("budget")

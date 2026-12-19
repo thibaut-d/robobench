@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 
 from .api import Data, Level
 from .journal import save
-from .science import MISSIONS
+from .v3.catalog import details
 
 MODEL = "gpt-6.3-astra"
 MODELS = (MODEL, "gpt-6.2-sol")
@@ -36,6 +36,7 @@ def command(
     model: str = MODEL,
     effort: str | None = None,
     record_poses: bool = False,
+    version: str = "v2",
 ) -> list[str]:
     if model not in MODELS or (effort is not None and effort not in EFFORTS):
         raise ValueError("Modèle ou effort non pris en charge")
@@ -63,6 +64,8 @@ def command(
         "--run-id",
         run_id.hex,
     ]
+    if version != "v2":
+        args.extend(["--version", version])
     if effort is not None:
         args.extend(["--effort", effort])
     if record_poses:
@@ -106,7 +109,9 @@ def run(
     model: str = MODEL,
     effort: str | None = None,
     record_poses: bool = False,
+    version: str = "v2",
 ) -> None:
+    task, _ = details(mission, seed, "mujoco", version)
     exe = shutil.which("codex.exe" if os.name == "nt" else "codex")
     if not exe:
         raise SystemExit("Codex CLI absent.")
@@ -130,12 +135,13 @@ def run(
                     model=model,
                     effort=effort,
                     record_poses=record_poses,
+                    version=version,
                 ),
                 env=env,
                 cwd=work,
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
-                timeout=MISSIONS[mission].max_seconds + 150,
+                timeout=task.max_seconds + 150,
             )
         except subprocess.TimeoutExpired:
             raise SystemExit("Délai du client Codex dépassé. Vérifier les traces.") from None

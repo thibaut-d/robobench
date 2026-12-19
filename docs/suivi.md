@@ -1,5 +1,15 @@
 # Journal de reprise · 19 décembre 2026
 
+## 19 décembre · V3 exécutable et qualification de référence
+
+La [fiche d’exploitation v3](qualification-v3.md) décrit le lancement, les variantes, les règles de jugement et les différences avec la proposition initiale. La [qualification graine 42](../experiments/2026-12-19-qualification-v3/) a validé les neuf nouvelles missions sur le PC Windows avec MuJoCo 4.2.0, l’UR10e et la 2F-85. Les 794 commandes représentent 1 462,39 s de simulation. Aucun appel de modèle, aucun classement IA. Le contrôleur dispose des poses privées.
+
+Les variantes de la table, des commandes en rupture et du mur passent aussi en 43. Une première disposition miroir de la mission 29 causait une collision entre le poignet et le premier carré. Les deux graines du mur ont été rejouées après correction. Le dossier local consolidé `reports/v3-final-42` contient les traces et les vues de contrôle. Les neuf empreintes correspondent au code retenu. Les journaux détaillés restent hors Git.
+
+La première passe `pytest -m "not physics"` a donné 228 tests réussis et deux erreurs de test, une doublure de commande qui ne recevait pas la version et une hauteur NumPy transmise au lieu d’un flottant Python pour l’axe inversé. Les deux ont été corrigées et revérifiées. Après ajout des contrôles de version, d’arrêt et de stabilité, la passe `pytest -q -rs -k "v3 or not mujoco"` a donné 191 réussites et trois tests NVIDIA ignorés faute de `ISAAC_ROOT`. Les 46 tests MuJoCo historiques exclus de cette dernière sélection avaient réussi dans la première passe. Ruff, le formatage et mypy passent. Le test du processus isolé utilise la mission 25 sans modèle, demande une image et vérifie que déclarer le stock ne suffit pas à réussir.
+
+Pour la suite, qualifier les autres variantes en graine 43, vérifier la lisibilité des consignes depuis plusieurs positions de caméra et éprouver la récupération après chute du mur. La v3 utilise MuJoCo uniquement. Conserver les commandes historiques en v2 par défaut. Ne pas mélanger les essais ou lancer de campagne IA sans nouvelle autorisation.
+
 ## 19 décembre · Proposition v3 et prototypes de mécanique
 
 Le [plan de la v3](progression.md) conserve les missions 1 à 19, donne le numéro 23 à la chambre actuelle et ajoute neuf missions. Les numéros du lanceur restent ceux de la v2. Les deux prototypes sont des qualifications partielles sans robot. Pour les reproduire, exécuter `uv run --locked pytest -qs tests/test_stand_prototype.py tests/test_wall_prototype.py`. Les sept tests ciblés passent. Le support doit encore être assemblé par la pince et les pièces du mur doivent être ramassées puis empilées au cours d’un même essai. Les dispositions privées ne doivent pas apparaître dans les observations de l’agent.

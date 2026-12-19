@@ -20,7 +20,8 @@ def node(parent: ET.Element, key: str) -> ET.Element:
     return item
 
 
-def build(scene: str, seed: int) -> mj.MjModel:
+def compose(scene: str) -> ET.Element:
+    """Create the robot before any scene-specific geometry is added."""
     folder = verified()
     arm = ET.parse(folder / "universal_robots_ur10e" / "ur10e.xml").getroot()
     hand = ET.parse(folder / "robotiq_2f85" / "2f85.xml").getroot()
@@ -70,5 +71,10 @@ def build(scene: str, seed: int) -> mj.MjModel:
             xyaxes=".35 -1 0 1.2 .42 1.1",
             fovy="73.739795",
         )
+    return arm
+
+
+def build(scene: str, seed: int) -> mj.MjModel:
+    arm = compose(scene)
     populate(arm, scene, seed)
     return mj.MjModel.from_xml_string(ET.tostring(arm, encoding="unicode"))

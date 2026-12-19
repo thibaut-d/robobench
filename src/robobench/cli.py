@@ -16,6 +16,9 @@ from .api import Robot, catalog
 from .ipc import PORT, Client
 from .scenes import CHALLENGES, SCENES
 from .science import MISSIONS
+from .v3 import __main__ as reference
+from .v3.catalog import CATALOG
+from .v3.catalog import SCENES as NEW_SCENES
 
 
 def doctor() -> None:
@@ -41,7 +44,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="robobench")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor")
-    sub.add_parser("missions")
+    listing = sub.add_parser("missions")
+    reference.configure(sub.add_parser("reference", help="Parcours physiques v3 sans modèle"))
     qualify = sub.add_parser("qualify", help="Tests locaux scriptés, aucun modèle IA")
     qualify.add_argument("--suite", choices=("core", "physics", "all"), default="all")
     qualify.add_argument("--repeat", type=int, default=1)
@@ -63,7 +67,9 @@ def main() -> None:
     archive.add_argument("--date", type=date.fromisoformat, required=True)
     archive.add_argument("--revision", default="unknown")
     archive.add_argument(
-        "--version", choices=("robobench-v1", "robobench-v2"), default="robobench-v1"
+        "--version",
+        choices=("robobench-v1", "robobench-v2", "robobench-v3"),
+        default="robobench-v1",
     )
     scores = sub.add_parser("scores", help="Recalculer ou comparer des archives publiques")
     scores.add_argument("--input", nargs="+", type=Path, required=True)
@@ -72,7 +78,7 @@ def main() -> None:
     rep = sub.add_parser("report")
     rep.add_argument("--out", type=Path, default=Path("reports"))
     sim = sub.add_parser("sim")
-    sim.add_argument("--scene", choices=(*SCENES, *CHALLENGES), default="fixed")
+    sim.add_argument("--scene", choices=(*SCENES, *CHALLENGES, *NEW_SCENES), default="fixed")
     sim.add_argument("--headless", action="store_true")
     tutorial = sub.add_parser("tutorial")
     tutorial.add_argument("--controller", choices=("cumotion", "pink"), default="cumotion")
@@ -83,9 +89,9 @@ def main() -> None:
     codex = sub.add_parser("codex", help="Une mission avec un modèle et un effort explicites")
     codex.add_argument("--model", choices=MODELS, required=True)
     codex.add_argument("--effort", choices=EFFORTS, required=True)
-    codex.add_argument("--mission", type=int, required=True, choices=tuple(MISSIONS))
+    codex.add_argument("--mission", type=int, required=True, choices=tuple(CATALOG))
     astra.set_defaults(model=MODEL, effort=None)
-    astra.add_argument("--mission", type=int, default=6, choices=tuple(MISSIONS))
+    astra.add_argument("--mission", type=int, default=6, choices=tuple(CATALOG))
     for client, series in [(astra, "astra"), (codex, "codex")]:
         client.add_argument("--seed", type=int, default=42)
         client.add_argument("--runs", type=Path, default=Path("runs") / series)
@@ -107,14 +113,16 @@ def main() -> None:
     native.add_argument("--agent", required=True)
     native.add_argument("--provider", required=True)
     native.add_argument("--model", required=True)
-    native.add_argument("--mission", type=int, required=True, choices=tuple(MISSIONS))
+    native.add_argument("--mission", type=int, required=True, choices=tuple(CATALOG))
     rpc = sub.add_parser("call")
     rpc.add_argument("name")
     rpc.add_argument("args", nargs="?", default="{}")
     bench = sub.add_parser("bench")
     bench.add_argument("--profiles", nargs="+", default=["local"])
     bench.add_argument("--config", type=Path, default=Path("config/models.toml"))
-    bench.add_argument("--missions", nargs="+", type=int, choices=tuple(MISSIONS), default=[1])
+    bench.add_argument("--missions", nargs="+", type=int, choices=tuple(CATALOG), default=[1])
+    for p in (listing, bench, native, astra, codex):
+        p.add_argument("--version", choices=("v2", "v3"), default="v2")
     bench.add_argument("--repeat", type=int, default=1)
     bench.add_argument("--max-requests", type=int)
     bench.add_argument("--allow-remote", action="store_true")
@@ -132,6 +140,9 @@ def main() -> None:
     for p in (sim, mcp, rpc):
         p.add_argument("--port", type=int, default=PORT)
     options = parser.parse_args()
+    if options.cmd == "reference":
+        reference.launch(options)
+        return
     if options.cmd in ("sim", "bench", "native", "tutorial"):
         if options.cmd == "tutorial":
             options.engine = "isaac"
@@ -144,7 +155,17 @@ def main() -> None:
                 parser.error("Indiquer --isaac ou ISAAC_ROOT (installation binaire Isaac Sim 6.2)")
             options.isaac = Path(root)
     targets = getattr(options, "missions", [getattr(options, "mission", 0)])
-    if any(n > 10 for n in targets) or getattr(options, "scene", "") in CHALLENGES:
+    v3 = getattr(options, "version", "v2") == "v3" or getattr(options, "scene", "") in NEW_SCENES
+    if not v3 and any(n > 20 for n in targets):
+        parser.error("Indiquer --version v3 pour cette mission")
+    if v3 and options.cmd != "missions":
+        if (
+            getattr(options, "engine", "mujoco") != "mujoco"
+            or options.seed not in (42, 43)
+            or options.seed + getattr(options, "repeat", 1) > 44
+        ):
+            parser.error("La v3 requiert MuJoCo et --seed 42 ou 43")
+    elif any(n > 10 for n in targets) or getattr(options, "scene", "") in CHALLENGES:
         if getattr(options, "engine", "mujoco") != "mujoco":
             parser.error("Les scènes 11 à 20 nécessitent MuJoCo")
         if options.seed not in (42, 43) or options.seed + getattr(options, "repeat", 1) > 44:
@@ -241,6 +262,7 @@ def main() -> None:
                 options.seed,
                 options.level,
                 model=options.model,
+                version=options.version,
                 effort=options.effort,
                 record_poses=options.record_poses,
             )
@@ -258,6 +280,7 @@ def main() -> None:
                 options.model,
                 options.provider,
                 run_id=options.run_id,
+                version=options.version,
                 record_poses=options.record_poses,
                 effort=options.effort,
                 engine=options.engine,
@@ -275,7 +298,7 @@ def main() -> None:
                 )
             )
         case "missions":
-            for n, m in MISSIONS.items():
+            for n, m in (CATALOG if v3 else MISSIONS).items():
                 print(f"{n}. {m.prompt} ({m.max_actions} actions, {m.max_seconds} s)")
         case "scores" | "archive":
             from .science.archive import Archive, collect
@@ -332,6 +355,7 @@ def main() -> None:
                                 options.level,
                                 options.max_requests,
                                 options.allow_remote,
+                                version=options.version,
                                 engine=options.engine,
                             ),
                             flush=True,

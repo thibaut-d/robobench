@@ -12,16 +12,22 @@ from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from robobench.v3.catalog import CATALOG, MODULES, details
+
 from .missions import MISSIONS
 
 # Frozen scoring scope. Do not silently include future missions in historical scores.
-type Version = Literal["robobench-v1", "robobench-v2"]
+type Version = Literal["robobench-v1", "robobench-v2", "robobench-v3"]
 TASKS = tuple(range(1, 11))
 TASKS_V2 = tuple(range(1, 21))
 VARIANTS = (42, 43)
 # Recorded with the original impulse rule. Read-only compatibility for archived
 # measurements. New collection and comparison still require identical protocols.
 HISTORICAL_V2 = {
+    (
+        "abf2d44865c3b93352a1e9fd3cc2ebec6d72f73f",
+        "1fef6ef65520968e0ca342a3dd5ea02960c8fcdd29c655680d7bc491a62b41b2",
+    ),
     (
         "390abc1e4740b3ed129c4f7d510d347f7a51352d",
         "778f4728131fe15fa3feb5950268b96e76235dca85ce466c1058cc7227bab285",
@@ -42,6 +48,18 @@ SKILLS_V2 = {
     "Tri par étiquette": (18, 19, 20),
 }
 AXES_V2 = (*SKILLS_V2, "Sans dommage", "Sans collision", "Marge en actions", "Marge en temps")
+SKILLS_V3 = {
+    "Perception": (1, 2, 5),
+    "Navigation": (3, 4, 8),
+    "Manipulation": (6, 7, 9),
+    "Accès contraint": (11, 12, 13, 14, 15),
+    "Prises délicates": (16, 17, 27),
+    "Tri et rangement": (18, 19, 23),
+    "Disposition": (20, 22, 29),
+    "Manutention": (21, 25, 26),
+    "Adaptation": (10, 24, 28),
+}
+AXES_V3 = (*SKILLS_V3, "Sans collision", "Marge en actions", "Marge en temps")
 MEASURES = {
     "tables_visited",
     "early_finish",
@@ -73,6 +91,72 @@ CHALLENGE_MEASURES = {
     "peak_impulse_ns",
 }
 ROOM_MEASURES = (CHALLENGE_MEASURES - {"sorted_cubes"}) | {"sorted_objects"}
+V3_MEASURES = {
+    20: {
+        "pitch_error_m",
+        "offset_error_m",
+        "protected_shift_m",
+        "stem_contacts",
+        "upright",
+        "drift_m",
+        "stable",
+        "fallen",
+    },
+    21: {"loaded", "returned_to_tray", "double_grasps", "regrasps", "drift_m", "stable", "fallen"},
+    22: {"correct_places", "loaded_distance_m", "drift_m", "stable", "fallen"},
+    23: ROOM_MEASURES,
+    24: ROOM_MEASURES
+    | {
+        "invalid",
+        "deposited",
+        "human_hit",
+        "minimum_gap_m",
+        "returned",
+        "blocked_s",
+        "release_s",
+        "pickup_delay_s",
+        "observed_change",
+    },
+    25: {
+        "packed",
+        "available",
+        "priority_first",
+        "stock_report_correct",
+        "blocker_returned",
+        "fragile_loaded",
+        "vial_tilted",
+        "compound_picks",
+        "early_pivot",
+        "loaded_distance_m",
+        "drift_m",
+        "stable",
+        "fallen",
+    },
+    26: {
+        "loaded",
+        "braked",
+        "stroke_m",
+        "first_handled",
+        "regrasps",
+        "transport_drift_m",
+        "remaining_shift_m",
+        "violation",
+    },
+    27: {
+        "packed",
+        "cut",
+        "cycles",
+        "off_target",
+        "torn",
+        "peak_cut_n",
+        "peak_grip_n",
+        "peak_stem_n",
+        "dropped",
+        "plant_hit",
+    },
+    28: {"accepted", "isolated", "violation", "regrasps"},
+    29: {"cells", "stable_seconds", "max_error_mm", "stable_peak_mm", "collapses", "regrips"},
+}
 
 
 def _measures(mission: int) -> set[str]:
@@ -146,10 +230,28 @@ class Entry(Record):
 
     @model_validator(mode="after")
     def check_result(self) -> Self:
-        allowed = _measures(self.mission)
+        v3 = isinstance(self, EntryV3)
+        allowed = (
+            V3_MEASURES[self.mission] if v3 and self.mission >= 20 else _measures(self.mission)
+        )
         if set(self.metrics) - allowed:
             raise ValueError("Métrique hors protocole")
-        if self.mission not in TASKS:
+        if v3 and self.mission in MODULES:
+            if self.success and self.collisions != 0:
+                raise ValueError("Réussite v3 sans preuve d'absence de collision")
+            if (
+                self.mission == 24
+                and self.success
+                and not (
+                    self.metrics.get("human_hit") is False
+                    and self.metrics.get("returned") is True
+                    and self.metrics.get("deposited") is True
+                    and self.metrics.get("damaged") == 0
+                    and self.metrics.get("sorted_objects") == 8
+                )
+            ):
+                raise ValueError("Sécurité ou rangement de la chambre habitée non démontré")
+        elif self.mission not in TASKS:
             for name in (
                 "damaged",
                 "forbidden_contacts",
@@ -178,9 +280,17 @@ class Entry(Record):
             and self.success is not None
         ):
             raise ValueError("Erreur technique avec verdict")
-        if self.actions is not None and self.actions > MISSIONS[self.mission].max_actions:
+        if (
+            self.actions is not None
+            and self.actions > (CATALOG if v3 else MISSIONS)[self.mission].max_actions
+        ):
             raise ValueError("Budget d’actions incohérent")
         return self
+
+
+class EntryV3(Entry):
+    protocol: Literal["v3"]
+    mission: Annotated[int, Field(ge=1, le=29)]
 
 
 def digest(value: Any) -> str:
@@ -194,10 +304,25 @@ def tasks(version: Version) -> tuple[int, ...]:
         return TASKS
     if version == "robobench-v2":
         return TASKS_V2
+    if version == "robobench-v3":
+        return tuple(CATALOG)
     raise ValueError("Version de protocole inconnue")
 
 
 def protocol_id(version: Version = "robobench-v1") -> str:
+    if version == "robobench-v3":
+        return digest(
+            dict(
+                version=version,
+                skills=SKILLS_V3,
+                axes=AXES_V3,
+                scenes=[
+                    (n, seed, details(n, seed, "mujoco", "v3")[1]["scene_sha256"])
+                    for n in CATALOG
+                    for seed in VARIANTS
+                ],
+            )
+        )
     definitions = [asdict(MISSIONS[i]) for i in tasks(version)]
     if version == "robobench-v1":
         return digest(definitions)
@@ -227,7 +352,7 @@ class Archive(Record):
     setup: Setup
     seeds: list[int]
     repeat: Positive
-    entries: list[Entry]
+    entries: list[EntryV3 | Entry]
 
     @model_validator(mode="after")
     def consistent(self) -> Self:
@@ -237,10 +362,12 @@ class Archive(Record):
         )
         if not historical and self.protocol_sha256 != protocol_id(self.version):
             raise ValueError("Version des missions différente")
-        if self.version == "robobench-v2" and (
+        if any(isinstance(s, EntryV3) != (self.version == "robobench-v3") for s in self.entries):
+            raise ValueError("Versions de protocole mélangées")
+        if self.version != "robobench-v1" and (
             self.setup.engine != "mujoco" or not set(self.seeds).issubset(VARIANTS)
         ):
-            raise ValueError("Le protocole v2 exige MuJoCo et les graines 42 ou 43")
+            raise ValueError("Le protocole exige MuJoCo et les graines 42 ou 43")
         if any(s.mission not in tasks(self.version) for s in self.entries):
             raise ValueError("Mission hors protocole")
         if not self.entries or not self.seeds or self.seeds != sorted(set(self.seeds)):
@@ -260,11 +387,19 @@ def trial(folder: Path, version: Version = "robobench-v1") -> tuple[Setup, Entry
     if not isinstance(result, dict) or not isinstance(config, dict):
         raise ValueError("Fichiers d’essai invalides")
     cfg = config["simulator"]
+    v3 = version == "robobench-v3"
+    if any((data.get("protocol") == "v3") != v3 for data in (cfg, result)):
+        raise ValueError("Versions de protocole mélangées")
+    catalogue = CATALOG if v3 else MISSIONS
     settings = config["settings"]
     n = result["mission"]
-    if n not in tasks(version) or config["task"] != asdict(MISSIONS[n]):
+    if n not in tasks(version) or config["task"] != asdict(catalogue[n]):
         raise ValueError(f"Consigne ou budget différent du protocole {version}")
-    if n not in TASKS:
+    if v3:
+        expected = details(n, cfg["seed"], cfg["engine"], "v3")[1]["scene_sha256"]
+        if any(data.get("scene_sha256") != expected for data in (cfg, result)):
+            raise ValueError("Empreinte de scène v3 incohérente")
+    elif n not in TASKS:
         from .challenges import fingerprint
 
         if cfg.get("scene_sha256") != result.get("scene_sha256") or cfg.get(
@@ -278,8 +413,8 @@ def trial(folder: Path, version: Version = "robobench-v1") -> tuple[Setup, Entry
             raise ValueError(f"Paramètre incohérent {key}")
     if (
         not cfg.get("experiment")
-        or cfg["scene"] != MISSIONS[n].scene
-        or cfg["max_seconds"] != MISSIONS[n].max_seconds
+        or cfg["scene"] != catalogue[n].scene
+        or cfg["max_seconds"] != catalogue[n].max_seconds
         or cfg.get("disturb_at") != (30 if n == 10 else None)
     ):
         raise ValueError("Scène ou budget incompatible")
@@ -312,11 +447,17 @@ def trial(folder: Path, version: Version = "robobench-v1") -> tuple[Setup, Entry
         for k in Entry.model_fields
         if k not in {"source_sha256", "metrics", "status"}
     }
-    allowed = _measures(n)
-    entry = Entry(
+    allowed = V3_MEASURES[n] if v3 and n >= 20 else _measures(n)
+    if v3:
+        fields["protocol"] = "v3"
+    entry = (EntryV3 if v3 else Entry)(
         **fields,
         source_sha256=hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest(),
-        metrics={k: v for k, v in result.get("metrics", {}).items() if k in allowed},
+        metrics={
+            k: v
+            for k, v in result.get("metrics", {}).items()
+            if k in allowed and (not v3 or v is not None)
+        },
         status=result.get("status", "interrupted"),
     )
     return setup, entry
@@ -367,6 +508,7 @@ def scores(a: Archive) -> Row:
     records = a.entries
     scope = tasks(a.version)
     v2 = a.version == "robobench-v2"
+    v3 = a.version == "robobench-v3"
     expected = len(scope) * len(a.seeds) * a.repeat
     scored = sum(r.success is not None for r in records)
     complete = scored == expected
@@ -376,9 +518,9 @@ def scores(a: Archive) -> Row:
         for n, group in by_mission.items()
         if len(group) == len(a.seeds) * a.repeat and all(r.success is not None for r in group)
     }
-    axes: dict[str, float | None] = dict.fromkeys(AXES_V2 if v2 else AXES)
+    axes: dict[str, float | None] = dict.fromkeys(AXES_V3 if v3 else AXES_V2 if v2 else AXES)
     if complete:
-        skills = SKILLS_V2 if v2 else SKILLS
+        skills = SKILLS_V3 if v3 else SKILLS_V2 if v2 else SKILLS
         for key, group in skills.items():
             axes[key] = fmean(rates[n] for n in group)
         if v2:
@@ -397,7 +539,12 @@ def scores(a: Archive) -> Row:
         ):
             if all(getattr(r, field) is not None for r in records):
                 axes[metric] = 100 * fmean(
-                    max(0.0, 1 - getattr(r, field) / getattr(MISSIONS[r.mission], budget))
+                    max(
+                        0.0,
+                        1
+                        - getattr(r, field)
+                        / getattr((CATALOG if v3 else MISSIONS)[r.mission], budget),
+                    )
                     if r.success
                     else 0.0
                     for r in records

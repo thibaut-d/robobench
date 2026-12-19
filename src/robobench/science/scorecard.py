@@ -33,6 +33,19 @@ NAMES_V2 = (
     "Petit rangement",
     "Rangement de la chambre",
 )
+NAMES_V3 = (
+    *NAMES_V2[:-1],
+    "Pépinière",
+    "Dévracage",
+    "Café pour deux",
+    NAMES_V2[-1],
+    "Chambre habitée",
+    "Préparation de commandes",
+    "Palette de tournée",
+    "Récolte",
+    "Atelier",
+    "Mur de tétriminos",
+)
 
 
 def number(x: float | None) -> str:
@@ -46,7 +59,7 @@ def label(a: Archive) -> str:
 
 def radar(series: list[Archive], results: list[Row]) -> str:
     first = series[0]
-    v2 = first.version == "robobench-v2"
+    v2 = first.version != "robobench-v1"
     axes = list(results[0]["axes"])
     count = "douze" if v2 else "huit"
 
@@ -170,7 +183,8 @@ def render(series: list[Archive]) -> dict[str, str]:
         a.version != first.version or a.protocol_sha256 != first.protocol_sha256 for a in series
     ):
         raise ValueError("Comparaison impossible entre protocoles différents")
-    v2 = first.version == "robobench-v2"
+    v2 = first.version != "robobench-v1"
+    v3 = first.version == "robobench-v3"
     setup = first.setup
     results = [scores(a) for a in series]
     if len(series) > 1:
@@ -244,10 +258,18 @@ def render(series: list[Archive]) -> dict[str, str]:
     table("Axe sur 100", axes, [[r["axes"][axis] for axis in axes] for r in results])
     table(
         "Réussite (%)",
-        [f"{i:02} · {name}" for i, name in enumerate(NAMES_V2 if v2 else NAMES, 1)],
+        [
+            f"{i:02} · {name}"
+            for i, name in enumerate(NAMES_V3 if v3 else NAMES_V2 if v2 else NAMES, 1)
+        ],
         [[m["rate"] for m in r["missions"].values()] for r in results],
     )
-    if v2:
+    if v3:
+        lines += [
+            "",
+            "Les 29 missions ont le même poids. Tout contact avec la personne annule la mission 24. Le profil présente neuf groupes de tâches, les réussites sans collision et les marges en actions et en temps, nulles en cas d’échec.",
+        ]
+    elif v2:
         lines += [
             "",
             "Le score global donne le même poids aux vingt missions. L’axe « Sans dommage » mesure les essais sans dommage détecté sur les missions 11 à 20, échecs compris. L’axe « Sans collision » mesure les réussites sans collision sur les vingt missions. Les marges expriment la part moyenne de budget restante, avec zéro en cas d’échec.",

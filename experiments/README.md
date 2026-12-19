@@ -1,5 +1,9 @@
 # Registre des expériences
 
+## 19 décembre 2026 · Qualification physique v3
+
+Les [neuf parcours du contrôleur de référence](2026-12-19-qualification-v3/) passent à la graine 42. Ces vérifications de faisabilité sont exclues des classements de modèles.
+
 ## 19 décembre 2026 · Chambre, mission 20 de la v2
 
 Sur [un essai avec Astra et Codex, niveau C, graine 42](2026-12-19-astra-chambre-c42/observations.md), les huit objets terminent dans leur bac. Le juge refuse la réussite en raison des collisions et dommages. Cet essai isolé ne donne pas de score global.

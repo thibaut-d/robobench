@@ -2,6 +2,8 @@
 
 Ces consignes concernent le développement. Un agent évalué ne doit pas recevoir le dépôt, ces instructions, les scènes, les traces privées ou les solutions.
 
+Pour la [v3](docs/qualification-v3.md), utiliser `uv run --locked robobench reference --seed 42 --images` après préparation des assets. Cette commande teste uniquement les neuf ajouts. La mission 20 désigne la pépinière en v3 et la chambre en v2. Conserver la version avec chaque résultat. Toute évaluation complète v3 exige 29 missions, y compris les 20 historiques rejouées.
+
 Pour une demande de développement ou de test du benchmark, utiliser [la qualification sans IA](docs/extension.md#tester-le-logiciel-sans-ia) avec `uv run --locked robobench qualify`. Ne lancer aucune campagne, même locale ou sur abonnement, sans accord explicite sur son périmètre et son budget. Garder les [scores v2](docs/scores-v2.md) séparés de la v1. Les scripts de référence servent uniquement à valider la faisabilité physique.
 
 1. Lire [le suivi](docs/suivi.md) et le document du module concerné. Travailler depuis la racine avec `uv sync --locked`. Conserver l’environnement Kit séparé.

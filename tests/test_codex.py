@@ -94,7 +94,8 @@ def test_complete_comparison_matrix(monkeypatch, tmp_path):
     assert list(MISSIONS) == list(range(1, 21))
     calls = []
 
-    def capture(runs, mission, seed, level, *, model, effort, record_poses):
+    def capture(runs, mission, seed, level, *, model, effort, record_poses, version):
+        assert version == "v2"
         assert not record_poses
         calls.append((mission, seed, level, model, effort))
 

@@ -10,8 +10,8 @@ from .api import Data, Level, catalog
 from .journal import save
 from .launch import EngineName, directory, hardware, session
 from .providers import Provider
-from .science import MISSIONS, evaluate
-from .science.challenges import provenance
+from .science import evaluate
+from .v3.catalog import MODULES, details
 
 
 def score(folder: Path, state: Data) -> Data:
@@ -24,12 +24,31 @@ def score(folder: Path, state: Data) -> Data:
         "sim_seconds": truth["time"] - history[0]["time"],
         "collisions": truth["collisions"],
     }
-    if state.get("mission", 0) >= 11:
+    n = state["mission"]
+    if state.get("protocol") == "v3":
+        if n in MODULES:
+            data = json.loads((folder / "verdict.json").read_text(encoding="utf-8"))
+            if any(state[key] != data[key] for key in ("seed", "mission", "scene_sha256")):
+                raise ValueError("Verdict v3 incompatible")
+            metrics = data["verdict"]
+            ok = metrics.pop("success")
+            if metrics.get("human_hit"):
+                return result | dict(
+                    success=False, status="abandoned", metrics=metrics, reason="Contact humain"
+                )
+            if metrics.get("invalid"):
+                return result | dict(
+                    success=None, metrics=metrics, reason="Perturbation incomplète"
+                )
+            if state["answer"] is None and not metrics.get("human_hit"):
+                ok = False if state["status"] in ("abandoned", "budget") else None
+            return result | dict(success=ok, metrics=metrics)
+        if n == 23:
+            n = 20
+    if n >= 11:
         if truth.get("safety", {}).get("seed") != state["seed"]:
             return result | dict(success=None, metrics={}, reason="Variante de scène incohérente")
-        verdict = evaluate(
-            state["mission"], state["answer"] or {}, {**truth, "history": history[:-1]}
-        )
+        verdict = evaluate(n, state["answer"] or {}, {**truth, "history": history[:-1]})
         if state["answer"] is None:
             verdict["success"] = False if state["status"] in ("abandoned", "budget") else None
             verdict["reason"] = state["status"]
@@ -50,11 +69,11 @@ def experiment(
     requests: int | None,
     allow_remote: bool = False,
     engine: EngineName = "mujoco",
+    version: str = "v2",
 ) -> Path:
     if not model.settings["local"] and (not allow_remote or requests is None):
         raise ValueError("Profil externe : --allow-remote et --max-requests requis")
-    task = MISSIONS[mission]
-    scene_details = provenance(mission, seed, engine)
+    task, scene_details = details(mission, seed, engine, version)
     limit = requests if requests is not None else task.max_actions + 1
     if limit <= 0:
         raise ValueError("Budget de requêtes invalide")
@@ -110,6 +129,8 @@ def experiment(
                     robot, model, folder, task.prompt, task.max_actions, task.max_seconds, limit
                 )
             )
+            if task.scene == "v3-25" and state.get("answer") is not None:
+                save(folder / "answer.json", state["answer"])
         state.update(score(folder, state))
     except Exception as exc:
         state["reason"] = f"Expérience interrompue ({type(exc).__name__})"

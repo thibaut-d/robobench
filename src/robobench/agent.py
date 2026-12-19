@@ -92,6 +92,9 @@ def run(
     ]
     attempts = 0
     while state["requests"] < requests and time.monotonic() < end:
+        if (folder / "safety-stop").exists():
+            state["status"] = "abandoned"
+            break
         state["requests"] += 1
         t = time.monotonic()
         try:
@@ -147,6 +150,8 @@ def run(
             dict(role="assistant", content=reply.text, calls=reply.calls, replay=reply.replay)
         )
         for call in reply.calls:
+            if (folder / "safety-stop").exists():
+                break
             name, args = call["name"], call["arguments"]
             if (
                 name == "finish"

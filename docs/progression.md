@@ -1,6 +1,6 @@
-# RoboBench v3 · 29 missions proposées
+# RoboBench v3 · Conception des 29 missions
 
-**Document de conception pour l’opérateur.** La v3 conserve les missions 1 à 19 et reprend la chambre historique au numéro 23. Chaque numéro désigne une épreuve complète. La numérotation ci-dessous s’applique au futur protocole v3. La [v2 exécutable](extension.md), ses commandes et ses [archives](scores-v2.md) gardent leur sens. Deux prototypes sans bras vérifient l’ajustement des supports et la stabilité du mur. Les neuf nouvelles missions ne sont pas encore disponibles dans le lanceur.
+**Cahier de conception pour l’opérateur.** Les propositions et prototypes ci-dessous retracent la conception initiale. Les neuf ajouts disposent maintenant d’un pilote physique, de juges et de contre-épreuves. Consulter la [version exécutée et les écarts au cahier de conception](qualification-v3.md) et les [résultats du contrôleur](../experiments/2026-12-19-qualification-v3/). La [v2](extension.md) et ses [archives](scores-v2.md) gardent leur sens.
 
 | V3 | Épreuve | Difficulté introduite |
 |---:|---|---|
@@ -17,7 +17,7 @@
 | 28 | Atelier de petites séries | Assembler, changer de série et reprendre après un refus |
 | 29 | Mur de tétriminos | Construire un carré vertical autoportant et récupérer après une chute |
 
-Le futur catalogue devra identifier une mission par le couple version et numéro. En particulier, une archive v2 de la chambre reste identifiée comme v2/20. Le futur lanceur ne doit jamais exécuter la pépinière à sa place. L’empreinte des scènes 23 et 24 doit distinguer la présence du personnage et l’état initial du casier. Les sources décrivent les opérations qui motivent les épreuves. Les dimensions, protocoles et critères proposés ici sont des choix de simulation.
+Le catalogue identifie une mission par le couple version et numéro. Une archive de la chambre v2 reste identifiée comme v2/20. Les empreintes des scènes 23 et 24 distinguent la présence du personnage et l’état initial du casier. Les sources décrivent les opérations qui motivent les épreuves. Les dimensions et les critères proposés ici sont des choix de simulation.
 
 ## Trois étapes entre le tri et la chambre
 

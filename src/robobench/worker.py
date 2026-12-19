@@ -49,25 +49,48 @@ def create(cfg: Data, trace: Trace) -> Simulator:
     """Import only the selected simulator in its own Python environment."""
     if cfg["engine"] == "mujoco":
         from robobench.mj import Simulator as MuJoCo
+        from robobench.v3.catalog import SCENES
+
+        def save_pose(robot: MuJoCo) -> None:
+            if trace.poses:
+                trace.last_time = float(robot.d.time)
+                trace.poses.write(struct.pack("<d", robot.d.time))
+                trace.poses.write(robot.d.qpos.astype("<f8", copy=False).tobytes())
 
         class TracedMuJoCo(MuJoCo):
-            def save_pose(self) -> None:
-                if trace.poses:
-                    trace.last_time = float(self.d.time)
-                    trace.poses.write(struct.pack("<d", self.d.time))
-                    trace.poses.write(self.d.qpos.astype("<f8", copy=False).tobytes())
-
             def step(self) -> None:
                 super().step()
-                self.save_pose()
+                save_pose(self)
                 trace.sample(self)
 
-        robot = TracedMuJoCo(cfg["scene"], cfg["seed"], cfg["headless"])
+        robot: MuJoCo
+        if cfg["scene"] in SCENES:
+            from robobench.v3.runtime import Rig
+
+            class TracedRig(Rig):
+                def step(self) -> None:
+                    if self.failed:
+                        return
+                    super().step()
+                    save_pose(self)
+
+            rig = TracedRig(SCENES[cfg["scene"]], cfg["seed"])
+            rig.sample_log = lambda sample: append(trace.path, **sample)
+            rig.hit_log = lambda hit: append(trace.path.parent / "hits.jsonl", **hit)
+            if not cfg["headless"]:
+                from mujoco import viewer
+
+                rig.viewer = viewer.launch_passive(rig.m, rig.d)
+                rig.viewer.opt.geomgroup[3] = 0
+                rig.viewer.sync()
+            robot = rig
+        else:
+            robot = TracedMuJoCo(cfg["scene"], cfg["seed"], cfg["headless"])
         if cfg.get("record_poses"):
             folder = trace.path.parent
             save(folder / "poses.json", dict(nq=robot.m.nq, format="<f8", fields=["time", "qpos"]))
             trace.poses = (folder / "poses.bin").open("xb", buffering=65536)
-            robot.save_pose()
+            save_pose(robot)
         return robot
 
     if cfg["engine"] != "isaac":
@@ -134,17 +157,54 @@ def run(cfg: Data) -> None:
                     previous = count
                     if trace.poses:
                         tick_start = trace.last_time
-                    engine.tick()
+                    try:
+                        engine.tick()
+                    except RuntimeError:
+                        if not getattr(sim, "failed", None):
+                            raise
+                    if getattr(sim, "failed", None):
+                        (folder / "safety-stop").touch()
+                        break
                     # One idle step is 10 ms in MuJoCo. Commands run at solver speed.
                     if cfg["engine"] == "mujoco" and previous == count:
                         remaining = now + 0.01 - time.monotonic()
                         if remaining > 0:
                             time.sleep(remaining)
                 if isolated and sim.is_running():
-                    target = sim.snapshot()["time"] + (2.15 if cfg["scene"] in CHALLENGES else 0.65)
-                    while sim.snapshot()["time"] < target:
-                        sim.step()
+                    v3 = cfg["scene"].startswith("v3-")
+                    settle = 2.15 if v3 or cfg["scene"] in CHALLENGES else 0.65
+                    target = sim.snapshot()["time"] + (5.15 if cfg["scene"] == "v3-29" else settle)
+                    while sim.snapshot()["time"] < target and not getattr(sim, "failed", None):
+                        try:
+                            sim.step()
+                        except RuntimeError:
+                            if not getattr(sim, "failed", None):
+                                raise
                     trace.sample(sim, True)
+                    if v3:
+                        from robobench.v3.__main__ import dump
+                        from robobench.v3.runtime import Rig
+
+                        assert isinstance(sim, Rig)
+                        answer = folder / "answer.json"
+                        if sim.number == 25 and answer.exists():
+                            sim.extra["missing"] = json.loads(
+                                answer.read_text(encoding="utf-8")
+                            ).get("missing")
+                        verdict = (
+                            sim.verdict()
+                            if not sim.failed
+                            else dict(success=False, human_hit=True, reason=sim.failed)
+                        )
+                        save(
+                            folder / "verdict.json",
+                            dict(
+                                mission=sim.number,
+                                seed=sim.seed,
+                                scene_sha256=cfg["scene_sha256"],
+                                verdict=json.loads(dump(verdict)),
+                            ),
+                        )
                     (folder / "settled").touch()
             finally:
                 server.shutdown()

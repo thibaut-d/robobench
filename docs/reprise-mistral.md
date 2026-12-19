@@ -2,6 +2,8 @@
 
 ## Valider le code avant toute campagne
 
+Pour la [v3](qualification-v3.md), préparer les assets puis exécuter `uv run --locked robobench reference --seed 42 --images` sans fournisseur. La campagne de modèles reste une opération distincte. Après autorisation, passer `--version v3` à `native` ou `bench`, conserver la graine 42 ou 43, utiliser un dossier neuf et couvrir les 29 missions dans l’ordre. La chambre historique porte le numéro 23 et la chambre habitée le 24. Utiliser `archive --version robobench-v3` pour les résultats d’agents. Ne donner à un agent évalué que sa consigne et les canaux robotiques autorisés.
+
 Pour tester le logiciel, utiliser [la qualification locale](extension.md#tester-le-logiciel-sans-ia). La commande `uv run --locked robobench qualify` se passe de fournisseur et de clé. Les exemples d’inférence plus bas concernent la reproduction de la référence historique v1 et nécessitent une autorisation distincte.
 
 Pour une campagne **v2** autorisée, garder MuJoCo, choisir 42 ou 43 et parcourir `1..20` dans l’ordre avec un répertoire neuf. En MCP, changer le numéro après `--mission` pour les vingt essais et terminer par la chambre. En boucle générique, revoir le plafond de la v1 avant de lancer la série. La chambre autorise 800 actions. Un plafond commun de 801 requêtes par essai couvrirait le parcours nominal et la soumission, hors reprises, soit jusqu’à 16 020 tentatives par profil et graine. Ce calcul ne vaut pas accord de dépense. Pour archiver la série, fournir `--version robobench-v2` et les graines prévues à `archive`. Vérifier [les règles v2](scores-v2.md) avant de comparer.

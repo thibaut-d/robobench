@@ -12,6 +12,7 @@ from typing import Any
 Row = dict[str, Any]
 _DIMENSIONS = (
     "mission",
+    "protocol",
     "level",
     "agent",
     "provider",
@@ -67,6 +68,7 @@ def _read(path: Path) -> Row:
         run.setdefault("requested_effort", "unknown")
         run.setdefault("engine", "unknown")
         run.setdefault("gripper", "unknown")
+        run.setdefault("protocol", "v1/v2")
         # A short integration probe and a full campaign have distinct budgets.
         config = path.with_name("config.json")
         limit = run.get("max_requests")
@@ -110,6 +112,7 @@ def _html(rows: list[Row]) -> str:
         "Effort demandé",
         "Moteur",
         "Pince",
+        "Protocole",
         "Mission",
         "Niveau",
         "Agent",
@@ -134,6 +137,7 @@ def _html(rows: list[Row]) -> str:
             cell(row["requested_effort"]),
             cell(row["engine"]),
             cell(row["gripper"]),
+            cell(row["protocol"]),
             cell(row["mission"]),
             cell(row["level"]),
             cell(row["agent"]),

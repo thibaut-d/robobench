@@ -1,0 +1,92 @@
+[
+  {
+    "mission": 20,
+    "seed": 42,
+    "success": true,
+    "actions": 32,
+    "sim_seconds": 42.540000000006636,
+    "collisions": 0,
+    "wall_seconds": 10.312000000005355,
+    "scene_sha256": "0ec42c8db3b33d572b9e5f2181efe823112d603c0f32c17e773c6e0b65873f7b"
+  },
+  {
+    "mission": 21,
+    "seed": 42,
+    "success": true,
+    "actions": 16,
+    "sim_seconds": 24.51999999999701,
+    "collisions": 0,
+    "wall_seconds": 3.625,
+    "scene_sha256": "21e637dd0cd91283d618bf3546eda97b0a98a5426e24950dd0c4297efe3d0642"
+  },
+  {
+    "mission": 22,
+    "seed": 42,
+    "success": true,
+    "actions": 61,
+    "sim_seconds": 166.99000000007163,
+    "collisions": 0,
+    "wall_seconds": 18.437000000005355,
+    "scene_sha256": "ec52206e986bd9e2d53f44a71f7dafc870e1f7043e07173b788ccf3f3c9e761b"
+  },
+  {
+    "mission": 24,
+    "seed": 42,
+    "success": true,
+    "actions": 136,
+    "sim_seconds": 384.7500000011114,
+    "collisions": 0,
+    "wall_seconds": 135.76599999997416,
+    "scene_sha256": "372c467b63c23d5db7260e7008612a2863e836abd9fdc8589a13537a277dbcb6"
+  },
+  {
+    "mission": 25,
+    "seed": 42,
+    "success": true,
+    "actions": 89,
+    "sim_seconds": 203.52000000024606,
+    "collisions": 0,
+    "wall_seconds": 41.14100000000326,
+    "scene_sha256": "884b23be230fe5433a38464535bade60c959b15d75cb3e6be75d2e1f2c06bd61"
+  },
+  {
+    "mission": 26,
+    "seed": 42,
+    "success": true,
+    "actions": 120,
+    "sim_seconds": 131.09999999990026,
+    "collisions": 0,
+    "wall_seconds": 22.875,
+    "scene_sha256": "c7d2b6a6151e8b3d8fadc3740f4f9b4b8fcd6ffaceccd2f5d045566a88869c60"
+  },
+  {
+    "mission": 27,
+    "seed": 42,
+    "success": true,
+    "actions": 14,
+    "sim_seconds": 18.450000000000376,
+    "collisions": 0,
+    "wall_seconds": 5.342999999993481,
+    "scene_sha256": "e6fc76112bc53d156a6f9992e3db360c46142b620fc10ab6a3bb578a98b5398b"
+  },
+  {
+    "mission": 28,
+    "seed": 42,
+    "success": true,
+    "actions": 232,
+    "sim_seconds": 284.7900000006341,
+    "collisions": 0,
+    "wall_seconds": 58.10899999999674,
+    "scene_sha256": "db51707ff064401ec1752b01016d9e30809d06da79aa8ebbd873a1736e078c26"
+  },
+  {
+    "mission": 29,
+    "seed": 42,
+    "success": true,
+    "actions": 94,
+    "sim_seconds": 205.7300000002566,
+    "collisions": 0,
+    "wall_seconds": 32.875,
+    "scene_sha256": "df60d452c60900d23fb7e56fd3909c963c6941bb946de28c84de5f2bd73980e8"
+  }
+]
