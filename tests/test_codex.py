@@ -23,6 +23,10 @@ def test_astra_host(tmp_path):
     assert trial_id.hex in server["args"]
     assert str(tmp_path / "é space") in server["args"]
     assert "native" in server["args"]
+    assert "--record-poses" not in server["args"]
+    cmd = codex_trial.command("codex", tmp_path, trial_id, 20, 42, "C", record_poses=True)
+    cfg = tomllib.loads(next(v for v in cmd if v.startswith("mcp_servers.")))
+    assert "--record-poses" in cfg["mcp_servers"]["robobench"]["args"]
 
 
 def test_remote_opt_in(monkeypatch):
@@ -90,7 +94,8 @@ def test_complete_comparison_matrix(monkeypatch, tmp_path):
     assert list(MISSIONS) == list(range(1, 21))
     calls = []
 
-    def capture(runs, mission, seed, level, *, model, effort):
+    def capture(runs, mission, seed, level, *, model, effort, record_poses):
+        assert not record_poses
         calls.append((mission, seed, level, model, effort))
 
     monkeypatch.setattr(codex_trial, "run", capture)

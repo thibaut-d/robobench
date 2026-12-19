@@ -96,6 +96,12 @@ def main() -> None:
             help="Envoyer les observations au modèle hébergé et utiliser le quota Codex",
         )
     native = sub.add_parser("native")
+    for client in (astra, codex, native):
+        client.add_argument(
+            "--record-poses",
+            action="store_true",
+            help="Enregistrer les poses MuJoCo pour le rendu local",
+        )
     native.add_argument("--run-id", type=UUID, help=argparse.SUPPRESS)
     native.add_argument("--effort", help="Effort demandé au client natif")
     native.add_argument("--agent", required=True)
@@ -236,6 +242,7 @@ def main() -> None:
                 options.level,
                 model=options.model,
                 effort=options.effort,
+                record_poses=options.record_poses,
             )
         case "native":
             from .mcp_server import run as serve_trial
@@ -251,6 +258,7 @@ def main() -> None:
                 options.model,
                 options.provider,
                 run_id=options.run_id,
+                record_poses=options.record_poses,
                 effort=options.effort,
                 engine=options.engine,
             )

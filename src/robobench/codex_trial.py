@@ -35,6 +35,7 @@ def command(
     *,
     model: str = MODEL,
     effort: str | None = None,
+    record_poses: bool = False,
 ) -> list[str]:
     if model not in MODELS or (effort is not None and effort not in EFFORTS):
         raise ValueError("Modèle ou effort non pris en charge")
@@ -64,6 +65,8 @@ def command(
     ]
     if effort is not None:
         args.extend(["--effort", effort])
+    if record_poses:
+        args.append("--record-poses")
     server = (
         "mcp_servers.robobench={command="
         + json.dumps(sys.executable, ensure_ascii=False)
@@ -102,6 +105,7 @@ def run(
     *,
     model: str = MODEL,
     effort: str | None = None,
+    record_poses: bool = False,
 ) -> None:
     exe = shutil.which("codex.exe" if os.name == "nt" else "codex")
     if not exe:
@@ -116,7 +120,17 @@ def run(
     with tempfile.TemporaryDirectory(prefix="robot-") as work:
         try:
             result = subprocess.run(
-                command(exe, runs, run_id, mission, seed, level, model=model, effort=effort),
+                command(
+                    exe,
+                    runs,
+                    run_id,
+                    mission,
+                    seed,
+                    level,
+                    model=model,
+                    effort=effort,
+                    record_poses=record_poses,
+                ),
                 env=env,
                 cwd=work,
                 stdin=subprocess.DEVNULL,

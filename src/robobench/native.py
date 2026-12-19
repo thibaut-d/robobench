@@ -37,7 +37,11 @@ class Trial:
         engine: EngineName = "mujoco",
         run_id: UUID | None = None,
         effort: str | None = None,
+        record_poses: bool = False,
     ):
+        if record_poses and engine != "mujoco":
+            raise ValueError("Enregistrement des poses réservé à MuJoCo")
+        self.record_poses = record_poses
         self.level = level
         self.root = root
         self.engine = engine
@@ -84,6 +88,7 @@ class Trial:
             scene=self.task.scene,
             seed=self.state["seed"],
             headless=True,
+            record_poses=self.record_poses,
             port=0,
             level=self.level,
             max_seconds=self.task.max_seconds,

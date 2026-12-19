@@ -50,6 +50,7 @@ def test_native_mujoco_mcp(tmp_path: Path, mission: int) -> None:
                 "mujoco",
                 "--level",
                 "B",
+                *(["--record-poses"] if mission == 20 else []),
             ],
             env={
                 k: os.environ[k]
@@ -120,3 +121,22 @@ def test_native_mujoco_mcp(tmp_path: Path, mission: int) -> None:
     ]
     assert any(0.1 < s["robot"][0] < 0.5 for s in samples)
     assert samples[-1]["robot"][0] == pytest.approx(0.6, abs=0.08)
+    if mission == 20:
+        import numpy as np
+
+        schema = json.loads((folder / "poses.json").read_bytes())
+        poses = np.fromfile(folder / "poses.bin", dtype=schema["format"]).reshape(
+            -1, 1 + schema["nq"]
+        )
+        assert np.allclose(np.diff(poses[:, 0]), 0.01)
+        assert poses[-1, 0] == pytest.approx(samples[-1]["time"])
+        assert poses[-1, 1] == pytest.approx(samples[-1]["robot"][0], abs=0.001)
+        starts = list(map(json.loads, (folder / "starts.jsonl").read_bytes().splitlines()))
+        tools = list(map(json.loads, (folder / "tools.jsonl").read_bytes().splitlines()))
+        for start, tool in zip(starts, tools, strict=True):
+            assert start["index"] == tool["index"]
+            assert start["sim_time"] <= tool["sim_time"]
+            if tool["name"] == "move_forward":
+                assert start["sim_time"] < tool["sim_time"]
+    else:
+        assert not (folder / "poses.bin").exists()

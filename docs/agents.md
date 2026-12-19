@@ -50,6 +50,14 @@ Chaque invocation de `astra` lance un essai de développement et impose une conn
 
 Le superviseur limite les actions et la durée de la mission. Le temps de démarrage et le résumé final du client disposent ensemble de 150 s supplémentaires avant interruption du client. Ce délai et le budget du robot ne constituent pas un plafond de jetons. `codex.json` conserve le message initial, la dernière réponse et les compteurs communiqués par Codex pour le tour complet, contexte en cache inclus. `result.json` contient le verdict du juge, les métriques et les compteurs disponibles. Le coût reste inconnu. Un échec de démarrage sans mission ne fournit aucun score. Ne pas agréger ces résultats avec ceux de la boucle générique.
 
+### Enregistrement privé des poses MuJoCo
+
+L’option facultative `--record-poses` de `astra`, `codex` et `native` enregistre les mouvements pour un rendu multicaméra ultérieur. Elle ne modifie ni la consigne ni les outils. Les fichiers restent dans le dossier local de l’essai. Ils donnent accès à la scène entière et doivent rester inaccessibles au modèle.
+
+- `poses.json` décrit les lignes de `poses.bin`. Chaque ligne contient le temps MuJoCo en secondes puis les `nq` positions généralisées, en flottants 64 bits petit-boutistes. La première pose suit la stabilisation initiale. La cadence est de 100 Hz, y compris pendant les commandes et les attentes.
+- `starts.jsonl` donne le début simulé des commandes par index. Leur fin figure dans `tools.jsonl`. Une observation RGB peut servir à contrôler la vue reconstruite au même instant.
+- Pour la lecture, utiliser le même modèle MuJoCo, la même graine et la même empreinte de scène. Sur une instance de rendu séparée, charger chaque pose et recalculer la cinématique avec `mj_fwdPosition` avant de dessiner les trois vues. À 25 images par seconde, une ligne sur douze donne une vitesse triple en temps simulé. Les vues continues des capteurs sont une reconstruction. Seules les images des appels d’observation ont été transmises au client.
+
 ## Essai natif instrumenté
 
 Utiliser un hôte d’évaluation distinct et limiter sa surface aux outils de ce serveur. À la place de `mcp --level B`, passer par exemple les arguments suivants après `robobench`, sur une seule ligne. Remplacer les chemins et les trois identifiants par les valeurs réelles.

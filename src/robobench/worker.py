@@ -2,10 +2,11 @@
 
 import json
 import os
+import struct
 import sys
 import time
 from pathlib import Path
-from typing import Protocol
+from typing import BinaryIO, Protocol
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -30,6 +31,8 @@ class Trace:
         self.path = folder / "truth.jsonl"
         self.last: float | None = None
         self.moved = False
+        self.poses: BinaryIO | None = None
+        self.last_time = 0.0
         self.colors = palette(cfg["seed"]) if cfg["scene"] == "room" else None
 
     def sample(self, sim: Simulator, force: bool = False) -> None:
@@ -48,11 +51,24 @@ def create(cfg: Data, trace: Trace) -> Simulator:
         from robobench.mj import Simulator as MuJoCo
 
         class TracedMuJoCo(MuJoCo):
+            def save_pose(self) -> None:
+                if trace.poses:
+                    trace.last_time = float(self.d.time)
+                    trace.poses.write(struct.pack("<d", self.d.time))
+                    trace.poses.write(self.d.qpos.astype("<f8", copy=False).tobytes())
+
             def step(self) -> None:
                 super().step()
+                self.save_pose()
                 trace.sample(self)
 
-        return TracedMuJoCo(cfg["scene"], cfg["seed"], cfg["headless"])
+        robot = TracedMuJoCo(cfg["scene"], cfg["seed"], cfg["headless"])
+        if cfg.get("record_poses"):
+            folder = trace.path.parent
+            save(folder / "poses.json", dict(nq=robot.m.nq, format="<f8", fields=["time", "qpos"]))
+            trace.poses = (folder / "poses.bin").open("xb", buffering=65536)
+            robot.save_pose()
+        return robot
 
     if cfg["engine"] != "isaac":
         raise ValueError("Moteur inconnu")
@@ -88,10 +104,14 @@ def run(cfg: Data) -> None:
     trace = Trace(folder, cfg)
     sim = create(cfg, trace)
     count = 0
+    tick_start = trace.last_time
 
     def track(name: str, args: Data, response: Data) -> None:
         nonlocal count
         count += 1
+        if trace.poses:
+            trace.poses.flush()
+            append(folder / "starts.jsonl", index=count, sim_time=tick_start)
         record(folder, count, name, args, response.get("result", response), sim.snapshot()["time"])
         if cfg.get("disturb_at") == count:
             sim.disturb()
@@ -112,6 +132,8 @@ def run(cfg: Data) -> None:
                     if isolated and now - start > cfg["max_seconds"] + 10:
                         break
                     previous = count
+                    if trace.poses:
+                        tick_start = trace.last_time
                     engine.tick()
                     # One idle step is 10 ms in MuJoCo. Commands run at solver speed.
                     if cfg["engine"] == "mujoco" and previous == count:
@@ -128,6 +150,8 @@ def run(cfg: Data) -> None:
                 server.shutdown()
                 sim.execute("stop", {}, lambda: False)
     finally:
+        if trace.poses:
+            trace.poses.close()
         sim.close()
 
 
