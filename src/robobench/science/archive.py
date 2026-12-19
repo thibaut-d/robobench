@@ -64,6 +64,15 @@ CHALLENGE_MEASURES = {
     "protected_shift_m",
     "peak_impulse_ns",
 }
+ROOM_MEASURES = (CHALLENGE_MEASURES - {"sorted_cubes"}) | {"sorted_objects"}
+
+
+def _measures(mission: int) -> set[str]:
+    if mission in TASKS:
+        return MEASURES
+    return ROOM_MEASURES if mission == 20 else CHALLENGE_MEASURES
+
+
 type Row = dict[str, Any]
 Count = Annotated[int, Field(ge=0)]
 Positive = Annotated[int, Field(gt=0)]
@@ -129,11 +138,18 @@ class Entry(Record):
 
     @model_validator(mode="after")
     def check_result(self) -> Self:
-        allowed = MEASURES if self.mission in TASKS else CHALLENGE_MEASURES
+        allowed = _measures(self.mission)
         if set(self.metrics) - allowed:
             raise ValueError("Métrique hors protocole")
         if self.mission not in TASKS:
-            for name in ("damaged", "forbidden_contacts", "drops", "sorted_cubes", "misplaced"):
+            for name in (
+                "damaged",
+                "forbidden_contacts",
+                "drops",
+                "sorted_cubes",
+                "sorted_objects",
+                "misplaced",
+            ):
                 if name in self.metrics:
                     value = self.metrics[name]
                     if type(value) is not int or value < 0:
@@ -284,7 +300,7 @@ def trial(folder: Path, version: Version = "robobench-v1") -> tuple[Setup, Entry
         for k in Entry.model_fields
         if k not in {"source_sha256", "metrics", "status"}
     }
-    allowed = MEASURES if n in TASKS else CHALLENGE_MEASURES
+    allowed = _measures(n)
     entry = Entry(
         **fields,
         source_sha256=hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest(),

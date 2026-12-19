@@ -16,11 +16,45 @@ IMPACT_WINDOW = 0.020
 MAX_SHIFT = 0.005
 
 
+def _parts(m: mj.MjModel, body: int) -> list[tuple[int, int, np.ndarray]]:
+    """Keep the contact geometry of a single free body, excluding visual details."""
+    first = int(m.body_geomadr[body])
+    parts = []
+    for i in range(first, first + int(m.body_geomnum[body])):
+        if not (m.geom_contype[i] or m.geom_conaffinity[i]):
+            continue
+        kind = int(m.geom_type[i])
+        if kind not in (mj.mjtGeom.mjGEOM_BOX, mj.mjtGeom.mjGEOM_CYLINDER):
+            raise ValueError("Géométrie de rangement non prise en charge")
+        parts.append((i, kind, m.geom_size[i].copy()))
+    if not parts:
+        raise ValueError("Objet sans volume physique")
+    return parts
+
+
+def _bounds(d: mj.MjData, parts: list[tuple[int, int, np.ndarray]]) -> list[list[float]]:
+    """World extrema of the union, even with an offset handle or a tilted cylinder."""
+    low, high = np.full(3, np.inf), np.full(3, -np.inf)
+    for i, kind, size in parts:
+        rotation = d.geom_xmat[i].reshape(3, 3)
+        if kind == mj.mjtGeom.mjGEOM_BOX:
+            extent = np.abs(rotation) @ size
+        else:
+            # Support of a circular disk plus the projected half-axis of the cylinder.
+            extent = size[0] * np.hypot(rotation[:, 0], rotation[:, 1]) + size[1] * np.abs(
+                rotation[:, 2]
+            )
+        low = np.minimum(low, d.geom_xpos[i] - extent)
+        high = np.maximum(high, d.geom_xpos[i] + extent)
+    return [low.tolist(), high.tolist()]
+
+
 class Monitor:
     def __init__(self, m: mj.MjModel, d: mj.MjData, items: dict[int, str], number: int, seed: int):
         self.number = number
         self.seed = seed
         self.items = items
+        self.parts = {name: _parts(m, i) for i, name in items.items()} if number == 20 else {}
         self.bodies = m.geom_bodyid.tolist()
         self.guards = {i for i in range(m.ngeom) if m.geom(i).name.startswith(("guard_", "rim_"))}
         self.start = {i: d.xpos[i].copy() for i in items}
@@ -64,8 +98,8 @@ class Monitor:
                 continue
             key = (min(a, b), max(a, b))
             if key not in self.impulses and key not in impulses:
-                # cvel still describes the pre-integration velocity of the free cubes.
-                # A clamp can load a resting cube against the table without an impact.
+                # cvel still describes the pre-integration velocity of the free bodies.
+                # A clamp can load a resting object against the table without an impact.
                 closing = float((d.cvel[x, 3:] - d.cvel[y, 3:]) @ c.frame[:3])
                 if closing < MIN_APPROACH:
                     impulses[key] = (d.time - IMPACT_WINDOW, 0.0)
@@ -110,8 +144,7 @@ class Monitor:
                 self.lifts[name] = max(self.lifts[name], z - float(self.start[i][2]))
 
     def snapshot(self, d: mj.MjData, site: int) -> dict[str, Any]:
-        # Exact half extents of the world-aligned bounding box of each rotated 5 cm cube.
-        return dict(
+        sample = dict(
             number=self.number,
             seed=self.seed,
             forbidden_contacts=self.forbidden,
@@ -124,8 +157,13 @@ class Monitor:
             peak_impulse_ns=self.peak,
             grasped=sorted(self.grasped),
             lifts=self.lifts.copy(),
-            extents={
+        )
+        if self.number == 20:
+            sample["bounds"] = {name: _bounds(d, parts) for name, parts in self.parts.items()}
+        else:
+            # Missions 11 to 19 use centered cubes with 50 mm sides.
+            sample["extents"] = {
                 name: (0.025 * np.abs(d.xmat[i].reshape(3, 3)).sum(axis=1)).tolist()
                 for i, name in self.items.items()
-            },
-        )
+            }
+        return sample

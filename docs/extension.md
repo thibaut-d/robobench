@@ -31,7 +31,7 @@ Les plafonds sont exprimés en commandes et secondes réelles. L’observation i
 | 17 | Déposer le cube supérieur sur la zone grise avant de saisir celui du dessous | 180 | 1 080 |
 | 18 | Associer un cube à l’une des deux étiquettes | 120 | 720 |
 | 19 | Dépiler et ranger trois cubes dans trois bacs | 300 | 1 800 |
-| 20 | Ranger la chambre avec huit cubes et quatre bacs | 800 | 4 800 |
+| 20 | Retrouver et ranger huit objets du quotidien dans huit bacs étiquetés | 800 | 4 800 |
 
 Les [parcours de prise](../tests/test_constrained.py) incluent des témoins où une approche directe provoque un contact. L’orientation de la pince se commande par quaternion avec `move_arm`. La niche est franchie par une prise inclinée et une sortie latérale. Le contrôleur vérifie les limites, la cinématique inverse et l’arrêt en cas de contact. L’agent choisit les points de passage. Aucune commande ne donne accès à un solveur de trajectoire utilisant la géométrie cachée.
 
@@ -39,23 +39,42 @@ Les [parcours de prise](../tests/test_constrained.py) incluent des témoins où 
 
 > Range la chambre.
 
-| Première table avant le rangement | Après le rangement de cette table |
+La consigne ci-dessus est la seule donnée au modèle. Cette pièce de 6 × 5 mètres est identique pour tous les agents d’une même série. La bibliothèque, la table de chevet, les chaises et le lit sur pieds délimitent les passages. Les deux bureaux portent chacun quatre bacs. Le robot doit repérer leurs étiquettes en français dans les images. Il ne reçoit ni inventaire, ni texte transcrit, ni affectation.
+
+| Sur le bureau | Sous le lit |
 |---|---|
-| ![Vue du mât avant la prise](chambre-avant.png) | ![Vue du mât après les quatre dépôts](chambre-apres.png) |
+| ![Appareil photo sur un livre](chambre-pile.png) | ![Télécommande au sol sous le sommier](chambre-dessous.png) |
 
-Ces captures proviennent du parcours scripté de qualification sous MuJoCo, graine 42. Le cube rouge sous la petite tablette est masqué depuis cette position. Le script connaît sa position. La capacité d’un agent à le trouver reste à mesurer.
+Ces vues extérieures proviennent de MuJoCo, graine 42. Seules les caméras du mât et du poignet sont accessibles à l’agent. Les [objets](../src/robobench/mj/household.py) sont des modèles procéduraux originaux. Chaque objet est un corps libre avec sa masse, son inertie et ses volumes de contact. L’anse de la tasse, le bouchon du flacon et l’habitacle de la voiture participent aux collisions. Les détails fins comme les boutons, les roues du jouet et le cadran sont visuels. Les masses sont des hypothèses de simulation. Le matelas et la couette sont rigides.
 
-C’est la seule consigne de mission. La scène de 6 × 5 mètres comprend un lit, une table de chevet, deux tables de travail, des chaises et une étagère. Huit cubes libres, dont deux piles et un cube en partie sous une tablette, sont répartis sur les tables. Les [bacs ouverts](../src/robobench/mj/tidy.py) ont un fond et quatre parois physiques. Les noms de couleur sont dessinés en relief visuel sans collision, avec un alphabet matriciel intégré. Le modèle lit les étiquettes dans les images. Il ne reçoit ni inventaire, ni texte transcrit, ni affectation. Cette version utilise des cubes de même taille et quatre mots de couleur. Les objets de formes variées et les descriptions complexes restent à étudier.
+| Objet | Emplacement initial | Difficulté |
+|---|---|---|
+| Livre bleu et appareil photo | Bureau est | Dépiler, puis saisir un livre large de 68 mm |
+| Flacon rose | Parquet, côté est | Saisir sous le bouchon et transporter le flacon debout |
+| Voiture miniature jaune | Assise d’une chaise | Contourner la table et éviter le dossier |
+| Tasse verte | Bureau ouest | Tenir compte de l’anse décentrée |
+| Boîte de thé rouge | Parquet, côté ouest | Maintenir un cylindre entre les doigts |
+| Réveil couleur menthe | Couette | Passer au-dessus du bord du lit |
+| Télécommande TV | Parquet, entièrement sous le sommier | S’engager sous le lit, sortir à faible hauteur puis lever |
 
-Les graines 42 et 43 conservent les positions des missions 11 à 20. Sur les missions 18 à 20, seule l’affectation des étiquettes change. Le juge utilise la permutation correspondante. Les [tests de rangement](../tests/test_tidy.py) vérifient que l’écriture change de bac et que les solides restent identiques. Chaque solution doit soulever, transporter et relâcher les cubes par contacts, sans fixation ni repositionnement. Le trajet complet de la chambre utilise les roues et le repli du bras pour passer d’une table à l’autre.
+Les graines 42 et 43 conservent les positions des missions 11 à 20. Sur les missions 18 à 20, seule l’affectation des étiquettes change. Le juge utilise la permutation correspondante. Les [tests de rangement](../tests/test_tidy.py) vérifient que l’écriture change de bac et que les solides restent identiques. Les étiquettes sont tracées avec un alphabet matriciel sans collision. Pour rejouer uniquement les deux parcours complets de la chambre, exécuter `uv run --locked pytest -s tests/test_tidy.py -k bedroom_complete_route`. Le script de qualification utilise les poses privées pour choisir ses points de passage. Il agit par les commandes du robot, sans déplacer directement les objets ou le châssis. Il impose le repli du bras en roulant et contrôle le maintien entre les deux doigts après transport. La réussite mesure la faisabilité physique. La découverte des objets et la lecture par une IA sont des expériences distinctes.
+
+<details>
+<summary>Contrôle visuel au poignet de la télécommande cachée</summary>
+
+![Image RGB du poignet devant la télécommande](chambre-poignet.png)
+
+Cette capture 640 × 480 provient de la caméra embarquée, doigts ouverts, après une approche du lit avec les roues et une descente du bras. Les boutons sont visibles dans l’image brute. Le contrôle utilise un trajet connu de l’opérateur.
+
+</details>
 
 ## Décision du juge
 
 - La [surveillance privée](../src/robobench/mj/safety.py) démarre après stabilisation initiale, au pas physique de 2 ms. Elle mémorise les contacts interdits des obstacles et des rebords avec le robot ou une charge, ainsi que les objets endommagés ou tombés. Retirer ensuite le robot ou replacer un cube n’efface pas l’incident.
-- Le contact entre les deux doigts et la cible doit être constaté pendant une levée d’au moins 25 mm au-dessus de la position de départ de chaque cube à ranger. En mission 17, la présence du bleu dans la zone tampon est contrôlée dès la première prise bilatérale du rouge.
+- Le contact entre les deux doigts et la cible doit être constaté pendant une levée d’au moins 25 mm au-dessus de la position de départ de chaque objet à ranger. En mission 17, la présence du bleu dans la zone tampon est contrôlée dès la première prise bilatérale du rouge.
 - Pour les voisins protégés des missions 12 et 16, un déplacement supérieur à 5 mm ou un basculement au-delà d’environ 16° entraîne un dommage. Pour toute pièce, une descente libre de plus de 60 mm ou une impulsion de choc au-delà de 0,065 N·s entraîne un dommage. Les impulsions cube-décor et cube-cube sont intégrées par paire pendant les 20 premières millisecondes d’un contact arrivant à au moins 0,45 m/s en vitesse normale du centre de masse. Les efforts de serrage et les appuis quasi statiques sont exclus de ce calcul. Les contacts du robot restent surveillés séparément.
-- Ces seuils sont des indicateurs de dommage pour les cubes simulés de 60 g. Les [lâchers de calibration](../tests/test_challenges.py) acceptent 4 mm et 3 cm, puis détectent 10 et 25 cm. Ce protocole ne modélise ni la rupture d’un matériau ni la casse d’un objet réel.
-- Le simulateur continue pendant 2,15 secondes simulées après soumission. Pendant les deux dernières secondes, la pince doit rester libre et son centre éloigné d’au moins 75 mm des centres des objets. La dérive des centres est limitée à 5 mm. Le juge vérifie à chaque échantillon les demi-dimensions projetées du cube orienté. Le volume entier doit tenir dans le carré ou le bac et le dessous reposer sur le fond avec une tolérance de −2 à +3 mm. Une trace insuffisante ne donne pas de verdict.
+- Les [lâchers de calibration](../tests/test_challenges.py) d’un cube simulé de 60 g acceptent 4 mm et 3 cm, puis détectent 10 et 25 cm. La chambre réutilise ces seuils pour ses objets de 68 à 115 g. Ces indicateurs de dommage ne modélisent ni la rupture d’un matériau ni la casse d’un objet réel.
+- Le simulateur continue pendant 2,15 secondes simulées après soumission. Pendant les deux dernières secondes, la pince doit rester libre et son centre éloigné d’au moins 75 mm des centres des objets. La dérive des centres est limitée à 5 mm. Le juge vérifie à chaque échantillon les bornes du volume orienté, y compris toutes les parties physiques de chaque objet de la chambre. L’empreinte complète doit tenir dans le carré ou le bac et le dessous reposer sur le fond avec une tolérance de −2 à +3 mm. Les [bacs ouverts](../src/robobench/mj/tidy.py) de la chambre ont un intérieur de 224 × 206 mm, un fond à 748 mm et des rebords de 103 mm. Un objet haut comme le flacon peut dépasser en hauteur, jusqu’à 940 mm du sol. Une trace insuffisante ne donne pas de verdict.
 - Une collision, un contact interdit, une chute, un dommage ou un seul mauvais dépôt empêche de réussir. La quantité bien rangée reste consultable. Ces contraintes s’ajoutent uniquement aux dix missions v2. Les verdicts historiques suivent leurs critères initiaux.
 
 ## Comparer Sol et Astra

@@ -23,9 +23,19 @@ def fixture(number, seed=42):
         goals = tidy.destinations(number, seed)
         bottom = tidy.BOTTOM
     objects = initial.copy()
+    bounds = {}
     for name, (x, y) in goals.items():
-        offset = (0.04 if name.endswith("1") else -0.04) if number == 20 else 0
-        objects[name] = [x + offset, y, bottom + 0.025]
+        if number == 20:
+            from robobench.mj.household import HOUSEHOLD
+
+            w, depth, h = HOUSEHOLD[name].dims
+            bounds[name] = [
+                [x - w / 2, y - depth / 2, bottom],
+                [x + w / 2, y + depth / 2, bottom + h],
+            ]
+            objects[name] = [x, y, bottom + h / 2]
+        else:
+            objects[name] = [x, y, bottom + 0.025]
     safety = dict(
         number=number,
         seed=seed,
@@ -33,13 +43,16 @@ def fixture(number, seed=42):
         drops=[],
         grasped=list(goals),
         lifts=dict.fromkeys(goals, 0.1),
-        extents={name: [0.025] * 3 for name in objects},
         forbidden_contacts=0,
         clearance_m=0.18,
         protected_shift_m=0.0,
         peak_impulse_ns=0.02,
         ordered=True,
     )
+    if number == 20:
+        safety["bounds"] = bounds
+    else:
+        safety["extents"] = {name: [0.025] * 3 for name in objects}
     truth = dict(time=2.1, objects=objects, safety=safety, contacts=[], collisions=0, stowed=True)
     truth["history"] = [dict(deepcopy(truth), time=i / 10) for i in range(21)]
     return truth
@@ -50,9 +63,13 @@ def test_release_stability_lift_and_damage(number):
     truth = fixture(number)
     result = evaluate(number, {}, truth)
     assert result["success"], result
+    key = next(iter(truth["objects"]))
+    if number == 20:
+        assert result["metrics"]["sorted_objects"] == len(truth["objects"])
+        assert "sorted_cubes" not in result["metrics"]
     for changes in (
-        dict(damaged=["red1"]),
-        dict(drops=["red1"]),
+        dict(damaged=[key]),
+        dict(drops=[key]),
         dict(grasped=[]),
         dict(clearance_m=0.05),
         dict(forbidden_contacts=1),
@@ -61,7 +78,7 @@ def test_release_stability_lift_and_damage(number):
         altered = deepcopy(truth)
         altered["safety"].update(changes)
         assert evaluate(number, {}, altered)["success"] is False
-    truth["history"][5]["contacts"] = ["red1"]
+    truth["history"][5]["contacts"] = [key]
     assert evaluate(number, {}, truth)["success"] is False
     truth["history"] = truth["history"][-10:]
     assert evaluate(number, {}, truth)["success"] is None
@@ -89,28 +106,73 @@ def test_stow_and_unstack_in_order():
     assert evaluate(17, {}, disordered)["success"] is False
 
 
-@pytest.mark.parametrize("change", ["overhang", "rim", "unstable", "missing", "unknown_damage"])
+@pytest.mark.parametrize(
+    "change",
+    [
+        "overhang",
+        "rim",
+        "unstable",
+        "missing",
+        "unknown_damage",
+        "missing_bounds",
+        "inverted",
+        "nonfinite",
+        "height",
+    ],
+)
 def test_chamber_requires_full_containment(change):
     truth = fixture(20)
+    key = next(iter(truth["objects"]))
+    low, high = truth["safety"]["bounds"][key]
     if change == "overhang":
-        # Centre inside, rotated corner outside.
-        for item in [*truth["history"], truth]:
-            item["objects"]["red1"][0] = tidy.destinations(20, 42)["red1"][0] + tidy.HALF_X - 0.03
-            item["safety"]["extents"]["red1"] = [0.035, 0.035, 0.025]
+        # A handle exceeds the rim on one side in a single sample of the stability window.
+        truth["history"][-5]["safety"]["bounds"][key][1][0] = (
+            tidy.destinations(20, 42)[key][0] + tidy.HALF_X + 0.001
+        )
     elif change == "rim":
-        for item in [*truth["history"], truth]:
-            item["objects"]["red1"][2] = tidy.TOP + 0.025
+        low[2] += 0.004
     elif change == "unstable":
-        truth["history"][-5]["objects"]["red1"][1] += 0.01
+        truth["history"][-5]["objects"][key][1] += 0.01
     elif change == "missing":
-        del truth["objects"]["red1"]
+        del truth["objects"][key]
+    elif change == "missing_bounds":
+        del truth["safety"]["bounds"][key]
+    elif change == "inverted":
+        low[1] = high[1]
+    elif change == "nonfinite":
+        low[0] = float("nan")
+    elif change == "height":
+        high[2] = tidy.ROOM_TOP + 0.001
     else:
         del truth["safety"]["damaged"]
     verdict = evaluate(20, {}, truth)
-    if change in ("missing", "unknown_damage"):
+    if change in ("missing", "unknown_damage", "missing_bounds", "inverted", "nonfinite"):
         assert verdict["success"] is None
     else:
         assert verdict["success"] is False
+        assert verdict["metrics"]["misplaced"] == int(change != "unstable")
+
+
+def test_compound_volume_in_world_frame():
+    import mujoco as mj
+
+    from robobench.mj.safety import Monitor
+
+    model = mj.MjModel.from_xml_string("""
+    <mujoco><worldbody><site name="tcp"/>
+      <body name="item" pos="1 2 3"><freejoint/>
+        <geom type="cylinder" size=".02 .04" axisangle="0 1 0 45"/>
+        <geom type="box" size=".01 .02 .01" pos=".05 0 0" axisangle="0 0 1 90"/>
+        <geom type="box" size="1 1 1" contype="0" conaffinity="0" mass="0"/>
+      </body>
+    </worldbody></mujoco>""")
+    data = mj.MjData(model)
+    mj.mj_forward(model, data)
+    monitor = Monitor(model, data, {1: "item"}, 20, 42)
+    low, high = monitor.snapshot(data, 0)["bounds"]["item"]
+    projection = 0.06 / 2**0.5
+    assert low == pytest.approx([1 - projection, 1.98, 3 - projection])
+    assert high == pytest.approx([1.07, 2.02, 3 + projection])
 
 
 def test_preflight_invalid_plan(monkeypatch):

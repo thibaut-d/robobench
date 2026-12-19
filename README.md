@@ -66,7 +66,8 @@ Pour piloter la pince à partir d’une image, voir [l’exemple Python](docs/ar
 | `navigation` | Robot mobile et obstacles | Odométrie, rotation, LiDAR, arrêt sur collision |
 | `room` | Pièce de 6 × 5 m, deux tables, chaises, étagère et six objets | Inventaire, transport, tri et adaptation |
 | `challenge11` à `challenge17` | Banc avec contraintes, obstacles ou pile | Extraction, contrôle des contacts et dépôt |
-| `challenge18` à `challenge20` | Bacs étiquetés sur banc ou dans la chambre | Association, dépilement et rangement |
+| `challenge18` et `challenge19` | Bacs étiquetés sur le banc | Association et dépilement de cubes |
+| `challenge20` | [Chambre avec huit objets du quotidien](docs/extension.md#la-chambre-finale) | Lire les étiquettes, explorer, saisir au sol et sous le lit, transporter et ranger |
 
 ## Connecter une IA
 

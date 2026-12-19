@@ -1,5 +1,17 @@
 # Journal de reprise · 19 décembre 2026
 
+## 19 décembre · Chambre à objets du quotidien
+
+La [mission 20](extension.md#la-chambre-finale) remplace les huit cubes de la première version par huit [objets rigides](../src/robobench/mj/household.py) de 68 à 115 g. L’agent reçoit toujours « Range la chambre. » Chaque bac porte le nom de son objet. Les étiquettes changent entre les graines 42 et 43. Le décor et les objets gardent leurs poses. Les résultats d’une ancienne chambre ne sont pas comparables à ceux de cette révision. Conserver la révision du générateur et l’empreinte des scènes avec chaque expérience.
+
+Le [parcours de référence](../tests/test_tidy.py) utilise l’état privé du simulateur pour commander la base et la pince. Il a rangé les huit objets en 109 commandes de robot avec chacune des deux graines, sans réinitialisation intermédiaire, collision, contact interdit, dommage ni chute détectés. Chaque dépôt est contrôlé après ouverture de la pince. Le juge vérifie les huit volumes ensemble pendant les deux dernières secondes de stabilisation. La métrique de rangement de la chambre s’appelle désormais `sorted_objects`. Les autres épreuves à cubes conservent `sorted_cubes`. Aucun essai de modèle n’a été réalisé pour ce changement.
+
+La première tentative sous le lit, après 74 cm d’avance, a provoqué un contact entre le poignet et le châssis. Après 53 cm d’avance, la pince peut descendre devant le lit, entrer sous le sommier, saisir la télécommande puis ressortir à faible hauteur. Pour les objets hauts, la prise doit laisser de la place aux biellettes. Le parcours vérifie aussi la levée de la voiture depuis la chaise et le transport avec le bras replié. Les vues des capteurs et les gestes de référence n’établissent pas qu’un agent saura identifier les objets ou choisir ces trajectoires.
+
+Pour rejouer la qualification ciblée, utiliser `uv run --locked pytest -s tests/test_tidy.py`. Le test de délai IPC a aussi été scindé pour distinguer l’expiration avant admission de celle qui survient pendant une rotation. L’horloge du test est synchronisée sur le début du mouvement. Le moteur de communication reste inchangé.
+
+Sur Windows, les contrôles exécutés par lots totalisent 194 tests distincts réussis. Les 159 tests du socle ont réussi après la correction du test de délai. Les contrôles physiques incluent les deux parcours complets, les deux vérifications des supports initiaux et 31 autres tests. Trois contrôles Isaac Sim ont été ignorés faute de `ISAAC_ROOT`. Ruff, le formatage et mypy ont réussi.
+
 ## 19 décembre · Qualification de la v2 sans modèle
 
 Les [vingt missions](extension.md) sont disponibles sous MuJoCo, avec [calcul v2 sur 100 et radar à douze axes](scores-v2.md). Les résultats de modèles du registre restent en v1. Aucun modèle n’a été interrogé pour qualifier cette extension. Les clients de test utilisent une suite de commandes prédéfinie. Leurs parcours et les archives synthétiques ne sont pas des mesures de performance d’une IA.

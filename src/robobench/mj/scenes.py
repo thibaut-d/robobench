@@ -77,13 +77,15 @@ def _bedroom(world: ET.Element) -> None:
     """Fixed furniture on the rear wall, clear of the doorway and both work tables."""
     linen = (0.93, 0.90, 0.80)
     sea = (0.12, 0.38, 0.42)
-    _box(world, (0.5, -1.92, 0.17), (2.10, 1.04, 0.34), WOOD, name="guard_bed")
-    _box(world, (1.58, -1.92, 0.46), (0.06, 1.06, 0.92), WOOD, name="guard_headboard")
-    _box(world, (0.5, -1.92, 0.43), (2.05, 1, 0.18), linen, name="guard_mattress")
-    _box(world, (0.24, -1.92, 0.55), (1.54, 1.02, 0.06), sea, name="guard_duvet")
-    _box(world, (1.28, -1.92, 0.585), (0.38, 0.74, 0.13), linen, name="guard_pillow")
+    for i, (x, y) in enumerate(product((-0.49, 1.49), (-2.38, -1.46))):
+        _box(world, (x, y, 0.25), (0.085, 0.085, 0.50), WOOD, name=f"guard_post_{i}")
+    _box(world, (0.5, -1.92, 0.535), (2.10, 1.04, 0.07), WOOD, name="guard_bed")
+    _box(world, (1.58, -1.92, 0.575), (0.06, 1.06, 1.15), WOOD, name="guard_headboard")
+    _box(world, (0.5, -1.92, 0.66), (2.05, 1, 0.18), linen, name="guard_mattress")
+    _box(world, (0.24, -1.92, 0.78), (1.54, 1.02, 0.06), sea, name="duvet")
+    _box(world, (1.28, -1.92, 0.815), (0.38, 0.74, 0.13), linen, name="guard_pillow")
     for x in (-0.39, -0.33, 0.84, 0.9):
-        _box(world, (x, -1.92, 0.581), (0.025, 1.02, 0.002), linen, **DECOR)
+        _box(world, (x, -1.92, 0.811), (0.025, 1.02, 0.002), linen, **DECOR)
     _box(world, (1.89, -2.14, 0.28), (0.48, 0.52, 0.56), WOOD, name="guard_nightstand")
     for z in (0.17, 0.42):
         _box(world, (1.89, -1.872, z), (0.43, 0.016, 0.205), linen, **DECOR)
@@ -251,6 +253,11 @@ def populate(root: ET.Element, scene: str, seed: int) -> None:
             from . import tidy
 
             tidy.furnish(world, number, seed)
+            if number == 20:
+                from . import household
+
+                household.populate(world)
+                return
         pigments = {**COLORS, "yellow": (0.95, 0.78, 0.06)}
         for name, p in coords.items():
             _item(world, name, p, pigments[name.rstrip("0123456789")])

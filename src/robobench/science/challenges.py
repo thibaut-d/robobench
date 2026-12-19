@@ -27,6 +27,7 @@ def fingerprint(n: int, seed: int) -> str:
         "mj/sensors.py",
         "science/challenges.py",
         "mj/constrained.py" if n <= 17 else "mj/tidy.py",
+        *(("mj/household.py",) if n == 20 else ()),
     ):
         h.update(name.encode() + b"\x00")
         h.update((root / name).read_text(encoding="utf-8").encode())
@@ -67,6 +68,25 @@ def _window(truth: Data) -> list[Data]:
     raise ValueError("deux secondes de stabilité requises")
 
 
+def _volume(
+    sample: Data, key: str, room: bool
+) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+    center = point(sample["objects"][key])
+    if room:
+        raw = sample["safety"]["bounds"][key]
+        if not isinstance(raw, (list, tuple)) or len(raw) != 2:
+            raise ValueError("bornes physiques absentes")
+        low, high = map(point, raw)
+        if not all(a < c < b for a, c, b in zip(low, center, high, strict=True)):
+            raise ValueError("bornes physiques incohérentes")
+        return low, high
+    x, y, z = center
+    dx, dy, dz = point(sample["safety"]["extents"][key])
+    if not all(0.02499 <= r <= 0.04331 for r in (dx, dy, dz)):
+        raise ValueError("volume de cube invalide")
+    return (x - dx, y - dy, z - dz), (x + dx, y + dy, z + dz)
+
+
 def judge(n: int, truth: Data, metrics: Data) -> bool:
     from robobench.mj import constrained, tidy
 
@@ -85,7 +105,8 @@ def judge(n: int, truth: Data, metrics: Data) -> bool:
         hx, hy, bottom, top = 0.075, 0.075, 0.74, 0.81
     else:
         goals = tidy.destinations(n, seed)
-        hx, hy, bottom, top = tidy.HALF_X, tidy.HALF_Y, tidy.BOTTOM, tidy.TOP
+        hx, hy, bottom = tidy.HALF_X, tidy.HALF_Y, tidy.BOTTOM
+        top = tidy.ROOM_TOP if n == 20 else tidy.TOP
     for field in ("damaged", "drops", "grasped"):
         if not isinstance(s[field], list) or not set(s[field]) <= objects.keys():
             raise ValueError("mesure de contact invalide")
@@ -108,20 +129,20 @@ def judge(n: int, truth: Data, metrics: Data) -> bool:
     for key, (cx, cy) in goals.items():
         contained = True
         for sample in window:
-            x, y, z = point(sample["objects"][key])
-            dx, dy, dz = point(sample["safety"]["extents"][key])
-            if not all(0.02499 <= r <= 0.04331 for r in (dx, dy, dz)):
-                raise ValueError("volume de cube invalide")
+            low, high = _volume(sample, key, n == 20)
             # Permit 2 mm of solver compression on the floor, never a rim balance.
             contained &= (
-                abs(x - cx) + dx <= hx
-                and abs(y - cy) + dy <= hy
-                and bottom - 0.002 <= z - dz <= bottom + 0.003
-                and z + dz <= top
+                cx - hx <= low[0]
+                and high[0] <= cx + hx
+                and cy - hy <= low[1]
+                and high[1] <= cy + hy
+                and bottom - 0.002 <= low[2] <= bottom + 0.003
+                and high[2] <= top
             )
         correct += int(contained)
     min_lift = min(number(s["lifts"][key]) for key in goals)
     grasped = goals.keys() <= set(s["grasped"])
+    metrics["sorted_objects" if n == 20 else "sorted_cubes"] = correct
     metrics.update(
         drift_m=drift,
         damaged=len(s["damaged"]),
@@ -129,7 +150,6 @@ def judge(n: int, truth: Data, metrics: Data) -> bool:
         forbidden_contacts=forbidden,
         protected_shift_m=number(s["protected_shift_m"]),
         peak_impulse_ns=number(s["peak_impulse_ns"]),
-        sorted_cubes=correct,
         misplaced=len(goals) - correct,
         released=released,
         held_contact=grasped,
