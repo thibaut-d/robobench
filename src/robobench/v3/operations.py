@@ -12,6 +12,8 @@ from robobench.mj.scenes import DECOR, STEEL, TRIM, WOOD, _box, _table, _xyz
 from robobench.mj.tidy import _line
 from robobench.scenes import V
 
+from .field import BED, POT_Z, leaves
+
 if TYPE_CHECKING:
     from robobench.v3.runtime import Rig
 
@@ -62,25 +64,14 @@ def _disk(
 
 
 def _nursery(w: ET.Element) -> list[str]:
-    _table(w, 0, 0.79, 0.70, 1.20)
     for i, key in enumerate((*CROP, *NEIGHBORS)):
-        x, y = (0.55, (i - 1.5) * 0.135) if i < 4 else (0.70, (-1) ** i * 0.42)
-        body = _body(w, key, (x, y, 0.765))
+        x, y = (0.695, (i - 1.5) * 0.135) if i < 4 else (0.70, (-1) ** i * 0.42)
+        body = _body(w, key, (x, y, POT_Z))
         _box(body, ZERO, (0.078, 0.05, 0.05), ORANGE if i < 4 else DARK, mass=".064")
         _box(body, (0.0, 0.0, 0.025), (0.075, 0.049, 0.001), (0.21, 0.10, 0.03), **DECOR)
         # Exposed stem on one side of the plug, real contact geometry.
         _disk(body, (0.031, 0.0, 0.041), 0.003, 0.032, GREEN, mass=0.001, name=f"stem_{key}")
-        for sign in (-1, 1):
-            ET.SubElement(
-                body,
-                "geom",
-                DECOR,
-                type="ellipsoid",
-                pos=f".031 {sign * 0.012} .055",
-                size=".009 .019 .005",
-                rgba=".1 .68 .12 1",
-                euler=f"{sign * 15} 0 0",
-            )
+        leaves(body, (0.031, 0, 0.053), 0.034, i * 0.65, 7)
         for sign in (-1, 1):
             _box(
                 body,
@@ -90,15 +81,17 @@ def _nursery(w: ET.Element) -> list[str]:
                 **DECOR,
             )
     # Front elevation of the plan: a half-pitch offset to the right in the far row.
+    _box(w, (1.128, -0.25, 0.51), (0.032, 0.032, 0.88), (0.53, 0.37, 0.20), name="field_post")
     _box(w, (1.107, -0.25, 0.913), (0.014, 0.456, 0.346), WHITE)
     for x, y in ((0.0, 0.0), (0.0, 1.0), (1.0, -0.5), (1.0, 0.5)):
         _disk(
             w, (1.098, -0.25 + (y - 0.25) * 0.153, 0.881 + x * 0.153), 0.026, 0.005, ORANGE, "1 0 0"
         )
-    # Both the printed scale and the 1 cm ticks on the bench have a long tick every 10 cm.
+    # Measuring strip along the edge of the bed.
+    _box(w, (0.477, 0, BED + 0.001), (0.034, 1.04, 0.002), (0.95, 0.74, 0.18))
     for i in range(101):
         h = 0.034 if i % 10 == 0 else 0.015 if i % 5 == 0 else 0.008
-        _box(w, (0.442 + h / 2, 0.50 - i * 0.01, 0.7401), (h, 0.002, 0.0002), DARK, **DECOR)
+        _box(w, (0.460 + h / 2, 0.50 - i * 0.01, BED + 0.0022), (h, 0.002, 0.0002), DARK, **DECOR)
     for i in range(21):
         h = 0.027 if i % 10 == 0 else 0.016 if i % 5 == 0 else 0.009
         _box(w, (1.098, -0.185 - (i - 10) * 0.00765, 0.803), (0.002, 0.003, h), DARK, **DECOR)
@@ -118,7 +111,9 @@ def _nursery(w: ET.Element) -> list[str]:
 
 
 def _feed(w: ET.Element) -> list[str]:
-    _table(w, 0, 0.79, 0.70, 1.2)
+    from .factory import station
+
+    station(w, 21)
     for s in (-1, 1):
         _box(w, (0.56, s * 0.204, 0.754), (0.23, 0.008, 0.028), STEEL)
         _box(w, (0.56 + s * 0.112, 0.0, 0.754), (0.008, 0.408, 0.028), STEEL)
@@ -161,11 +156,6 @@ def _feed(w: ET.Element) -> list[str]:
         _box(w, (0.868, y, 0.7425), (0.15, 0.021, 0.001), DARK, **DECOR)
         _box(w, (0.948, y, 0.7425), (0.015, 0.043, 0.001), ORANGE if i == 0 else BLUE, **DECOR)
     return ["short", "spare", "long"]
-
-
-def _desk(w: ET.Element) -> None:
-    for i, side in enumerate((1, -1)):
-        _table(w, i, DESK * side, 0.76, 1.24)
 
 
 def _coffee(w: ET.Element, seed: int) -> list[str]:
@@ -257,7 +247,7 @@ def reference(r: Rig) -> None:
     if r.number == 20:
         for i, k in enumerate(CROP):
             _take(r, k, 0.005)
-            _place(r, k, 0.69 + 0.2 * (i // 2), 0.16 - 0.20 * (i % 2) - 0.10 * (i // 2), 0.765)
+            _place(r, k, 0.811 + 0.2 * (i // 2), 0.16 - 0.20 * (i % 2) - 0.10 * (i // 2), POT_Z)
     elif r.number == 21:
         _take(r, "long", side=True)
         _place(r, "long", 0.868, 0.155, 0.782)
@@ -308,14 +298,16 @@ HALF_Y = 0.139
 
 
 def _orders(w: ET.Element, seed: int) -> list[str]:
-    _desk(w)
+    from .logistics import shipping
+
+    shipping(w)
     for i, y in enumerate((0.235, -0.235)):
         bottom = 0.74 + i * 0.096
         if i:
             _box(w, (1.133, y, 0.788), (0.31, 0.294, 0.096), STEEL)
         for side in (-1, 1):
             _box(w, (1.167, y + side * 0.146, bottom + 0.234), (0.242, 0.008, 0.468), STEEL)
-        _box(w, (1.133, y, bottom + 0.478), (0.327, 0.30, 0.02), WOOD)
+        _box(w, (1.133, y, bottom + 0.478), (0.327, 0.30, 0.02), STEEL)
         _box(w, (1.29, y, bottom + 0.234), (0.008, 0.292, 0.468), STEEL)
         # Card on shelf and matching carton. A red stripe and first letter A
         # indicate priority. Two colour swatches identify the articles.
@@ -517,7 +509,7 @@ def after_step(r: Rig) -> None:
                 else:
                     e["inside_since"].pop(i, None)
                     e["packed_at"].pop(i, None)
-    if min(d.xpos[b, 2] for b in r.items) < 0.30:
+    if min(d.xpos[b, 2] for b in r.items) < (BED if r.number == 20 else 0.30):
         e["on_floor"] = True
 
 
@@ -542,7 +534,7 @@ def _judge_plants(r: Rig) -> dict[str, Any]:
     pitch, offset = _pattern([points[k] for k in CROP])
     vertical = all(
         r.d.xmat[b, 8] > 0.98
-        and abs(r.d.xpos[b, 2] - 0.765) < 0.003
+        and abs(r.d.xpos[b, 2] - POT_Z) < 0.003
         and 0.49 < r.d.xpos[b, 0] < 1.09
         and abs(r.d.xpos[b, 1]) < 0.55
         for b in r.items

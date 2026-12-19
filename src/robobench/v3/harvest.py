@@ -9,7 +9,9 @@ from xml.etree import ElementTree as ET
 import mujoco as mj
 import numpy as np
 
-from robobench.mj.scenes import _box, _xyz
+from robobench.mj.scenes import DECOR, _box, _xyz
+
+from .field import BED, branch, leaves
 
 if TYPE_CHECKING:
     from .runtime import Rig
@@ -27,6 +29,9 @@ STEEL = (0.60, 0.66, 0.71)
 TRAY = (0.12, 0.34, 0.48)
 CUT_FORCE = 1.2
 TEAR_FORCE = 28.0
+TRAY_X = 0.58
+TRAY_Z = 0.31
+REST_Z = TRAY_Z + 0.023
 
 
 def furnish(root: ET.Element, number: int, seed: int) -> list[str]:
@@ -35,72 +40,91 @@ def furnish(root: ET.Element, number: int, seed: int) -> list[str]:
     actuator = root.find("actuator")
     equality = root.find("equality")
     assert world is not None and palm is not None and actuator is not None and equality is not None
-    _box(world, (0.79, 0, 0.715), (0.70, 1.20, 0.05), (0.48, 0.35, 0.23))
-    for x in (0.47, 1.10):
-        for y in (-0.54, 0.54):
-            _box(world, (x, y, 0.345), (0.04, 0.04, 0.69), STEEL)
-    _box(world, (0.55, 0, 0.745), (0.186, 0.50, 0.010), TRAY, name="tray_floor")
+    # The picking tote sits on a ribbed transport crate at the edge of the row.
+    bottom = TRAY_Z - 0.01
+    _box(
+        world,
+        (TRAY_X, 0, (BED + bottom) / 2),
+        (0.18, 0.49, bottom - BED),
+        (0.055, 0.185, 0.21),
+        name="harvest_crate",
+    )
+    for h in (BED + 0.015, bottom - 0.012):
+        _box(world, (TRAY_X, 0, h), (0.195, 0.506, 0.023), TRAY, **DECOR)
+    for i in range(-5, 6):
+        _box(
+            world,
+            (TRAY_X, i * 0.045, (BED + bottom) / 2),
+            (0.193, 0.009, bottom - BED),
+            TRAY,
+            **DECOR,
+        )
+    _box(world, (TRAY_X, 0, TRAY_Z - 0.005), (0.186, 0.50, 0.010), TRAY, name="tray_floor")
     for side in (-1, 1):
         _box(
-            world, (0.55 + side * 0.089, 0, 0.789), (0.008, 0.5, 0.078), TRAY, name=f"edge_x{side}"
-        )
-        _box(world, (0.55, side * 0.246, 0.789), (0.17, 0.008, 0.078), TRAY, name=f"edge_y{side}")
-    # A red sample with a check, a green sample with a cross.
-    _box(world, (0.83, 0.40, 0.854), (0.018, 0.285, 0.215), (0.9, 0.91, 0.86))
-    for k, color in enumerate((RED, GREEN)):
-        y = 0.462 - k * 0.126
-        ET.SubElement(
             world,
-            "geom",
-            type="sphere",
-            size=".037",
-            pos=_xyz((0.821, y, 0.884)),
-            rgba=_xyz(color) + " 1",
+            (TRAY_X + side * 0.089, 0, TRAY_Z + 0.039),
+            (0.008, 0.5, 0.078),
+            TRAY,
+            name=f"edge_x{side}",
         )
-        strokes = (
-            [(0.027, 0.808, 0.009, 0.791), (0.009, 0.791, -0.027, 0.833)]
-            if k == 0
-            else [(0.023, 0.786, -0.023, 0.833), (0.023, 0.833, -0.023, 0.786)]
+        _box(
+            world,
+            (TRAY_X, side * 0.246, TRAY_Z + 0.039),
+            (0.17, 0.008, 0.078),
+            TRAY,
+            name=f"edge_y{side}",
         )
-        for y1, z1, y2, z2 in strokes:
-            ET.SubElement(
-                world,
-                "geom",
-                type="capsule",
-                fromto=f".816 {y + y1} {z1} .816 {y + y2} {z2}",
-                size=".005",
-                rgba=".01 .01 .01 1",
-            )
-    # Foreground foliage obscures part of the eastern cluster from the aisle.
-    _box(world, (0.45, -0.2033, 0.900), (0.012, 0.012, 0.32), LEAF, name="vine_foreground")
-    ET.SubElement(
-        world,
-        "geom",
-        type="ellipsoid",
-        size=".011 .022 .021",
-        pos=".45 -.2033 1.060",
-        rgba=_xyz(LEAF) + " 1",
-        name="leaf_foreground",
-    )
+    # Leaves on a neighbouring stem limit the view from the aisle.
+    branch(world, (0.80, -0.39, BED), (0.687, -0.306, 1.01), 0.009, LEAF, "vine_foreground")
+    for i in range(5):
+        leaves(world, (0.790 - 0.023 * i, -0.382 + 0.017 * i, 0.18 + 0.18 * i), 0.124, i * 1.1)
+    leaves(world, (0.687, -0.306, 1.01), 0.15, 0.0)
     for key, (x, y, z) in FRUITS.items():
         color = RED if key in RIPE else GREEN
         body = ET.SubElement(world, "body", name=key, pos=_xyz((x, y, z)))
         ET.SubElement(body, "freejoint")
         ET.SubElement(
-            body, "geom", type="cylinder", size=".026 .023", mass=".063", rgba=_xyz(color) + " 1"
+            body,
+            "geom",
+            type="cylinder",
+            size=".026 .023",
+            mass=".063",
+            group="3",
+            rgba=_xyz(color) + " 1",
         )
         ET.SubElement(
             body,
             "geom",
             type="ellipsoid",
-            pos="0 0 .022",
-            size=".026 .026 .007",
+            pos="0 0 0",
+            size=".027 .027 .027",
             mass="0",
             contype="0",
             conaffinity="0",
             rgba=_xyz(color) + " 1",
         )
-        _box(world, (x + 0.155, y, 0.85), (0.02, 0.02, 0.22), LEAF, name=f"vine_{key}")
+        # Rounded lobes on a simple grasp collider. The free joint and the actual
+        # collision surface remain active before, during and after cutting.
+        for j in range(4):
+            t = math.pi * j / 2.0
+            ET.SubElement(
+                body,
+                "geom",
+                DECOR,
+                type="ellipsoid",
+                pos=_xyz((0.011 * math.cos(t), 0.011 * math.sin(t), 0.0)),
+                size=".0165 .0165 .025",
+                rgba=_xyz(color) + " 1",
+            )
+        leaves(body, (0.002, 0, 0.023), 0.019, 0.15)
+        branch(world, (x + 0.155, y, BED), (x + 0.155, y, z + 0.142), 0.010, LEAF, f"vine_{key}")
+        for i in range(5):
+            leaves(world, (x + 0.155, y, BED + 0.127 + i * 0.14), 0.106, i * 2.7 + y * 5)
+        for h in (0.48, 0.82):
+            branch(world, (x + 0.155, y, h), (x + 0.265, y, h), 0.003, (0.7, 0.64, 0.41))
+        leaves(world, (x + 0.155, y, z + 0.135), 0.106, y * 2.2)
+
         for sign in (-1, 1):
             ET.SubElement(
                 world,
@@ -237,7 +261,7 @@ def after_step(r: Rig) -> None:
     for key, ids in e["nodes"].items():
         if not r.d.eq_active[ids[0]]:
             z = r.d.body(key).xpos[2]
-            if z < 0.766 or (z > 0.81 and key not in r.contacts):
+            if z < REST_Z - 0.007 or (z > REST_Z + 0.037 and key not in r.contacts):
                 e["dropped"] = True
             continue
         forces = contact.get(key, {})
@@ -266,9 +290,9 @@ def verdict(r: Rig) -> dict[str, Any]:
         x, y, z = r.d.body(k).xpos
         packed += int(
             k in e["tray"]
-            and abs(x - 0.55) < 0.057
+            and abs(x - TRAY_X) < 0.057
             and abs(y) < 0.215
-            and 0.771 < z < 0.775
+            and abs(z - REST_Z) < 0.002
             and abs(r.d.body(k).xmat[8]) > 0.98
             and np.linalg.norm(r.d.body(k).cvel) < 0.01
         )
@@ -301,7 +325,7 @@ def reference(r: Rig) -> None:
         r.robot.close_gripper()
         r.wait(0.2)
         assert key in r.extra["cut"], verdict(r)
-        r.move(0.55, y, z)
-        r.move(0.55, y * 0.65, 0.777)
+        r.move(TRAY_X, y, z)
+        r.move(TRAY_X, y * 0.65, REST_Z + 0.004)
         r.robot.open_gripper()
-        r.move(0.55, y * 0.65, 1.04)
+        r.move(TRAY_X, y * 0.65, 1.04)

@@ -1,5 +1,9 @@
 # Registre des expériences
 
+## 19 décembre 2026 · Plein champ et usine
+
+La [qualification des six scènes remaniées](2026-12-19-champ-usine/) vérifie les prises basses en plein champ, le dévracage dans une machine, la préparation sur rayonnage, la palettisation et le poste d’assemblage. Les essais initiaux sur table restent archivés sous leur empreinte d’origine.
+
 ## 19 décembre 2026 · Qualification physique v3
 
 Les [neuf parcours du contrôleur de référence](2026-12-19-qualification-v3/) passent à la graine 42. Ces vérifications de faisabilité sont exclues des classements de modèles.

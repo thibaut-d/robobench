@@ -6,9 +6,11 @@ import math
 from typing import TYPE_CHECKING, Any
 from xml.etree import ElementTree as ET
 
-from robobench.mj.scenes import DECOR, STEEL, _box, _table, _xyz
+from robobench.mj.scenes import DECOR, STEEL, _box, _xyz
 from robobench.mj.tidy import _line
 from robobench.scenes import V
+
+from . import factory
 
 if TYPE_CHECKING:
     from .runtime import Rig
@@ -67,7 +69,7 @@ def _body(world: ET.Element, name: str, p: V) -> ET.Element:
 def furnish(root: ET.Element, number: int, seed: int) -> list[str]:
     world = root.find("worldbody")
     assert world is not None
-    _table(world, 0, 0.79, 0.70, 1.20)
+    factory.station(world, number)
     names = []
     for i, uid in enumerate(("A0", "A1", "A2", "B0", "B1", "B2")):
         series = uid[0]

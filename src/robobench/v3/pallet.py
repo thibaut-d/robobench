@@ -8,7 +8,9 @@ from xml.etree import ElementTree as ET
 
 import numpy as np
 
-from robobench.mj.scenes import DECOR, STEEL, _box, _table, _xyz
+from robobench.mj.scenes import DECOR, STEEL, _box, _xyz
+
+from . import factory
 
 if TYPE_CHECKING:
     from .runtime import Rig
@@ -36,9 +38,9 @@ def furnish(root: ET.Element, number: int, seed: int) -> list[str]:
     world = root.find("worldbody")
     actuators = root.find("actuator")
     assert world is not None and actuators is not None
-    _table(world, 0, 0.79, 0.70, 1.20)
+    factory.station(world, number)
     # The green unloading lane and amber buffer are markings only.
-    _box(world, (CENTER, 0.43, 0.7401), (0.48, 0.135, 0.0002), (0.18, 0.50, 0.40), **DECOR)
+    _box(world, (CENTER, 0.43, 0.7401), (WIDTH, 0.135, 0.0002), (0.27, 0.65, 0.48), **DECOR)
     _box(world, (1.047, -0.30, 0.7401), (0.106, 0.092, 0.0002), (0.96, 0.72, 0.10), **DECOR)
     for x in (CENTER - 0.16, CENTER + 0.16):
         _box(world, (x, 0.051, 0.747), (0.032, 0.21, 0.014), STEEL)

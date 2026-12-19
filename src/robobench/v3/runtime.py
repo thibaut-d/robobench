@@ -43,9 +43,19 @@ class Rig(Bedroom):
         else:
             _style(root, node(root, "asset"), node(root, "worldbody"), "bench")
         names = self.task.furnish(root, number, seed)
+        if number in (20, 27):
+            from .field import field, soil_materials
+
+            field(root, number)
+        if number in (21, 25, 26, 28):
+            from .factory import hall
+
+            hall(root, number)
         if not names or len(set(names)) != len(names):
             raise ValueError("Inventaire vide ou incohérent")
         self.m = m = mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
+        if number in (20, 27):
+            soil_materials(m)
         self.d = d = mj.MjData(m)
         self.arm = Arm(m, d)
         self.mobile = Mobile(m, d)

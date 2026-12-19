@@ -37,7 +37,7 @@ def test_square_is_not_a_staggered_pattern():
     with closing(Rig(20)) as rig:
         for i, key in enumerate(op.CROP):
             op._take(rig, key, 0.005)
-            op._place(rig, key, 0.69 + 0.2 * (i // 2), 0.16 - 0.20 * (i % 2), 0.765)
+            op._place(rig, key, 0.811 + 0.2 * (i // 2), 0.16 - 0.20 * (i % 2), op.POT_Z)
         result = rejected(rig)
         assert result["pitch_error_m"] < 0.002
         assert result["offset_error_m"] > 0.095

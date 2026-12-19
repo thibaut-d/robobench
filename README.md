@@ -8,7 +8,7 @@ RoboBench mesure ce qu’un modèle multimodal généraliste peut faire aux comm
 
 La [v2](docs/extension.md) couvre **20 missions** sur MuJoCo. Elle conserve les dix missions v1 et ajoute des prises entre des obstacles, le dépilement, la lecture d’étiquettes et le rangement d’une chambre. La dernière consigne est « Range la chambre. »
 
-La [v3](docs/qualification-v3.md) porte le parcours à **29 missions**. Les neuf nouvelles épreuves ont chacune une solution physique vérifiée avec le contrôleur de référence sous MuJoCo. La chambre historique devient la mission 23. Les commandes historiques conservent la numérotation v2 par défaut.
+La [v3](docs/qualification-v3.md) porte le parcours à **29 missions**. Les neuf nouvelles épreuves ont chacune une solution physique vérifiée avec le contrôleur de référence sous MuJoCo. La chambre historique devient la mission 23. Les commandes historiques conservent la numérotation v2 par défaut. [Voir les scènes de plein champ et d’usine](experiments/2026-12-19-champ-usine/).
 
 Après installation et préparation des assets, exécuter `uv run --locked robobench missions --version v3` pour voir le catalogue et `uv run --locked robobench reference --seed 42 --images` pour vérifier les neuf parcours sans IA. Le répertoire affiché contient le rapport local `index.html`, les images et les traces privées. [Résultats et limites](experiments/2026-12-19-qualification-v3/).
 

@@ -1,5 +1,11 @@
 # Journal de reprise · 19 décembre 2026
 
+## 19 décembre · Parcelles de plein champ et postes industriels
+
+Les [six scènes remaniées](../experiments/2026-12-19-champ-usine/) ont réussi avec le contrôleur de référence sous MuJoCo 4.2.0, graine 42. Dossier local `reports/v3-champ-usine-42`. Les six empreintes, les 503 commandes et les liens du rapport ont été vérifiés. Les autres missions n’ont pas été rejouées pour cette modification. Conserver l’ancienne qualification séparément.
+
+Les tests logiciels de `qualify --suite core` passent (175). Les 22 tests ciblés des sites et des juges passent également, dont le contrôle de consigne déjà inclus dans la suite logicielle. La vérification du processus isolé de la mission 25 passe. Ruff, le formatage et mypy passent. Les contrôles ont été réalisés sans IA. Aucune nouvelle variante 43 complète n’a été mesurée.
+
 ## 19 décembre · V3 exécutable et qualification de référence
 
 La [fiche d’exploitation v3](qualification-v3.md) décrit le lancement, les variantes, les règles de jugement et les différences avec la proposition initiale. La [qualification graine 42](../experiments/2026-12-19-qualification-v3/) a validé les neuf nouvelles missions sur le PC Windows avec MuJoCo 4.2.0, l’UR10e et la 2F-85. Les 794 commandes représentent 1 462,39 s de simulation. Aucun appel de modèle, aucun classement IA. Le contrôleur dispose des poses privées.

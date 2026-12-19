@@ -13,7 +13,7 @@ TITLES = {
     24: "Chambre habitée",
     25: "Préparation de commandes",
     26: "Palette de tournée",
-    27: "Récolte en serre",
+    27: "Récolte en plein champ",
     28: "Atelier de petites séries",
     29: "Mur de tétriminos",
 }

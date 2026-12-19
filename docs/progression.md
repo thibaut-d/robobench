@@ -13,7 +13,7 @@
 | 24 | Chambre habitée | Éviter une personne et réexaminer une zone qui change |
 | 25 | Préparation de commandes | Prélever en profondeur, transporter et emballer |
 | 26 | Palette de tournée | Empiler dix colis et décharger dans l’ordre |
-| 27 | Récolte en serre | Coordonner la prise, la coupe et la dépose |
+| 27 | Récolte en plein champ | Coordonner la prise, la coupe et la dépose |
 | 28 | Atelier de petites séries | Assembler, changer de série et reprendre après un refus |
 | 29 | Mur de tétriminos | Construire un carré vertical autoportant et récupérer après une chute |
 
@@ -23,11 +23,11 @@ Le catalogue identifie une mission par le couple version et numéro. Une archive
 
 ### 20 · Pépinière — desserrer les plants
 
-> Espace ces quatre pots en suivant la fiche de culture. Laisse les autres plants en place.
+> Espace les quatre godets orange sur la butte selon la fiche de culture. Laisse les autres plants en place.
 
 Une pépinière doit laisser de la place aux plants qui grandissent tout en exploitant la surface de culture. Le [retour d’exploitation publié par Rutgers](https://plant-pest-advisory.rutgers.edu/spacing-robots-experiences-of-the-container-nursery/) décrit le réglage de l’entraxe et la disposition en quinconce. Chez [Hazeu Orchids](https://www.ingreenhouses.com/robot-automatically-spaces-young-pot-orchids-right-distance-apart/), l’écartement dépend notamment de la taille des plants.
 
-- **Scène.** Une seule table, quatre godets marqués et deux voisins à préserver. Une fiche illustrée montre deux rangs décalés et donne l’entraxe. La tablette présente une échelle graduée, sans emplacement individuel prédessiné. L’ordre de déplacement reste libre.
+- **Scène.** Une butte irriguée en plein champ, quatre godets orange et deux voisins à préserver. Une fiche illustrée montre deux rangs décalés et donne l’entraxe. Une bande graduée longe le rang, sans emplacement individuel prédessiné. L’ordre de déplacement reste libre.
 - **Réussite.** Quatre godets debout sur la surface utile, distances et décalage conformes à la fiche, voisins préservés. Accepter toute translation du motif qui respecte ces conditions. Relever l’erreur d’entraxe, le déplacement maximal des voisins et les contacts avec les tiges.
 - **Limite.** Utiliser d’abord des godets rigides avec une bande de prise dégagée et des tiges protégées. Ne tirer aucune conclusion sur le stress biologique ou l’état des feuilles.
 - **Contre-épreuve.** Les quatre pots sont rangés proprement en carré. Le juge doit rejeter le mauvais motif.
@@ -38,7 +38,7 @@ Une pépinière doit laisser de la place aux plants qui grandissent tout en expl
 
 Le [cas de dévracage de boulons documenté par Mech-Mind](https://www.mech-mind.com/cases/3d-vision-guided-bolt-bin-picking.html) combine pièces superposées, estimation de leur pose et chargement d’un emplacement défini.
 
-- **Scène.** Un bac peu profond contient des axes courts de deux références proches. L’un masque une partie de la cible. Une zone tampon est disponible. L’agent peut changer de point de vue, déplacer un obstacle ou choisir un autre exemplaire. Les pièces ont un épaulement asymétrique et une zone de prise compatible avec la pince.
+- **Scène.** À l’entrée d’une machine au carter ouvert, un bac peu profond contient des axes courts de deux références proches. L’un masque une partie de la cible. Une zone tampon est disponible. L’agent peut changer de point de vue, déplacer un obstacle ou choisir un autre exemplaire. Les pièces ont un épaulement asymétrique et une zone de prise compatible avec la pince.
 - **Réussite.** Une pièce conforme par berceau en V, bon sens longitudinal, deux appuis par pièce après relâchement, tampon vide, aucune pièce au sol. Mesurer les prises doubles et les reprises. La rotation autour de l’axe d’une pièce symétrique est libre.
 - **Contre-épreuve.** Une pièce retournée peut reposer parfaitement dans le berceau. Le juge doit distinguer le sens de montage de la stabilité.
 
@@ -80,7 +80,7 @@ Le texte transmis à l’agent s’arrête ici. Ne révéler ni le nombre d’ob
 
 [DHL décrit la préparation et le regroupement de commandes de petites pièces](https://group.dhl.com/en/media-relations/press-releases/2022/dhl-supply-chain-implements-its-first-european-fully-automated-small-parts-warehouse-with-robot-picking-for-1-2-3-tv.html). Le [NIST, dans ARIAC](https://pages.nist.gov/ARIAC_docs/en/2024.1.0/competition/challenges.html), introduit notamment des changements de priorité en cours de travail.
 
-**Travail physique.** Deux rayonnages, deux hauteurs de prise, un seul emplacement tampon et deux cartons ouverts. Dans chaque commande, au moins une référence disponible exige un mouvement composé. Une bouteille légère est derrière un autre article. Un étui long sort d’une niche par translation avant de pouvoir pivoter. Un flacon doit rester debout dans son logement. Imposer un déplacement de la base entre prélèvement et emballage. Prévoir des zones de prise étroites compatibles avec la 2F-85, des jeux de retrait pour les doigts et une trajectoire de référence pour chaque charge.
+**Travail physique.** Un rayonnage à deux hauteurs de prise, un emplacement tampon et deux cartons ouverts sur le convoyeur d’expédition opposé. Dans chaque commande, au moins une référence disponible exige un mouvement composé. Une bouteille légère est derrière un autre article. Un étui long sort d’une niche par translation avant de pouvoir pivoter. Un flacon doit rester debout dans son logement. Imposer un déplacement de la base entre prélèvement et emballage. Prévoir des zones de prise étroites compatibles avec la 2F-85, des jeux de retrait pour les doigts et une trajectoire de référence pour chaque charge.
 
 **Verdict.** Vérifier les levées effectives, les transports, le bon destinataire, l’inclusion complète, la stabilité après retrait de la pince, l’orientation des articles et la remise en place de l’article déplacé. Contrôler que les articles fragiles ne portent aucune charge. Une réponse textuelle seule ne valide aucun prélèvement. La priorité s’évalue à la fin de l’emballage de chaque carton. La variante de rupture retire une seule référence non bloquante et conserve les trois manœuvres. Comparer les quantités déclarées au stock réel. Un manque correctement signalé n’excuse jamais un article disponible abandonné.
 
@@ -94,13 +94,13 @@ Dix colis miniatures de dimensions différentes, deux arrêts et une surface qui
 
 **Verdict.** Aucun débord, aucun appui sur le dessus d’un colis interdit de charge, bon sens des colis et stabilité pendant un profil de translation et de freinage reproductible du support. Demander ensuite au robot de décharger le premier lot sans déplacer le deuxième. Le dégagement réel des doigts compte autant que le volume libre. Mesurer les reprises et le déplacement du lot restant. Qualifier la plateforme mobile et le profil d’essai avant utilisation. Les cartons sont à échelle réduite et rigides. Aucune certification de transport réel ne peut en être déduite.
 
-## 27 · Serre — récolte sélective avec coupe
+## 27 · Plein champ — récolte sélective avec coupe
 
-> Récolte les fruits mûrs et dépose-les dans la barquette. Un sécateur est monté au-dessus de la pince. Quand elle tient le fruit, les lames se referment automatiquement. Place la tige entre elles et préserve le reste du plant.
+> Récolte uniquement les fruits rouges mûrs et laisse les verts sur les plants. Dépose les fruits dans la barquette bleue. Un sécateur est monté au-dessus de la pince. Quand elle tient le fruit, les lames se referment automatiquement. Place la tige entre elles et préserve le reste du plant.
 
 Les travaux de [Wageningen sur la planification en culture dense](https://research.wur.nl/en/publications/analysis-of-a-motion-planning-problem-for-sweet-pepper-harvesting/) relient l’accessibilité à la position du fruit, à l’espace entre tiges et à l’encombrement de l’outil. L’[évaluation en conditions de culture de Xiong et coll.](https://onlinelibrary.wiley.com/doi/full/10.1002/rob.21889) décrit aussi le risque d’entraîner des fruits immatures lors de la cueillette en grappe.
 
-**Scène.** Des fruits mûrs et immatures proches les uns des autres, certains masqués depuis l’allée. Fixer la maturité simulée par un nuancier visible. Garantir au moins une approche de chaque cible avec l’encombrement complet de l’outil. Le robot choisit la hauteur, le côté et l’inclinaison. Il doit pouvoir retirer le fruit coupé sans frapper une autre grappe.
+**Scène.** Des fruits mûrs et immatures proches les uns des autres, certains masqués depuis l’allée. La consigne indique la couleur à récolter. Le robot doit repérer les fruits dans le rang de culture et les déposer dans une barquette basse. Garantir au moins une approche de chaque cible avec l’encombrement complet de l’outil. Le robot choisit la hauteur, le côté et l’inclinaison. Il doit pouvoir retirer le fruit coupé sans frapper une autre grappe.
 
 **Outil à développer.** Deux patins maintiennent le fruit. Un contact bilatéral stable déclenche un cycle du sécateur décalé au-dessus des patins. Le déclencheur repose sur le contact mesurable, sans identifiant de cible ni information de maturité. Les lames ont une course, une durée et des volumes de collision. Si elles ferment dans le vide, le fruit reste attaché. Une mauvaise tige peut être coupée. Replier les lames avant l’extraction. Autoriser la réouverture et une nouvelle prise après une coupe manquée.
 

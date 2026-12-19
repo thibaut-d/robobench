@@ -24,8 +24,8 @@ CATALOG = {i: MISSIONS[i] for i in range(1, 20)}
 CATALOG.update(
     {
         20: Mission(
-            "Espace ces quatre pots en suivant la fiche de culture. Laisse les autres plants en "
-            "place.",
+            "Espace les quatre godets orange sur la butte selon la fiche de culture. "
+            "Laisse les autres plants en place.",
             "v3-20",
             150,
             900,
@@ -70,7 +70,8 @@ CATALOG.update(
             3000,
         ),
         27: Mission(
-            "Récolte les fruits mûrs et dépose-les dans la barquette. Un sécateur est monté au-"
+            "Récolte uniquement les fruits rouges mûrs et laisse les verts sur les plants. "
+            "Dépose les fruits dans la barquette bleue. Un sécateur est monté au-"
             "dessus de la pince. Quand elle tient le fruit, les lames se referment "
             "automatiquement. Place la tige entre elles et préserve le reste du plant.",
             "v3-27",
@@ -114,6 +115,12 @@ def details(n: int, seed: int, engine: str, version: str) -> tuple[Mission, dict
     ]
     if n in MODULES:
         paths.extend(root / name for name in ("runtime.py", "bedroom.py", MODULES[n] + ".py"))
+        if n in (20, 27):
+            paths.append(root / "field.py")
+        if n in (21, 25, 26, 28):
+            paths.append(root / "factory.py")
+        if n == 25:
+            paths.append(root / "logistics.py")
         if n == 29:
             paths.append(root / "tiles.py")
     for path in paths:
