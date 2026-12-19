@@ -61,7 +61,8 @@ def _room(world: ET.Element, *, bedroom: bool = False) -> None:
             WOOD,
             **({"name": f"guard_upright_{i}"} if bedroom else {}),
         )
-        _box(world, (s * 2.99, 0, 0.05), (0.02, 5, 0.1), STEEL)
+        trim = {"name": f"guard_skirting_{i}"} if bedroom else {}
+        _box(world, (s * 2.99, 0, 0.05), (0.02, 5, 0.1), STEEL, **trim)
         _box(world, (-1.6 + s * 0.48, -2.46, 1.06), (0.045, 0.07, 2.12), TRIM)
         _box(world, (2.955, 0.25, 1.68 + s * 0.635), (0.055, 2.3, 0.04), TRIM)
     for i in range(5):
@@ -250,8 +251,10 @@ def populate(root: ET.Element, scene: str, seed: int) -> None:
         _table(world, 0, 0.79, 0.7, 1.2)
     if scene in ("room", "navigation"):
         for s in (-1, 1):
-            _box(world, (3.05 * s, 0, 1.45), (0.1, 5, 2.9), WALL)
-            _box(world, (0, 2.55 * s, 1.45), (6, 0.1, 2.9), (0.60, 0.74, 0.77))
+            side = {"name": f"guard_wall_x_{s}"} if number == 20 else {}
+            end = {"name": f"guard_wall_y_{s}"} if number == 20 else {}
+            _box(world, (3.05 * s, 0, 1.45), (0.1, 5, 2.9), WALL, **side)
+            _box(world, (0, 2.55 * s, 1.45), (6, 0.1, 2.9), (0.60, 0.74, 0.77), **end)
     if scene == "navigation":
         rng = random.Random(seed)
         for x, y in [(1.6, 0.1), (-1.3, -1), (0, 1.55), (-2, 0.9), (0.8, -1.7)]:

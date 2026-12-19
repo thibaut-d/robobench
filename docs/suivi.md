@@ -1,5 +1,11 @@
 # Journal de reprise · 19 décembre 2026
 
+## 19 décembre · Tasse dans l’angle nord-ouest
+
+Dans la [chambre finale](extension.md#la-chambre-finale), la tasse verte se trouve désormais au sol près des deux murs. Après le dépôt de la boîte de thé, le contrôleur contourne le bureau ouest, passe devant la bibliothèque et oriente la base avant de descendre la pince. Il revient en marche arrière avec le bras replié. La surveillance de la mission 20 inclut désormais les murs et les plinthes, y compris pour un contact de la charge seule. Utiliser la même empreinte de scène pour comparer les agents.
+
+Le parcours MuJoCo de référence a rangé les 8 objets sur chaque graine en 133 commandes, sans collision, contact interdit, chute ni dommage. Les durées simulées, stabilisation initiale de 0,50 s comprise, atteignent 379,96 s sur la graine 42 et 378,76 s sur la graine 43. Les quatre contrôles de placement et de collision, les 159 tests du socle, Ruff et mypy ont réussi. Aucun essai de modèle. La vidéo à vitesse triple reste hors dépôt.
+
 ## 19 décembre · Prises sous le bureau et dans la bibliothèque
 
 La [mission 20](extension.md#évitement-des-collisions-dans-la-chambre) conserve sa consigne, ses huit objets et son budget. Le flacon et la boîte de thé quittent les zones de parquet dégagées. Une traverse et deux cloisons limitent désormais le mouvement. Le simulateur surveille aussi les contacts de la charge avec les obstacles et le dessous des plateaux. Comparer les modèles sur la même révision de la chambre et conserver l’empreinte de la scène. Les mesures de la version précédente restent historiques.

@@ -52,7 +52,7 @@ Ces vues extérieures proviennent de MuJoCo, graine 42. Seules les caméras du m
 | Livre bleu et appareil photo | Bureau est | Dépiler, puis saisir un livre large de 68 mm |
 | Flacon rose | Sous le bureau est, derrière la traverse | Soulever le flacon assez haut pour franchir la traverse tout en gardant le poignet sous le plateau |
 | Voiture miniature jaune | Assise d’une chaise | Contourner la table et éviter le dossier |
-| Tasse verte | Bureau ouest | Tenir compte de l’anse décentrée |
+| Tasse verte | Au sol dans l’angle nord-ouest | Contourner le bureau, orienter la base dans l’espace disponible et saisir le corps de la tasse près des deux murs |
 | Boîte de thé rouge | Dans un casier de la bibliothèque | Orienter la pince entre les cloisons et dégager la boîte sous la tablette supérieure |
 | Réveil couleur menthe | Couette | Passer au-dessus du bord du lit |
 | Télécommande TV | Parquet, entièrement sous le sommier | S’engager sous le lit, sortir à faible hauteur puis lever |
@@ -66,6 +66,10 @@ Les graines 42 et 43 conservent les positions des missions 11 à 20. Sur les mis
 | ![Le flacon soulevé sous le bureau](chambre-traverse.jpg) | ![Le poignet incliné sous la tablette supérieure](chambre-casier.jpg) |
 
 Ces captures de la graine 42 montrent, au même instant pour chaque prise, la vue extérieure du contrôleur de référence et les deux vues embarquées.
+
+La tasse repose à 5,8 cm de la plinthe ouest et à 8,2 cm du mur nord, distances mesurées depuis ses bords. La bibliothèque et le bureau limitent les trajectoires d’approche. La pince doit laisser de la place à l’anse décentrée. Dans la chambre, un contact avec un mur ou une plinthe compte aussi lorsque seul l’objet transporté touche l’obstacle.
+
+![Prise de la tasse verte dans l’angle nord-ouest, graine 42](chambre-angle.jpg)
 
 Le centre du flacon se trouve à 23,5 cm du bord du bureau. La traverse culmine à 9,2 cm du sol. Le robot doit prévoir le passage du fond du flacon dès la prise. Dans la bibliothèque, le centre de la boîte est en retrait de 13 cm dans une ouverture de 29,2 cm de large et 40,2 cm de haut. Le contrôleur de référence incline la pince de 38° par rapport à la verticale puis retire la boîte horizontalement. Le juge accepte toute trajectoire qui respecte les critères de la mission.
 

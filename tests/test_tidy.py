@@ -253,8 +253,7 @@ class Bedroom(Fixture):
         robot.move_backward(1.23)
         self.face(math.pi)
         self.deliver("tea", seed)
-        self.pick("mug")
-        self.put("mug", seed)
+        self.collect_mug(seed)
         for key, distance in (("clock", 0.74), ("remote", 0.53)):
             self.back()
             self.face(-math.pi / 2)
@@ -264,6 +263,24 @@ class Bedroom(Fixture):
             robot.move_backward(distance)
             self.face(math.pi)
             self.deliver(key, seed)
+
+    def collect_mug(self, seed: int) -> None:
+        # Clear the desk, then drive diagonally past the end of the bookcase.
+        robot = self.robot
+        robot.move_arm_to_pose("stow")
+        self.face(math.pi / 2)
+        robot.move_forward(1.35)
+        self.face(math.radians(156))
+        robot.move_forward(1.64)
+        self.face(math.pi)
+        self.pick("mug")
+        robot.move_arm_to_pose("stow")
+        self.face(math.radians(156))
+        robot.move_backward(1.64)
+        self.face(math.pi / 2)
+        robot.move_backward(1.37)
+        self.face(math.pi)
+        self.put("mug", seed)
 
 
 @pytest.mark.parametrize("seed", [42, 43])
@@ -358,8 +375,12 @@ def test_bedroom_initial_supports_and_clearance(seed):
             assert deck.pos[axis] - deck.size[axis] < lo[axis]
             assert hi[axis] < deck.pos[axis] + deck.size[axis]
         assert hi[2] < deck.pos[2] - deck.size[2]
-        for key in ("remote", "shampoo"):
+        for key in ("remote", "shampoo", "mug"):
             assert abs(bounds[key][0][2]) < 0.001
+        west, north = rig.m.geom("guard_skirting_1"), rig.m.geom("guard_wall_y_1")
+        low, high = bounds["mug"]
+        assert 0 < low[0] - (west.pos[0] + west.size[0]) < 0.06
+        assert 0 < north.pos[1] - north.size[1] - high[1] < 0.09
         table, rail = rig.m.geom("table0"), rig.m.geom("guard_rail")
         low, high = bounds["shampoo"]
         assert (
