@@ -1,5 +1,11 @@
 # Registre des expériences
 
+## 20 décembre 2026 · Deuxième lot Astra v3
+
+[Café, chambre habitée, commandes, palette et atelier](2026-12-20-lot2-astra/)
+ont été évalués après le gel v3.1. Une tentative chacun, assistance C,
+raisonnement élevé, graine 42. Moyenne de 46,6/100 sur le lot, aucun succès strict.
+
 ## 19 décembre 2026 · Premier lot Astra v3
 
 [Pépinière, dévracage, récolte et mur](2026-12-19-pilote-v3-astra/) ont chacun fait l’objet d’un essai en assistance C, raisonnement élevé, graine 42. La relecture v3.1 donne une moyenne de 89,75/100 pour ces quatre missions et zéro succès strict. Le barème a été établi après les essais.

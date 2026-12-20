@@ -1,5 +1,16 @@
 # Journal de reprise · 20 décembre 2026
 
+## 20 décembre · Deuxième lot Astra terminé
+
+Les [cinq essais](../experiments/2026-12-20-lot2-astra/) ont un verdict.
+Moyenne de 46,6/100 et zéro succès strict. Le recalcul hors ligne vérifie les notes.
+Le rangement complet en chambre obtient 10/100 en raison du cumul des chutes,
+dommages et contacts. Préserver ce résultat lors de toute révision du barème.
+Les neuf nouvelles missions ont chacune été tentées une fois sur la graine 42.
+Les quatre premières ont servi à calibrer v3.1. Pour compléter une série v3,
+il reste les missions 1 à 19 et 23 dans ces mêmes conditions. Aucune campagne
+supplémentaire n’est engagée.
+
 ## 20 décembre · Gel de la notation
 
 La balise `v3.1` fixe le [barème](scores-v3.md) appliqué au pilote. Le deuxième lot
