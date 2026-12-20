@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Any
 from xml.etree import ElementTree as ET
 
 from robobench.mj.scenes import DECOR, STEEL, _box, _xyz
-from robobench.mj.tidy import _line
 from robobench.scenes import V
 
 from . import factory
@@ -103,25 +102,6 @@ def furnish(root: ET.Element, number: int, seed: int) -> list[str]:
     # Inspection and priority signals. Geometry is visual and never blocks the gripper.
     for y, name, color in ((-0.09, "quality", STEEL), (0.09, "order", COLOR["A"])):
         _box(world, (STATION, y, TABLE + 0.0005), (0.108, 0.038, 0.001), color, name=name, **DECOR)
-    for series, s in (("A", 1), ("B", -1)):
-        y = 0.20 * s
-        _box(world, (1.135, y, 0.846), (0.012, 0.277, 0.212), COLOR[series])
-        _box(world, (1.128, y, 0.899), (0.001, 0.205, 0.064), (1.0, 1.0, 1.0), **DECOR)
-        _line(world, series, 1.128, 1, y, 0.899, 0.058)
-        # Tally the requested number of accepted stands for each series.
-        for i in range(3 if series == "A" else 2):
-            _box(
-                world, (1.126, y - 0.049 - 0.019 * i, 0.899), (0.001, 0.009, 0.031), STEEL, **DECOR
-            )
-        _box(world, (1.128, y, 0.78), (0.001, 0.191, 0.025), STEEL, **DECOR)
-        for sign, h, color in ((1, 0.071, BACK), (-1, 0.043, LIP)):
-            _box(
-                world,
-                (1.128, y + sign * (0.022 + GAP[series]), 0.792 + h / 2),
-                (0.001, 0.031, h),
-                color,
-                **DECOR,
-            )
     return names
 
 
@@ -131,7 +111,8 @@ def _placed(r: Rig, key: str, x: float, y: float, z: float, tolerance: float = 0
         math.dist(body.xpos[:2], (x, y)) < tolerance
         and abs(body.xpos[2] - z) < 0.0015
         and body.xmat[8] > 0.997
-        and body.xmat[0] > 0.996
+        # A half turn leaves the fixture and both identical base slots unchanged.
+        and abs(body.xmat[0]) > 0.996
     )
 
 
@@ -146,7 +127,9 @@ def _insert(r: Rig, uid: str, kind: str) -> str:
 def _fits(r: Rig, uid: str) -> bool:
     series = uid[0]
     base = r.d.body("base" + uid)
-    rotation = base.xmat.reshape(3, 3)
+    rotation = base.xmat.reshape(3, 3).copy()
+    if rotation[0, 0] < 0:
+        rotation[:, :2] *= -1
     gap = GAP[series]
     edges = []
     for kind, sign in (("back", 1), ("lip", -1)):

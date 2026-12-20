@@ -1,5 +1,9 @@
 # Contribuer à RoboBench
 
+La balise `v3.1` fige les règles et les scènes du lot pilote. Pour un changement de barème, créer une nouvelle version et garder les archives existantes sous leur empreinte d’origine.
+
+La [notation v3.1](docs/scores-v3.md) associe une note graduée au verdict strict pour les essais v3. Conserver les deux valeurs. Recalculer les fiches du lot pilote hors ligne avec `scores --check` et tester les changements avec `uv run --locked pytest tests/test_grading.py tests/test_v3.py`.
+
 Ces consignes concernent le développement. Un agent évalué ne doit pas recevoir le dépôt, ces instructions, les scènes, les traces privées ou les solutions.
 
 Pour la [v3](docs/qualification-v3.md), utiliser `uv run --locked robobench reference --seed 42 --images` après préparation des assets. Cette commande teste uniquement les neuf ajouts. La mission 20 désigne la pépinière en v3 et la chambre en v2. Conserver la version avec chaque résultat. Toute évaluation complète v3 exige 29 missions, y compris les 20 historiques rejouées.

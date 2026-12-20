@@ -29,6 +29,7 @@ Le [registre des expériences](experiments/) contient les conclusions, les mesur
 
 ![Comparaison des trois efforts d’Astra avec Codex au niveau A](experiments/2026-12-19-astra/A/radar.svg)
 
+- [Comprendre la notation v3.1 des 29 missions](docs/scores-v3.md) et [examiner les quatre essais du lot pilote](experiments/2026-12-19-pilote-v3-astra/)
 - [Calculer les scores v2 sur vingt missions et douze axes](docs/scores-v2.md) ou [vérifier les scores historiques v1](docs/scores.md)
 - [Reprendre avec Mistral par API ou Vibe Code par MCP](docs/reprise-mistral.md)
 - [Exporter les observations en vidéo hors du dépôt](docs/videos.md)

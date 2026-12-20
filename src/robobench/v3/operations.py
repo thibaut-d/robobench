@@ -80,33 +80,11 @@ def _nursery(w: ET.Element) -> list[str]:
                 WHITE if i < 4 else DARK,
                 **DECOR,
             )
-    # Front elevation of the plan: a half-pitch offset to the right in the far row.
-    _box(w, (1.128, -0.25, 0.51), (0.032, 0.032, 0.88), (0.53, 0.37, 0.20), name="field_post")
-    _box(w, (1.107, -0.25, 0.913), (0.014, 0.456, 0.346), WHITE)
-    for x, y in ((0.0, 0.0), (0.0, 1.0), (1.0, -0.5), (1.0, 0.5)):
-        _disk(
-            w, (1.098, -0.25 + (y - 0.25) * 0.153, 0.881 + x * 0.153), 0.026, 0.005, ORANGE, "1 0 0"
-        )
     # Measuring strip along the edge of the bed.
     _box(w, (0.477, 0, BED + 0.001), (0.034, 1.04, 0.002), (0.95, 0.74, 0.18))
     for i in range(101):
         h = 0.034 if i % 10 == 0 else 0.015 if i % 5 == 0 else 0.008
         _box(w, (0.460 + h / 2, 0.50 - i * 0.01, BED + 0.0022), (h, 0.002, 0.0002), DARK, **DECOR)
-    for i in range(21):
-        h = 0.027 if i % 10 == 0 else 0.016 if i % 5 == 0 else 0.009
-        _box(w, (1.098, -0.185 - (i - 10) * 0.00765, 0.803), (0.002, 0.003, h), DARK, **DECOR)
-    # Numerals and unit are geometry on the card, never returned as text.
-    for j, digit in enumerate(("111101001111100100111", "111101101101101101111")):
-        for i, bit in enumerate(digit):
-            if bit == "1":
-                _box(
-                    w,
-                    (1.098, -0.291 - j * 0.037 - (i % 3) * 0.008, 0.806 - (i // 3 - 3) * 0.009),
-                    (0.002, 0.008, 0.009),
-                    DARK,
-                    **DECOR,
-                )
-    _line(w, "CM", 1.099, 1, -0.415, 0.806, 0.078)
     return [*CROP, *NEIGHBORS]
 
 
@@ -418,6 +396,7 @@ def _initialize(r: Rig) -> None:
             travel=dict.fromkeys(r.initial, 0.0),
             previous=r.d.xpos[r.base, :2].copy(),
             neighbor_shift=0.0,
+            pot_travel=dict.fromkeys(CROP, 0.0),
             stem_hits=0,
             stems={i for i in range(r.m.ngeom) if r.m.geom(i).name.startswith("stem_")},
             tilted=False,
@@ -452,6 +431,10 @@ def after_step(r: Rig) -> None:
         e["doubles"] += 1
     e["held"] = now
     if r.number == 20:
+        for key in CROP:
+            e["pot_travel"][key] = max(
+                e["pot_travel"][key], math.dist(d.xpos[e["ids"][key]], r.initial[key])
+            )
         for name in NEIGHBORS:
             b = e["ids"][name]
             e["neighbor_shift"] = max(e["neighbor_shift"], math.dist(d.xpos[b], r.initial[name]))
@@ -508,7 +491,7 @@ def after_step(r: Rig) -> None:
                         e["packed_at"].setdefault(i, r.elapsed)
                 else:
                     e["inside_since"].pop(i, None)
-                    e["packed_at"].pop(i, None)
+                    # Completion order is historical. Repacking cannot undo a late delivery.
     if min(d.xpos[b, 2] for b in r.items) < (BED if r.number == 20 else 0.30):
         e["on_floor"] = True
 
@@ -544,7 +527,7 @@ def _judge_plants(r: Rig) -> dict[str, Any]:
         and max(pitch, offset) <= 0.012
         and e["neighbor_shift"] <= 0.005
         and not e["stem_hits"]
-        and all(r.lifts[k] > 0.025 for k in CROP),
+        and all(r.lifts[k] > 0.025 or e["pot_travel"][k] <= 0.005 for k in CROP),
         pitch_error_m=pitch,
         offset_error_m=offset,
         protected_shift_m=e["neighbor_shift"],
@@ -603,7 +586,7 @@ def _judge_coffee(r: Rig) -> dict[str, Any]:
     for side in (1, -1):
         right = _seat(-side, 0.0, r.seed)
         outward = _seat(0.0, side, r.seed)
-        entries: dict[str, float] = {}
+        entries: dict[str, tuple[float, float]] = {}
         for b, key in r.items.items():
             x, y, z = r.d.xpos[b]
             lateral = (x + DESK) * right[0] + y * right[1]
@@ -620,8 +603,11 @@ def _judge_coffee(r: Rig) -> dict[str, Any]:
                 and r.d.xmat[b, 0] * right[0] + r.d.xmat[b, 3] * right[1] < 0.93
             ):
                 continue
-            entries[key[:3]] = lateral
-        if "cup" in entries and "jar" in entries and 0.104 < entries["cup"] - entries["jar"] < 0.30:
+            entries[key[:3]] = lateral, depth
+        if "cup" not in entries or "jar" not in entries:
+            continue
+        cup, jar = entries["cup"], entries["jar"]
+        if jar[0] < 0 < cup[0] and 0.104 < cup[0] - jar[0] < 0.30 and abs(cup[1] - jar[1]) <= 0.04:
             count += 1
     return dict(
         success=count == 2 and all(r.lifts[k] > 0.04 and e["travel"][k] > 0.30 for k in COFFEE),
@@ -636,6 +622,7 @@ def _judge_orders(r: Rig) -> dict[str, Any]:
     inside = sum(_actual_inside(r, key, e["ids"][key]) for key in keys)
     returned = math.dist(r.d.xpos[e["ids"]["blocker"]], STOCK["blocker"]) < 0.015
     priority = all(i in e["packed_at"] for i in (0, 1)) and e["packed_at"][0] < e["packed_at"][1]
+    ready = all(i in e["inside_since"] and r.elapsed - e["inside_since"][i] >= 0.5 for i in (0, 1))
     declared = e.get("missing")
     stock_ok = declared == ({} if "blue" in keys else {"bleu": 1}) and all(
         type(v) is int for v in declared.values()
@@ -645,6 +632,7 @@ def _judge_orders(r: Rig) -> dict[str, Any]:
         success=inside == len(keys)
         and returned
         and priority
+        and ready
         and stock_ok
         and carried
         and len(e["retrieved"]) == 2

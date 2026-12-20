@@ -24,21 +24,26 @@ CATALOG = {i: MISSIONS[i] for i in range(1, 20)}
 CATALOG.update(
     {
         20: Mission(
-            "Espace les quatre godets orange sur la butte selon la fiche de culture. "
-            "Laisse les autres plants en place.",
+            "Sur la butte, dispose les quatre godets orange en quinconce sur deux rangs de "
+            "deux, parallèles à la règle graduée. Prévois 20 cm entre les centres sur un même "
+            "rang et 20 cm entre les rangs. Vu depuis la position de départ, décale le rang du "
+            "fond de 10 cm vers la droite. Tolérance de 12 mm. Laisse les voisins en place. "
+            "Soulève les godets à déplacer de plus de 25 mm et ne touche pas les tiges.",
             "v3-20",
             150,
             900,
         ),
         21: Mission(
-            "Alimente les deux berceaux avec les axes illustrés. Oriente les épaulements vers la "
-            "butée.",
+            "Pose un axe sur chaque berceau, épaulement vers la butée de même couleur. "
+            "Laisse le troisième dans le bac.",
             "v3-21",
             180,
             1080,
         ),
         22: Mission(
-            "Prépare le café pour deux comme sur le modèle. Laisse le centre de la table libre.",
+            "Prépare le café pour deux comme sur le modèle, vu par chaque convive. "
+            "Aligne les deux objets de part et d’autre du milieu de chaque place "
+            "(4 cm de décalage maximum en profondeur). Laisse le centre de la table libre.",
             "v3-22",
             320,
             1920,
@@ -53,18 +58,22 @@ CATALOG.update(
             5700,
         ),
         25: Mission(
-            "Prépare les deux colis selon les bons de commande. Sers le bon prioritaire en "
-            "premier. Respecte les symboles de manutention et signale les articles manquants. "
-            'Termine avec finish(answer={"missing":{"couleur":quantité}}), dictionnaire vide si '
-            "complet.",
+            "Prépare les deux cartons selon les bons. Termine le prioritaire en premier. "
+            "La pastille gauche correspond au compartiment du fond. Dépose le bloc gris au "
+            "centre du repère entre les casiers, puis remets-le à sa place. Sors l’étui "
+            "droit avant de pivoter. Garde les flacons debout et sans charge. "
+            'Signale les manquants par finish(answer={"missing":{"couleur":quantité}}) '
+            "avec les noms rouge, bleu, orange, vert, ou un dictionnaire vide si complet.",
             "v3-25",
             500,
             3000,
         ),
         26: Mission(
             "Prépare la tournée. Les colis du premier arrêt doivent pouvoir sortir en premier. "
-            "Respecte les marquages. Les traits indiquent le numéro d’arrêt. Après le freinage et"
-            " le feu vert, décharge le premier arrêt sur la voie verte.",
+            "Les traits indiquent le numéro d’arrêt. Les colis barrés ne supportent aucune "
+            "charge. Après chargement, remonte la pince au-dessus de 95 cm du sol pour "
+            "déclencher la navette. Attends le feu vert après freinage, puis décharge le "
+            "premier arrêt sur la voie verte en levant chaque colis au-dessus de 90 cm.",
             "v3-26",
             500,
             3000,
@@ -79,8 +88,15 @@ CATALOG.update(
             1800,
         ),
         28: Mission(
-            "Assemble les supports selon les fiches du poste. Traite les urgences en priorité, "
-            "isole les produits refusés et termine les séries commencées.",
+            "Livre 3 supports de téléphone A (turquoise) et 2 B (violets) acceptés au contrôle. "
+            "Suis la couleur du voyant de commande pour choisir la série prioritaire. Installe "
+            "le gabarit de même couleur au centre et range l’autre à sa place. Pose le socle "
+            "correspondant sur le gabarit. Face au poste, insère le dossier bleu clair dans la "
+            "rainure du fond et la butée orange dans celle de devant. Remonte la pince "
+            "au-dessus de 95 cm du sol pour déclencher le contrôle. Transporte le support "
+            "assemblé par le socle. Si le voyant de contrôle est vert, dépose le support sur sa "
+            "couleur. S’il est rouge, isole le support sur la zone rouge et remplace-le. "
+            "Termine les séries interrompues.",
             "v3-28",
             800,
             4800,

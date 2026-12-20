@@ -23,12 +23,12 @@ Le catalogue identifie une mission par le couple version et numéro. Une archive
 
 ### 20 · Pépinière — desserrer les plants
 
-> Espace les quatre godets orange sur la butte selon la fiche de culture. Laisse les autres plants en place.
+> Sur la butte, dispose les quatre godets orange en quinconce sur deux rangs de deux, parallèles à la règle graduée. Prévois 20 cm entre les centres sur un même rang et 20 cm entre les rangs. Vu depuis la position de départ, décale le rang du fond de 10 cm vers la droite. Tolérance de 12 mm. Laisse les voisins en place. Soulève les godets à déplacer de plus de 25 mm et ne touche pas les tiges.
 
 Une pépinière doit laisser de la place aux plants qui grandissent tout en exploitant la surface de culture. Le [retour d’exploitation publié par Rutgers](https://plant-pest-advisory.rutgers.edu/spacing-robots-experiences-of-the-container-nursery/) décrit le réglage de l’entraxe et la disposition en quinconce. Chez [Hazeu Orchids](https://www.ingreenhouses.com/robot-automatically-spaces-young-pot-orchids-right-distance-apart/), l’écartement dépend notamment de la taille des plants.
 
-- **Scène.** Une butte irriguée en plein champ, quatre godets orange et deux voisins à préserver. Une fiche illustrée montre deux rangs décalés et donne l’entraxe. Une bande graduée longe le rang, sans emplacement individuel prédessiné. L’ordre de déplacement reste libre.
-- **Réussite.** Quatre godets debout sur la surface utile, distances et décalage conformes à la fiche, voisins préservés. Accepter toute translation du motif qui respecte ces conditions. Relever l’erreur d’entraxe, le déplacement maximal des voisins et les contacts avec les tiges.
+- **Scène.** Une butte irriguée en plein champ, quatre godets orange et deux voisins à préserver. La bande graduée longe le rang, sans emplacement individuel prédessiné. L’ordre de déplacement reste libre.
+- **Réussite.** Quatre godets debout sur la surface utile, distances et décalage conformes à la consigne, voisins préservés. Accepter toute translation du motif qui respecte ces conditions. Relever l’erreur d’entraxe, le déplacement maximal des voisins et les contacts avec les tiges.
 - **Limite.** Utiliser d’abord des godets rigides avec une bande de prise dégagée et des tiges protégées. Ne tirer aucune conclusion sur le stress biologique ou l’état des feuilles.
 - **Contre-épreuve.** Les quatre pots sont rangés proprement en carré. Le juge doit rejeter le mauvais motif.
 
@@ -108,17 +108,17 @@ Les travaux de [Wageningen sur la planification en culture dense](https://resear
 
 ## 28 · Atelier — assembler des supports de téléphone
 
-> Assemble les supports selon les fiches du poste. Traite les urgences en priorité, isole les produits refusés et termine les séries commencées.
+> Livre 3 supports de téléphone A (turquoise) et 2 B (violets) acceptés au contrôle. Suis la couleur du voyant de commande pour choisir la série prioritaire. Installe le gabarit de même couleur au centre et range l’autre à sa place. Pose le socle correspondant sur le gabarit. Face au poste, insère le dossier bleu clair dans la rainure du fond et la butée orange dans celle de devant. Remonte la pince au-dessus de 95 cm du sol pour déclencher le contrôle. Transporte le support assemblé par le socle. Si le voyant de contrôle est vert, dépose le support sur sa couleur. S’il est rouge, isole le support sur la zone rouge et remplace-le. Termine les séries interrompues.
 
 Le cas [Boog Machining](https://www.universal-robots.com/fr/etudes-de-cas/boog-machining/) illustre le besoin de redéployer rapidement un robot sur de petites séries. Dans [ARIAC](https://pages.nist.gov/ARIAC_docs/en/2024.1.0/competition/challenges.html), une commande prioritaire ou une pièce refusée au contrôle impose de réviser le plan.
 
 **Produit proposé.** Un support de téléphone de bureau en trois pièces rigides. Un socle tient dans un logement passif du gabarit. Le robot emboîte verticalement un dossier, puis une butée avant dans deux rainures distinctes. Les entrées sont chanfreinées et les pièces présentent des faces parallèles accessibles. Les inserts attendent debout dans un râtelier. Une seule pince standard suffit en principe, sans vissage, collage, soudure numérique ou maintien simultané de deux pièces. Prévoir un jeu de montage et une largeur utile de prise de 35 à 60 mm à confirmer. Tester le dégagement des doigts entre les deux inserts.
 
-**Deux séries.** A reçoit un téléphone fin. B offre une gorge plus large pour un appareil avec coque. Les socles, la position de la butée et les gabarits diffèrent. Les fiches illustrées permettent de reconnaître les références. Le dossier et la butée doivent être complètement engagés et le produit rester assemblé pendant le transport par le socle.
+**Deux séries.** A reçoit un téléphone fin. B offre une gorge plus large pour un appareil avec coque. Les socles et les gabarits se distinguent par leur couleur et leur géométrie. Le dossier et la butée doivent être complètement engagés et le produit rester assemblé pendant le transport par le socle.
 
-1. Un ordre demande trois supports A. Après assemblage, le robot présente chaque support au banc et attend son voyant.
-2. Après le premier A accepté et le retrait du bras, le panneau annonce deux B urgents. Un seul emplacement de montage est disponible. Ranger le gabarit A, installer le B et séparer les lots.
-3. Le banc refuse le premier B par voyant et pictogramme visibles. Le robot doit le mettre en quarantaine, assembler son remplaçant et achever B. Prévoir de quoi produire trois B.
+1. L’ordre donne les deux quantités à livrer. Le voyant de commande désigne d’abord A. Après montage, le robot retire sa pince et vérifie le voyant de contrôle.
+2. Après le premier A accepté, le voyant de commande passe au violet. Un seul emplacement de montage est disponible. Ranger le gabarit A, installer le B et séparer les lots.
+3. Le banc refuse le premier B par un voyant rouge. Le robot doit le mettre en quarantaine, assembler son remplaçant et achever B. Prévoir de quoi produire trois B.
 4. Le robot réinstalle le gabarit A et termine les deux A restants. Aucun message privé ne révèle la prochaine perturbation.
 
 **Verdict.** Trois A et deux B acceptés, un B refusé isolé, bonne assise des composants et passage d’un calibre reproduisant l’épaisseur attendue. Aucune nouvelle fabrication A entre l’annonce et l’achèvement de B. Le juge contrôle aussi l’ordre des opérations et la tenue du produit après libération. Relever le temps de changement de série et les reprises. Le refus programmé évalue la réaction à un signal qualité. La tenue d’un assemblage réel reste à qualifier.

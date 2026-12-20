@@ -214,6 +214,7 @@ def before_step(r: Rig) -> None:
             cut=[],
             torn=[],
             injury=False,
+            rim_contact=False,
             peak=0.0,
             reaction=0.0,
             grip=0.0,
@@ -256,7 +257,9 @@ def after_step(r: Rig) -> None:
                 if r.m.geom_bodyid[a] in r.pads:
                     mj.mj_contactForce(r.m, r.d, j, e["force"])
                     e["grip"] = max(e["grip"], float(e["force"][0]))
-                if r.m.geom(a).name.startswith(("leaf_", "vine_", "edge_")):
+                if r.m.geom(a).name.startswith("edge_"):
+                    e["rim_contact"] = True
+                if r.m.geom(a).name.startswith(("leaf_", "vine_")):
                     e["injury"] = True
     for key, ids in e["nodes"].items():
         if not r.d.eq_active[ids[0]]:
@@ -314,6 +317,7 @@ def verdict(r: Rig) -> dict[str, Any]:
         peak_stem_n=e["reaction"],
         dropped=e["dropped"],
         plant_hit=e["injury"],
+        rim_contact=e["rim_contact"],
     )
 
 

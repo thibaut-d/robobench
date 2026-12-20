@@ -191,11 +191,15 @@ def run(cfg: Data) -> None:
                             sim.extra["missing"] = json.loads(
                                 answer.read_text(encoding="utf-8")
                             ).get("missing")
-                        verdict = (
-                            sim.verdict()
-                            if not sim.failed
-                            else dict(success=False, human_hit=True, reason=sim.failed)
-                        )
+                        # The safety stop already latched the contact. Preserve distance,
+                        # timing and the other diagnostics without advancing the simulation.
+                        verdict = sim.verdict()
+                        if sim.number in (26, 28):
+                            from robobench.science.grading import delivery_ok
+
+                            verdict["delivery_ok"] = delivery_ok(sim)
+                        if sim.failed:
+                            verdict.update(success=False, reason=sim.failed)
                         save(
                             folder / "verdict.json",
                             dict(

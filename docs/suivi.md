@@ -1,4 +1,73 @@
-# Journal de reprise · 19 décembre 2026
+# Journal de reprise · 20 décembre 2026
+
+## 20 décembre · Gel de la notation
+
+La balise `v3.1` fixe le [barème](scores-v3.md) appliqué au pilote. Le deuxième lot
+est défini avant exécution sur les missions 22, 24, 25, 26 et 28. Une tentative chacune
+avec Astra via Codex, effort élevé, assistance C et graine 42, sous MuJoCo avec la 2F-85.
+Conserver les échecs et les éventuels essais sans verdict. Les vidéos et les traces
+brutes restent locales. Les neuf nouveautés constituent une série partielle.
+
+## 19 décembre · Barème v3.1
+
+Le [barème](scores-v3.md) sépare l’avancement, les épisodes de contact, les chutes
+et les incidents majeurs. La sécurité humaine reste éliminatoire. Les verdicts stricts
+et les traces originales sont conservés. Les [quatre essais recalculés](../experiments/2026-12-19-pilote-v3-astra/notation/)
+donnent 90, 96, 81 et 92 points. Moyenne descriptive du lot de calibration de 89,75/100.
+Aucun modèle relancé. Les 25 autres missions restent à couvrir avant un score global.
+
+Les quatre empreintes des fichiers bruts correspondent au registre. Le calcul du
+superviseur, le rapport local et la fiche recalculée par `scores --check` concordent.
+Ruff, formatage et mypy passent. La suite lancée avant ajout des tests de notation
+a donné 257 réussites et 3 tests Isaac Sim ignorés faute de `ISAAC_ROOT`. Les contrôles
+complémentaires couvrent notamment les deux livraisons physiques de référence 26 et 28,
+les données absentes et la séparation des protocoles. La dernière sélection de 53 tests
+logiciels est passée. Les sélections se recouvrent.
+
+## 19 décembre · Premier lot Astra v3
+
+Les [quatre essais](../experiments/2026-12-19-pilote-v3-astra/) des missions 20, 21, 27 et 29
+sont terminés. Une tentative par mission, C, effort élevé, graine 42. Les quatre échecs
+incluent des contacts interdits. Conserver les traces privées dans `runs/pilote-v3-c42-high/`.
+Les montages proviennent des poses initialement enregistrées, sans nouvel appel au modèle.
+Les 25 autres missions restent à couvrir pour cette configuration v3.
+
+## 19 décembre · Consignes directes des missions 20 et 28
+
+Les [quatre essais de référence](../experiments/2026-12-19-consignes-v3/) passent sous MuJoCo
+sur les graines 42 et 43. Les panneaux et les anciennes prises de vue de lecture sont retirés.
+Les consignes sont dans le catalogue partagé, sans changement des contrôleurs ni des juges
+depuis l’audit. Les deux voyants de l’atelier et la règle graduée restent dans la scène.
+Les journaux, les consignes et les empreintes des quatre parcours sont vérifiés.
+La galerie locale `reports/direct-vues/index.html` contient 16 vues du mât et du poignet.
+Huit tests ciblés passent, ainsi que Ruff, le formatage et mypy. Aucun modèle lancé.
+Le catalogue entre dans les empreintes v3. Les autres missions n’ont pas été rejouées sur cette révision.
+
+## 19 décembre · Audit des neuf ajouts v3
+
+Voir le [compte rendu des contre-épreuves](../experiments/2026-12-19-audit-v3/)
+et le [mode opératoire](qualification-v3.md). Aucune campagne IA. Les 18 contrôles de référence
+sur les graines 42 et 43 passent avant et après correction. Les anciens journaux sont conservés dans
+`reports/audit-v3-42` et `reports/audit-v3-43`. La copie de qualification corrigée et les modules
+de scène du dépôt ont été comparés octet par octet. Rapports corrigés dans `reports/audit-revu-42`
+et `reports/audit-fix-43`. La galerie `reports/audit-vues-v3/index.html` contient 72 observations
+et six vues rapprochées. Les liens locaux des trois pages ont été vérifiés. Deux démarrages de
+la graine 42 ont échoué dans GLFW avant la première commande. Ne pas utiliser les répertoires
+incomplets `audit-fix-42` et `audit-final-42`. Sous Windows, privilégier les rendus successifs.
+
+Les contrôles ont été exécutés en plusieurs passes. Les 40 tests sélectionnés initialement avec
+`-k v3` passent, ainsi que les trois ajouts vérifiant la collision contre le carter, la récolte
+dans un processus séparé et la reconstruction après chute. Le test du carter visait d’abord
+la butée basse. Le poignet touche le capot pendant l’approche et le garde arrête le mouvement
+avant la descente. Le test vérifie ce contact unique. Les 177 tests hors marqueur MuJoCo passent
+avec trois tests NVIDIA ignorés faute d’environnement Isaac Sim. Ces sélections se recouvrent.
+Ruff, formatage et mypy passent. Les tests physiques historiques hors v3 n’ont pas été rejoués.
+
+Les consignes et les juges ont évolué. Ne pas mélanger les empreintes antérieures et actuelles.
+La récupération de la barre I est démontrée pour une chute précise. Le redressement des autres
+pièces et la robustesse aux changements de frottement restent à qualifier. Les variantes actuelles
+ne constituent pas deux situations différentes pour les missions 20, 21, 27 et 28.
+Un pilote IA nécessite toujours un accord sur les missions et le budget.
 
 ## 19 décembre · Parcelles de plein champ et postes industriels
 

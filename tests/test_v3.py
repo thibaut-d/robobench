@@ -85,11 +85,29 @@ def test_safety_stop_wins_even_without_final_submission(tmp_path):
     record = dict(seed=42, mission=24, scene_sha256=meta["scene_sha256"])
     path = tmp_path / "verdict.json"
     path.write_text(json.dumps(dict(**record, verdict=dict(success=False, human_hit=True))))
-    assert score(tmp_path, state)["success"] is False
+    stopped = score(tmp_path, state)
+    assert stopped["success"] is False and stopped["grading"]["points"] == 0
     path.write_text(json.dumps(dict(**record, verdict=dict(success=False, invalid=True))))
-    assert score(tmp_path, state)["success"] is None
+    invalid = score(tmp_path, state)
+    assert invalid["success"] is None and invalid["grading"]["points"] is None
     with pytest.raises(ValueError):
         score(tmp_path, state | {"seed": 43})
+
+
+@pytest.mark.parametrize("ok", [True, False])
+def test_v3_native_summary_handles_both_verdicts(tmp_path, ok):
+    from robobench.codex_trial import record_turn
+    from robobench.journal import save
+
+    _, meta = details(27, 42, "mujoco", "v3")
+    (tmp_path / "truth.jsonl").write_text('{"time":0,"collisions":0}\n{"time":1,"collisions":0}\n')
+    state = dict(**meta, mission=27, seed=42, answer={}, status="finished")
+    save(tmp_path / "verdict.json", dict(**state, verdict=dict(success=ok)))
+    result = score(tmp_path, state)
+    assert result["success"] is ok
+    save(tmp_path / "result.json", state | result)
+    record_turn(tmp_path, b"")
+    assert score(tmp_path, state | dict(answer=None, status="budget"))["reason"] == "budget"
 
 
 def test_scoring_requires_full_v3_and_refuses_historical_runs(tmp_path):
@@ -130,7 +148,7 @@ def test_scoring_requires_full_v3_and_refuses_historical_runs(tmp_path):
             seconds=3.0,
             actions=1,
             collisions=0,
-            metrics=dict(damaged=0, human_hit=n == 24, private_trace="secret"),
+            metrics=dict(damaged=0, human_hit=n == 24, collapses=0, private_trace="secret"),
         )
         (folder / "result.json").write_text(json.dumps(result))
         if n == 20:
@@ -142,6 +160,13 @@ def test_scoring_requires_full_v3_and_refuses_historical_runs(tmp_path):
     assert "secret" not in bundle.model_dump_json()
     assert len(scores(bundle)["axes"]) == 12
     ET.fromstring(render([bundle])["radar.svg"])
+    wall_entry = next(e for e in bundle.entries if e.mission == 29)
+    wall_entry.metrics["collapses"] = 1
+    assert scores(bundle)["score"] == pytest.approx(2790 / 29)
+    assert scores(bundle)["missions"]["29"]["rate"] == 100
+    assert scores(bundle)["axes"]["Disposition"] == pytest.approx(290 / 3)
+    wall_entry.metrics.pop("collapses")
+    assert scores(bundle)["score"] is None and "radar.svg" not in render([bundle])
     data = json.loads(bundle.model_dump_json())
     entry = next(e for e in data["entries"] if e["mission"] == 24)
     entry["success"] = True

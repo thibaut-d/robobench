@@ -175,5 +175,8 @@ def record_turn(folder: Path, stream: bytes) -> None:
     save(path, state)
     print(reply)
     print("Verdict du juge", state["reason"], state["metrics"])
+    if grading := state.get("grading"):
+        points = grading["points"]
+        print("Note", grading["rubric"], "indisponible" if points is None else f"{points:g}/100")
     if state["status"] != "finished":
         raise SystemExit("Essai sans soumission finale.")

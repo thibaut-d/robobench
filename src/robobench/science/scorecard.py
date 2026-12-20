@@ -90,7 +90,12 @@ def radar(series: list[Archive], results: list[Row]) -> str:
         '<rect width="1120" height="620" rx="18" fill="#f3f7f7"/>',
         '<rect x="705" y="24" width="391" height="572" rx="14" fill="#fff"/>',
         text(
-            32, 43, "ROBOBENCH   /   " + first.version[-2:].upper(), 17, color="#087871", weight=700
+            32,
+            43,
+            "ROBOBENCH   /   " + results[0].get("rubric", first.version[-2:]).upper(),
+            17,
+            color="#087871",
+            weight=700,
         ),
         text(
             675,
@@ -221,8 +226,9 @@ def render(series: list[Archive]) -> dict[str, str]:
     files = {
         "score.json": json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
     }
+    graded = "rubric" in results[0]
     lines = [
-        "# RoboBench · Résultats " + first.version[-2:],
+        "# RoboBench · Résultats " + results[0].get("rubric", first.version[-2:]),
         "",
         f"{setup.agent} · {setup.engine} · {setup.gripper} · Niveau {setup.level} · Graines {', '.join(map(str, first.seeds))} · Répétitions par graine {first.repeat}",
         "",
@@ -233,6 +239,36 @@ def render(series: list[Archive]) -> dict[str, str]:
         lines.append(
             f"| {label(a)} | **{number(r['score'])}** | {r['successes']} | {r['scored']} / {r['expected']} | {r['unscored']} | {r['expected'] - r['observed']} |"
         )
+    if graded:
+        lines += [
+            "",
+            "La note sur 100 tient compte de l’avancement et des incidents. Les succès correspondent au verdict strict. Un tiret indique une mesure absente ou un plan incomplet.",
+        ]
+        if len(series) == 1:
+            lines += [
+                "",
+                "| Mission | Graine | Avancement | Épisodes | Contacts (−) | Chutes (−) | Incidents majeurs (−) | Note / 100 |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|",
+            ]
+            for entry in first.entries:
+                c = results[0]["breakdown"][entry.source_sha256]
+                progress = number(c["completion"] * 100) + " %" if "completion" in c else "—"
+                row = [
+                    f"{entry.mission} · {NAMES_V3[entry.mission - 1]}",
+                    str(entry.seed),
+                    progress,
+                ]
+                row.extend(
+                    number(c.get(k))
+                    for k in (
+                        "episodes",
+                        "contact_penalty",
+                        "incident_penalty",
+                        "major_penalty",
+                        "points",
+                    )
+                )
+                lines.append("| " + " | ".join(row) + " |")
     if all(None not in r["axes"].values() for r in results):
         files["radar.svg"] = radar(series, results)
         count = "douze" if v2 else "huit"
@@ -256,6 +292,12 @@ def render(series: list[Archive]) -> dict[str, str]:
 
     axes = list(results[0]["axes"])
     table("Axe sur 100", axes, [[r["axes"][axis] for axis in axes] for r in results])
+    if graded:
+        table(
+            "Note sur 100",
+            [f"{i:02} · {name}" for i, name in enumerate(NAMES_V3, 1)],
+            [[m["points"] for m in r["missions"].values()] for r in results],
+        )
     table(
         "Réussite (%)",
         [

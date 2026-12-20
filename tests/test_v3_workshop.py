@@ -8,6 +8,30 @@ from robobench.v3.runtime import Rig
 
 
 @pytest.mark.mujoco
+def test_symmetric_jig_rotated_half_a_turn(monkeypatch):
+    try:
+        verified()
+    except RuntimeError as err:
+        pytest.skip(str(err))
+    original = workshop.furnish
+
+    def furnish(root, number, seed):
+        names = original(root, number, seed)
+        root.find("worldbody/body[@name='jigA']").set("quat", "0 0 0 1")
+        return names
+
+    monkeypatch.setattr(workshop, "furnish", furnish)
+    rig = Rig(28)
+    try:
+        workshop._transfer(rig, "jigA", workshop.STATION, 0.0, workshop.TABLE)
+        assert rig.d.body("jigA").xmat[0] < -0.996
+        assert workshop._placed(rig, "jigA", workshop.STATION, 0.0, workshop.TABLE)
+        assert not rig.collisions
+    finally:
+        rig.close()
+
+
+@pytest.mark.mujoco
 def test_out_of_order_workshop_batch():
     try:
         verified()

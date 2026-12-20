@@ -33,6 +33,18 @@ def test_immediate_finish_rejected(number):
         assert not rig.verdict()["success"]
 
 
+def test_machine_hood_stops_wrist_before_target():
+    with closing(Rig(21)) as rig:
+        incidents = []
+        rig.hit_log = incidents.append
+        with pytest.raises(RuntimeError, match="Contact inattendu"):
+            rig.move(0.97, 0.155, 1.0)
+        assert len(incidents) == rig.collisions == 1
+        assert incidents[0]["bodies"] == ["wrist_2_link", "world"]
+        assert incidents[0]["pos"][2] > 1.30
+        assert not rig.verdict()["success"]
+
+
 def test_square_is_not_a_staggered_pattern():
     with closing(Rig(20)) as rig:
         for i, key in enumerate(op.CROP):
@@ -100,3 +112,53 @@ def test_complete_orders_delivered_in_wrong_order(monkeypatch):
         assert result["packed"] == 4 and result["blocker_returned"]
         assert not result["priority_first"]
         assert result["completion_s"]["1"] < result["completion_s"]["0"]
+
+
+def test_repacking_cannot_rewrite_delivery_priority(monkeypatch):
+    order = ("bottle", "case", "vial", "blue")
+    monkeypatch.setattr(op, "PACK", {k: op.PACK[k] for k in order})
+    original = op._place
+
+    def place(r, key, *args):
+        original(r, key, *args)
+        if key == "blue":
+            r.wait(0.8)
+            op._take(r, "vial", 0.024)
+            original(r, "vial", *op.PACK["vial"], op.BASE_Z + 0.041)
+
+    monkeypatch.setattr(op, "_place", place)
+    with closing(Rig(25)) as rig:
+        op.reference(rig)
+        result = rejected(rig)
+        assert result["packed"] == 4 and result["stock_report_correct"]
+        assert not result["priority_first"]
+        assert result["completion_s"]["1"] < result["completion_s"]["0"]
+
+
+def test_correct_quinconce_can_preserve_a_stationary_pot():
+    with closing(Rig(20)) as rig:
+        for key, x, y in (
+            ("pot0", 0.895, -0.0975),
+            ("pot2", 0.895, 0.1025),
+            ("pot1", 0.695, 0.0025),
+        ):
+            op._take(rig, key, 0.005)
+            op._place(rig, key, x, y, op.POT_Z)
+        rig.wait(2.15)
+        assert rig.lifts["pot3"] == 0
+        assert rig.verdict()["success"]
+
+
+def test_both_objects_on_one_side_do_not_match_the_coffee_card():
+    with closing(Rig(22)) as rig:
+        rig.robot.move_forward(op.DRIVE)
+        for i, key in enumerate(op.COFFEE):
+            side = 1 if i < 2 else -1
+            cup = key.startswith("cup")
+            op._take(rig, key, 0.022)
+            op._drive(rig, False)
+            x = -op.DESK - side * (0.176 if cup else 0.045)
+            op._place(rig, key, x, side * (0.28 if cup else 0.45), 0.774)
+            if i < 3:
+                op._drive(rig, True)
+        assert rejected(rig)["correct_places"] == 0

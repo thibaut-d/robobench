@@ -19,6 +19,21 @@ def score(folder: Path, state: Data) -> Data:
         json.loads(line)
         for line in (folder / "truth.jsonl").read_text(encoding="utf-8").splitlines()
     ]
+    outcome = _verdict(folder, state, history)
+    if state.get("protocol") == "v3":
+        from .science.grading import RUBRIC, evidence, grade
+
+        run = state | outcome
+        metrics = outcome["metrics"]
+        metrics.update(evidence(run, history))
+        outcome["grading"] = dict(
+            rubric=RUBRIC,
+            **grade(run["mission"], run["success"], run["status"], run["collisions"], metrics),
+        )
+    return outcome
+
+
+def _verdict(folder: Path, state: Data, history: list[Data]) -> Data:
     truth = history[-1]
     result: Data = {
         "sim_seconds": truth["time"] - history[0]["time"],
@@ -40,9 +55,11 @@ def score(folder: Path, state: Data) -> Data:
                 return result | dict(
                     success=None, metrics=metrics, reason="Perturbation incomplète"
                 )
-            if state["answer"] is None and not metrics.get("human_hit"):
+            reason = "Objectif atteint" if ok else "Critères non satisfaits"
+            if state["answer"] is None:
                 ok = False if state["status"] in ("abandoned", "budget") else None
-            return result | dict(success=ok, metrics=metrics)
+                reason = state["status"]
+            return result | dict(success=ok, metrics=metrics, reason=reason)
         if n == 23:
             n = 20
     if n >= 11:

@@ -10,10 +10,11 @@ from pathlib import Path
 from statistics import fmean
 from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from robobench.v3.catalog import CATALOG, MODULES, details
 
+from . import grading
 from .missions import MISSIONS
 
 # Frozen scoring scope. Do not silently include future missions in historical scores.
@@ -133,6 +134,7 @@ V3_MEASURES = {
         "fallen",
     },
     26: {
+        "delivery_ok",
         "loaded",
         "braked",
         "stroke_m",
@@ -143,6 +145,7 @@ V3_MEASURES = {
         "violation",
     },
     27: {
+        "ripe_grasps",
         "packed",
         "cut",
         "cycles",
@@ -154,7 +157,7 @@ V3_MEASURES = {
         "dropped",
         "plant_hit",
     },
-    28: {"accepted", "isolated", "violation", "regrasps"},
+    28: {"accepted", "isolated", "violation", "regrasps", "delivery_ok"},
     29: {"cells", "stable_seconds", "max_error_mm", "stable_peak_mm", "collapses", "regrips"},
 }
 
@@ -163,6 +166,12 @@ def _measures(mission: int) -> set[str]:
     if mission in TASKS:
         return MEASURES
     return ROOM_MEASURES if mission == 20 else CHALLENGE_MEASURES
+
+
+def _allowed(n: int, v3: bool) -> set[str]:
+    if not v3:
+        return _measures(n)
+    return (V3_MEASURES[n] if n >= 20 else _measures(n)) | grading.EVIDENCE
 
 
 type Row = dict[str, Any]
@@ -231,11 +240,30 @@ class Entry(Record):
     @model_validator(mode="after")
     def check_result(self) -> Self:
         v3 = isinstance(self, EntryV3)
-        allowed = (
-            V3_MEASURES[self.mission] if v3 and self.mission >= 20 else _measures(self.mission)
-        )
+        allowed = _allowed(self.mission, v3)
         if set(self.metrics) - allowed:
             raise ValueError("Métrique hors protocole")
+        if v3:
+            for key in ("handling_ok", "delivery_ok", "human_hit", "invalid"):
+                if key in self.metrics and type(self.metrics[key]) is not bool:
+                    raise ValueError(f"Indicateur invalide {key}")
+            for key in (
+                "contact_episodes",
+                "extended_episodes",
+                "ripe_grasps",
+                "wall_pieces",
+                "drops",
+                "damaged",
+                "forbidden_contacts",
+                "collapses",
+                "torn",
+                "off_target",
+                "stem_contacts",
+            ):
+                if key in self.metrics and (
+                    type(self.metrics[key]) is not int or self.metrics[key] < 0
+                ):
+                    raise ValueError(f"Compteur invalide {key}")
         if v3 and self.mission in MODULES:
             if self.success and self.collisions != 0:
                 raise ValueError("Réussite v3 sans preuve d'absence de collision")
@@ -309,9 +337,9 @@ def tasks(version: Version) -> tuple[int, ...]:
     raise ValueError("Version de protocole inconnue")
 
 
-def protocol_id(version: Version = "robobench-v1") -> str:
+def protocol_id(version: Version = "robobench-v1", *, binary: bool = False) -> str:
     if version == "robobench-v3":
-        return digest(
+        original = digest(
             dict(
                 version=version,
                 skills=SKILLS_V3,
@@ -322,6 +350,11 @@ def protocol_id(version: Version = "robobench-v1") -> str:
                     for seed in VARIANTS
                 ],
             )
+        )
+        if binary:
+            return original
+        return digest(
+            (original, grading.RUBRIC, Path(grading.__file__).read_text(encoding="utf-8"))
         )
     definitions = [asdict(MISSIONS[i]) for i in tasks(version)]
     if version == "robobench-v1":
@@ -353,6 +386,11 @@ class Archive(Record):
     seeds: list[int]
     repeat: Positive
     entries: list[EntryV3 | Entry]
+    _graded: bool = PrivateAttr(default=False)
+
+    @property
+    def graded(self) -> bool:
+        return self._graded
 
     @model_validator(mode="after")
     def consistent(self) -> Self:
@@ -360,7 +398,11 @@ class Archive(Record):
             self.version == "robobench-v2"
             and (self.revision, self.protocol_sha256) in HISTORICAL_V2
         )
-        if not historical and self.protocol_sha256 != protocol_id(self.version):
+        current = historical or self.protocol_sha256 == protocol_id(self.version)
+        self._graded = self.version == "robobench-v3" and current
+        if self.version == "robobench-v3" and not current:
+            historical = self.protocol_sha256 == protocol_id(self.version, binary=True)
+        if not historical and not current:
             raise ValueError("Version des missions différente")
         if any(isinstance(s, EntryV3) != (self.version == "robobench-v3") for s in self.entries):
             raise ValueError("Versions de protocole mélangées")
@@ -447,17 +489,14 @@ def trial(folder: Path, version: Version = "robobench-v1") -> tuple[Setup, Entry
         for k in Entry.model_fields
         if k not in {"source_sha256", "metrics", "status"}
     }
-    allowed = V3_MEASURES[n] if v3 and n >= 20 else _measures(n)
+    allowed = _allowed(n, v3)
+    metrics = grading.measured(folder, result) if v3 else result.get("metrics", {})
     if v3:
         fields["protocol"] = "v3"
     entry = (EntryV3 if v3 else Entry)(
         **fields,
         source_sha256=hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest(),
-        metrics={
-            k: v
-            for k, v in result.get("metrics", {}).items()
-            if k in allowed and (not v3 or v is not None)
-        },
+        metrics={k: v for k, v in metrics.items() if k in allowed and (not v3 or v is not None)},
         status=result.get("status", "interrupted"),
     )
     return setup, entry
@@ -506,6 +545,7 @@ def collect(
 
 def scores(a: Archive) -> Row:
     records = a.entries
+    graded = a.graded
     scope = tasks(a.version)
     v2 = a.version == "robobench-v2"
     v3 = a.version == "robobench-v3"
@@ -518,11 +558,29 @@ def scores(a: Archive) -> Row:
         for n, group in by_mission.items()
         if len(group) == len(a.seeds) * a.repeat and all(r.success is not None for r in group)
     }
+    values = rates
+    extra: Row = {}
+    if graded:
+        components = {
+            r.source_sha256: grading.grade(r.mission, r.success, r.status, r.collisions, r.metrics)
+            for r in records
+        }
+        values = {}
+        for n in rates:
+            points = [components[r.source_sha256]["points"] for r in by_mission[n]]
+            if None not in points:
+                values[n] = fmean(points)
+        complete = complete and len(values) == len(scope)
+        extra = dict(
+            rubric=grading.RUBRIC,
+            breakdown=components,
+            graded=sum(c["points"] is not None for c in components.values()),
+        )
     axes: dict[str, float | None] = dict.fromkeys(AXES_V3 if v3 else AXES_V2 if v2 else AXES)
     if complete:
         skills = SKILLS_V3 if v3 else SKILLS_V2 if v2 else SKILLS
         for key, group in skills.items():
-            axes[key] = fmean(rates[n] for n in group)
+            axes[key] = fmean(values[n] for n in group)
         if v2:
             challenges = [r for r in records if r.mission not in TASKS]
             if all("damaged" in r.metrics for r in challenges):
@@ -555,13 +613,15 @@ def scores(a: Archive) -> Row:
         scored=scored,
         successes=sum(r.success is True for r in records),
         unscored=len(records) - scored,
-        score=fmean(rates.values()) if complete else None,
+        score=fmean(values.values()) if complete else None,
+        **extra,
         axes=axes,
         missions={
             str(n): dict(
                 observed=len(group),
                 successes=sum(r.success is True for r in group),
                 rate=rates.get(n),
+                **({"points": values.get(n)} if graded else {}),
             )
             for n, group in by_mission.items()
         },

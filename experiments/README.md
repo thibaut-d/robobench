@@ -1,5 +1,17 @@
 # Registre des expériences
 
+## 19 décembre 2026 · Premier lot Astra v3
+
+[Pépinière, dévracage, récolte et mur](2026-12-19-pilote-v3-astra/) ont chacun fait l’objet d’un essai en assistance C, raisonnement élevé, graine 42. La relecture v3.1 donne une moyenne de 89,75/100 pour ces quatre missions et zéro succès strict. Le barème a été établi après les essais.
+
+## 19 décembre 2026 · Consignes dans le prompt
+
+Les [essais des missions 20 et 28 sans fiches imprimées](2026-12-19-consignes-v3/) couvrent les deux graines. Les captures de l’audit précédent correspondent aux scènes avec fiches.
+
+## 19 décembre 2026 · Audit contradictoire v3
+
+Les [contrôles sur les deux graines](2026-12-19-audit-v3/) portent sur les neuf ajouts. Ils incluent des essais de manipulation incorrecte, de lecture des fiches et de récupération du mur. Aucun résultat de modèle.
+
 ## 19 décembre 2026 · Plein champ et usine
 
 La [qualification des six scènes remaniées](2026-12-19-champ-usine/) vérifie les prises basses en plein champ, le dévracage dans une machine, la préparation sur rayonnage, la palettisation et le poste d’assemblage. Les essais initiaux sur table restent archivés sous leur empreinte d’origine.
