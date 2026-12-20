@@ -20,6 +20,7 @@ from .science import MISSIONS
 from .v3 import __main__ as reference
 from .v3.catalog import CATALOG
 from .v3.catalog import SCENES as NEW_SCENES
+from .v4 import catalog as v4
 
 
 def doctor() -> None:
@@ -46,7 +47,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor")
     listing = sub.add_parser("missions")
-    reference.configure(sub.add_parser("reference", help="Parcours physiques v3 sans modèle"))
+    reference.configure(sub.add_parser("reference", help="Parcours physiques v3 et v4 sans modèle"))
     qualify = sub.add_parser("qualify", help="Tests locaux scriptés, aucun modèle IA")
     qualify.add_argument("--suite", choices=("core", "physics", "all"), default="all")
     qualify.add_argument("--repeat", type=int, default=1)
@@ -69,7 +70,7 @@ def main() -> None:
     archive.add_argument("--revision", default="unknown")
     archive.add_argument(
         "--version",
-        choices=("robobench-v1", "robobench-v2", "robobench-v3", "robobench-v3.2"),
+        choices=("robobench-v1", "robobench-v2", "robobench-v3", "robobench-v3.2", "robobench-v4"),
         default="robobench-v1",
     )
     scores = sub.add_parser("scores", help="Recalculer ou comparer des archives publiques")
@@ -80,7 +81,9 @@ def main() -> None:
     rep.add_argument("--out", type=Path, default=Path("reports"))
     sim = sub.add_parser("sim")
     sim.add_argument(
-        "--scene", choices=(*SCENES, *CHALLENGES, *NEW_SCENES, protocol32.SCENE), default="fixed"
+        "--scene",
+        choices=(*SCENES, *CHALLENGES, *NEW_SCENES, protocol32.SCENE, *v4.SCENES),
+        default="fixed",
     )
     sim.add_argument("--headless", action="store_true")
     tutorial = sub.add_parser("tutorial")
@@ -125,7 +128,7 @@ def main() -> None:
     bench.add_argument("--config", type=Path, default=Path("config/models.toml"))
     bench.add_argument("--missions", nargs="+", type=int, choices=tuple(CATALOG), default=[1])
     for p in (listing, bench, native, astra, codex):
-        p.add_argument("--version", choices=("v2", "v3", "v3.2"), default="v2")
+        p.add_argument("--version", choices=("v2", "v3", "v3.2", "v4"), default="v2")
     bench.add_argument("--repeat", type=int, default=1)
     bench.add_argument("--max-requests", type=int)
     bench.add_argument("--allow-remote", action="store_true")
@@ -158,21 +161,23 @@ def main() -> None:
                 parser.error("Indiquer --isaac ou ISAAC_ROOT (installation binaire Isaac Sim 6.2)")
             options.isaac = Path(root)
     targets = getattr(options, "missions", [getattr(options, "mission", 0)])
+    latest = getattr(options, "version", "v2") == "v4"
     v32 = getattr(options, "version", "v2") == "v3.2"
     v3 = (
-        v32
+        latest
+        or v32
         or getattr(options, "version", "v2") == "v3"
-        or getattr(options, "scene", "") in (*NEW_SCENES, protocol32.SCENE)
+        or getattr(options, "scene", "") in (*NEW_SCENES, protocol32.SCENE, *v4.SCENES)
     )
     if not v3 and any(n > 20 for n in targets):
-        parser.error("Indiquer --version v3 ou --version v3.2 pour cette mission")
+        parser.error("Indiquer --version v3, v3.2 ou v4 pour cette mission")
     if v3 and options.cmd != "missions":
         if (
             getattr(options, "engine", "mujoco") != "mujoco"
             or options.seed not in (42, 43)
             or options.seed + getattr(options, "repeat", 1) > 44
         ):
-            parser.error("La v3 requiert MuJoCo et --seed 42 ou 43")
+            parser.error("Les versions v3 et v4 requièrent MuJoCo et --seed 42 ou 43")
     elif any(n > 10 for n in targets) or getattr(options, "scene", "") in CHALLENGES:
         if getattr(options, "engine", "mujoco") != "mujoco":
             parser.error("Les scènes 11 à 20 nécessitent MuJoCo")
@@ -306,7 +311,9 @@ def main() -> None:
                 )
             )
         case "missions":
-            for n, m in (protocol32.CATALOG if v32 else CATALOG if v3 else MISSIONS).items():
+            for n, m in (
+                v4.CATALOG if latest else protocol32.CATALOG if v32 else CATALOG if v3 else MISSIONS
+            ).items():
                 print(f"{n}. {m.prompt} ({m.max_actions} actions, {m.max_seconds} s)")
         case "scores" | "archive":
             from .science.archive import Archive, collect

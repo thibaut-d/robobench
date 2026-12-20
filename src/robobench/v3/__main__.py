@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from robobench.launch import hardware
-from robobench.protocol32 import SCENE, details
+from robobench.protocol32 import SCENE
+from robobench.v4.catalog import details
 
 from .catalog import MODULES
 
@@ -21,6 +22,11 @@ def dump(obj: Any) -> str:
 def run(
     number: int, seed: int, out: Path, images: bool = False, version: str = "v3"
 ) -> dict[str, Any]:
+    if version == "v4":
+        from robobench.v4 import record
+
+        if number in record.MODULES:
+            return record.run(number, seed, out, images)
     from robobench.cafe import scene
     from robobench.cafe.runtime import Cafe
 
@@ -118,10 +124,8 @@ def preview(r: Any, out: Path, phase: str) -> None:
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--version", choices=("v3", "v3.2"), default="v3")
-    parser.add_argument(
-        "--mission", type=int, choices=list(MODULES), nargs="+", default=list(MODULES)
-    )
+    parser.add_argument("--version", choices=("v3", "v3.2", "v4"), default="v3")
+    parser.add_argument("--mission", type=int, choices=list(MODULES), nargs="+", default=None)
     parser.add_argument("--seed", type=int, choices=(42, 43), default=42)
     parser.add_argument("--out", type=Path)
     parser.add_argument(
@@ -131,10 +135,13 @@ def configure(parser: argparse.ArgumentParser) -> None:
 
 def launch(args: argparse.Namespace) -> None:
     from robobench.launch import directory
+    from robobench.v4.catalog import MODULES as NEW
 
     from .report import write
 
-    out = args.out or directory(Path("reports/v3"))
+    if args.mission is None:
+        args.mission = list(NEW if args.version == "v4" else MODULES)
+    out = args.out or directory(Path("reports") / args.version)
     if len(set(args.mission)) != len(args.mission) or (out.exists() and any(out.iterdir())):
         raise SystemExit(
             "Rapport déjà présent ou mission répétée. Choisir une nouvelle destination."

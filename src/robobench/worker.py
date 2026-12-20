@@ -33,6 +33,7 @@ class Trace:
         self.moved = False
         self.poses: BinaryIO | None = None
         self.last_time = 0.0
+        self.indicators: dict[str, list[float]] | None = None
         self.colors = palette(cfg["seed"]) if cfg["scene"] == "room" else None
 
     def sample(self, sim: Simulator, force: bool = False) -> None:
@@ -51,12 +52,21 @@ def create(cfg: Data, trace: Trace) -> Simulator:
         from robobench.mj import Simulator as MuJoCo
         from robobench.protocol32 import SCENE
         from robobench.v3.catalog import SCENES
+        from robobench.v4.catalog import SCENES as V4
 
         def save_pose(robot: MuJoCo) -> None:
             if trace.poses:
                 trace.last_time = float(robot.d.time)
                 trace.poses.write(struct.pack("<d", robot.d.time))
                 trace.poses.write(robot.d.qpos.astype("<f8", copy=False).tobytes())
+                if cfg["scene"] in V4:
+                    names = getattr(getattr(robot, "task", None), "LIGHTS", ())
+                    colors = {k: robot.m.geom(k).rgba.tolist() for k in names}
+                    if colors != trace.indicators:
+                        append(
+                            trace.path.parent / "lights.jsonl", time=trace.last_time, rgba=colors
+                        )
+                        trace.indicators = colors
 
         class TracedMuJoCo(MuJoCo):
             def step(self) -> None:
@@ -65,7 +75,7 @@ def create(cfg: Data, trace: Trace) -> Simulator:
                 trace.sample(self)
 
         robot: MuJoCo
-        if cfg["scene"] in SCENES or cfg["scene"] == SCENE:
+        if cfg["scene"] in V4 or cfg["scene"] in SCENES or cfg["scene"] == SCENE:
             from robobench.v3.runtime import Rig
 
             class TracedRig(Rig):
@@ -76,7 +86,17 @@ def create(cfg: Data, trace: Trace) -> Simulator:
                     save_pose(self)
 
             rig: Rig
-            if cfg["scene"] == SCENE:
+            if cfg["scene"] in V4:
+                from robobench.v4.runtime import Rig as Workcell
+
+                class TracedCell(Workcell):
+                    def step(self) -> None:
+                        if not self.failed:
+                            super().step()
+                            save_pose(self)
+
+                rig = TracedCell(V4[cfg["scene"]], cfg["seed"])
+            elif cfg["scene"] == SCENE:
                 from robobench.cafe.runtime import Cafe
 
                 class TracedCafe(Cafe):
@@ -189,7 +209,7 @@ def run(cfg: Data) -> None:
                         if remaining > 0:
                             time.sleep(remaining)
                 if isolated and sim.is_running():
-                    v3 = cfg["scene"].startswith("v3-")
+                    v3 = cfg["scene"].startswith(("v3-", "v4-"))
                     settle = 2.15 if v3 or cfg["scene"] in CHALLENGES else 0.65
                     target = sim.snapshot()["time"] + (5.15 if cfg["scene"] == "v3-29" else settle)
                     while sim.snapshot()["time"] < target and not getattr(sim, "failed", None):
@@ -212,7 +232,7 @@ def run(cfg: Data) -> None:
                         # The safety stop already latched the contact. Preserve distance,
                         # timing and the other diagnostics without advancing the simulation.
                         verdict = sim.verdict()
-                        if sim.number in (26, 28):
+                        if sim.number in (26, 28) and not cfg["scene"].startswith("v4-"):
                             from robobench.science.grading import delivery_ok
 
                             verdict["delivery_ok"] = delivery_ok(sim)

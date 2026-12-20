@@ -1,5 +1,91 @@
 # Journal de reprise · 20 décembre 2026
 
+## 20 décembre · Qualification v4
+
+Voir [les cinq scénarios et les commandes de rendu](v4.md). La v4 réutilise
+le café de la v3.2 et possède ses propres empreintes pour les cinq remplacements.
+Le contrôleur de référence a réussi les cinq scènes sous MuJoCo sur les graines 42 et 43.
+Sur la graine 43, le premier essai du chariot a déclenché l’arrêt de protection
+au contact du rail à 2,612 s. Le contrôleur déplie maintenant la pince au-dessus
+du convoyeur avant d’atteindre la boisson éloignée. Le second parcours a réussi
+en 117 commandes sans modifier la scène ni les protections. Les traces restent
+locales. Aucune campagne IA lancée.
+
+Les cinq MP4 de la graine 42 ont été décodés et la galerie vérifiée avec
+les empreintes de la scène, des poses, du verdict et du film. Le repiquage
+rejoué à graine identique donne les mêmes 7 762 poses. Les deux fiches du
+pilote v3.1 passent `scores --check`. Ruff, formatage et mypy passent.
+La qualification `--suite core` a validé 217 tests. La suite complète,
+démarrée avant la correction du libellé HTML et l’ajout de `tests/test_v4.py`,
+a donné 302 réussites, un échec sur la mention du barème historique et trois
+tests NVIDIA ignorés faute de `ISAAC_ROOT`. Après correction, la commande
+`uv run --locked pytest tests/test_grading.py::test_report_regrades_an_old_trial_without_writing_to_it tests/test_v4.py`
+a validé les dix tests, y compris le démarrage du moteur isolé et le refus
+d’une commande simplement déclarée. Les tests de la presse, du tour et du
+chariot faisaient déjà partie de la suite complète.
+
+## 20 décembre · Consommation des rendus de revue
+
+Utiliser [le montage de revue](videos.md#revue-des-références-v32) depuis
+la racine. Le lanceur `build/reviewfilm.py` délègue à `robobench.reviewfilm`.
+Un seul rendu à la fois par défaut entre sessions, avec un verrou par
+scène et reprise par empreintes. La limite la plus basse des sessions
+partageant le même répertoire de verrous s’applique. Les suites pytest MuJoCo
+se réservent séparément une place commune.
+
+L’[audit vidéo](audit-video.md) donne les mesures sur les missions 8, 24
+et 28. Les trois MP4 et l’extrait complémentaire du café sont identiques
+avant et après. Les 20 026 poses et les voyants relus concordent avec les
+tableaux d’origine. La reprise d’une copie du film 8 a préservé son empreinte.
+Aucun rendu complet, changement de simulation ou lancement de campagne.
+
+Ruff, formatage et mypy passent. La qualification `qualify --suite core`
+réussit ses 211 tests. Les 29 tests ciblés de vidéo, de transport de photo
+et d’archives hors MuJoCo en font partie. Les trois tests Isaac Sim sont
+ignorés faute de `ISAAC_ROOT`. Une autre session exécutait déjà la suite
+physique. Aucune seconde suite complète n’a été lancée pour cet audit.
+
+Le [test à deux sessions](audit-video.md#deux-sessions-simultanées) a produit
+un seul encodage par scène sur les quatre extraits. Après une erreur Windows
+au chargement de MuJoCo, la reprise a réutilisé les résultats validés et
+les deux encodeurs ont travaillé ensemble pendant 6,33 s. Pic privé observé
+de 1 379,5 Mio pour le groupe. Aucun processus du test restant.
+
+La [comparaison avec une place](audit-video.md#comparaison-des-limites-entre-les-deux-sessions)
+confirme une limite globale de un rendu entre deux sessions. Aucun
+chevauchement, aucun doublon. Le pic privé passe à 722,6 Mio (−47,6 %).
+Le pic CPU du groupe atteint 22,7 % contre 21,5 % à deux places.
+Les quatre extraits conservent leurs empreintes.
+
+Le [contrôle des limites différentes](audit-video.md#deux-limites-différentes)
+a reproduit puis corrigé le dépassement quand une session à deux places
+rejoignait une session à une place. La limite la plus basse s’applique
+pendant toute la commande de revue. Les deux sessions ont terminé avec
+un seul rendu simultané au maximum et aucun doublon. Le pic privé du
+groupe atteint 730,9 Mio. Un rendu v4 externe a prolongé l’attente.
+Après correction, `qualify --suite core` passe avec 215 tests. Les
+contrôles Ruff, formatage et mypy passent sur les fichiers concernés.
+Les contrôles globaux signalaient encore des erreurs hors de ce périmètre,
+notamment dans les fichiers v4 en cours de développement.
+
+Le [test à trois sessions](audit-video.md#trois-sessions-et-retour-à-deux-places)
+confirme le passage de deux à une place puis le retour à deux sans
+redémarrage. Les deux rendus déjà engagés ont terminé normalement.
+La deuxième place a été obtenue 268 ms après la sortie de la commande
+à une place. Sept demandes ont donné cinq extraits et deux réutilisations.
+Un test de régression couvre cette transition sans encodage.
+Les contrôles globaux Ruff, formatage et mypy passent désormais.
+Les 22 tests vidéo passent, ainsi que les 197 autres tests de la
+qualification `core`. La suite physique était déjà en cours ailleurs.
+
+Lors de l’[arrêt brutal de la session à une place](audit-video.md#arrêt-brutal-de-la-session-à-une-place),
+les deux places ont été réattribuées en 172 ms après la fin observée de
+Python. FFmpeg s’est terminé seul 872 ms après son parent. Les 14 verrous
+étaient libres à la fin. Aucun fichier partiel n’a été publié. Le fichier
+temporaire a été retiré du dossier de test après contrôle.
+Les 23 tests vidéo et les 197 autres tests de `core` passent, ainsi que
+Ruff, le formatage et mypy. La suite physique, déjà active, n’a pas été relancée.
+
 ## 20 décembre · Café pour deux intégré à la v3.2
 
 La [nouvelle scène du café](cafe.md) remplace uniquement la mission 22 avec

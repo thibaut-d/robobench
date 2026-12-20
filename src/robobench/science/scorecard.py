@@ -189,7 +189,14 @@ def render(series: list[Archive]) -> dict[str, str]:
     ):
         raise ValueError("Comparaison impossible entre protocoles différents")
     v2 = first.version != "robobench-v1"
-    v3 = first.version in ("robobench-v3", "robobench-v3.2")
+    from robobench.v4.catalog import TITLES
+
+    names = (
+        tuple(TITLES.get(i, name) for i, name in enumerate(NAMES_V3, 1))
+        if first.version == "robobench-v4"
+        else NAMES_V3
+    )
+    v3 = first.version in ("robobench-v3", "robobench-v3.2", "robobench-v4")
     setup = first.setup
     results = [scores(a) for a in series]
     if len(series) > 1:
@@ -254,7 +261,7 @@ def render(series: list[Archive]) -> dict[str, str]:
                 c = results[0]["breakdown"][entry.source_sha256]
                 progress = number(c["completion"] * 100) + " %" if "completion" in c else "—"
                 row = [
-                    f"{entry.mission} · {NAMES_V3[entry.mission - 1]}",
+                    f"{entry.mission} · {names[entry.mission - 1]}",
                     str(entry.seed),
                     progress,
                 ]
@@ -295,14 +302,14 @@ def render(series: list[Archive]) -> dict[str, str]:
     if graded:
         table(
             "Note sur 100",
-            [f"{i:02} · {name}" for i, name in enumerate(NAMES_V3, 1)],
+            [f"{i:02} · {name}" for i, name in enumerate(names, 1)],
             [[m["points"] for m in r["missions"].values()] for r in results],
         )
     table(
         "Réussite (%)",
         [
             f"{i:02} · {name}"
-            for i, name in enumerate(NAMES_V3 if v3 else NAMES_V2 if v2 else NAMES, 1)
+            for i, name in enumerate(names if v3 else NAMES_V2 if v2 else NAMES, 1)
         ],
         [[m["rate"] for m in r["missions"].values()] for r in results],
     )

@@ -23,7 +23,7 @@ _DIMENSIONS = (
     "request_limit",
 )
 _MEASURES = {
-    "points": "Note v3.1 ou v3.2 / 100",
+    "points": "Note v3.1, v3.2 ou v4 / 100",
     "actions": "Actions",
     "seconds": "Durée de mission (s)",
     "sim_seconds": "Durée simulée (s)",
@@ -84,10 +84,12 @@ def _read(path: Path) -> Row:
         or (run["success"] is not None and type(run["success"]) is not bool)
     ):
         raise ValueError(f"{path} : résultat non conforme")
-    if run["protocol"] in ("v3", "v3.2"):
+    if run["protocol"] in ("v3", "v3.2", "v4"):
+        from robobench.v4 import grading as grading4
+
         from . import grading, grading32
 
-        rules = grading32 if run["protocol"] == "v3.2" else grading
+        rules = {"v3": grading, "v3.2": grading32, "v4": grading4}[run["protocol"]]
 
         run["points"] = rules.grade(
             run["mission"],

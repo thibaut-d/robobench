@@ -1,5 +1,8 @@
 # Contribuer à RoboBench
 
+La [v4](docs/v4.md) remplace les missions 20, 21, 25, 26 et 28 de la v3.2.
+Vérifier leurs parcours avec `uv run --locked robobench reference --version v4 --seed 42` puis la graine 43. Conserver les traces, vidéos et galeries sous `reports/`. Réserver les 29 missions d’une même version aux comparaisons complètes.
+
 La balise `v3.1` fige les règles et les scènes du lot pilote. Pour un changement de barème, créer une nouvelle version et garder les archives existantes sous leur empreinte d’origine.
 
 Le [café de la v3.2](docs/cafe.md) se teste avec `uv run --locked robobench reference --version v3.2 --mission 22 --seed 42 --images` et la graine 43. Le catalogue `v3` conserve le café v3.1. Garder les campagnes séparées et vérifier le transport de la photo par `uv run --locked pytest tests/test_cafe.py`.

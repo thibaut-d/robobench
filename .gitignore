@@ -12,6 +12,9 @@ runs/
 reports/
 dist/
 build/
+!/build/
+/build/*
+!/build/reviewfilm.py
 .robobench/
 .vscode/
 .idea/

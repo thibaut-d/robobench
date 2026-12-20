@@ -42,7 +42,10 @@ def write(out: Path, reports: list[dict[str, Any]]) -> None:
     cards = []
     for r in reports:
         n = int(r["mission"])
-        label = f"{n} · {TITLES[n]}"
+        from robobench.v4.catalog import TITLES as V4_TITLES
+
+        title = V4_TITLES.get(n, TITLES[n]) if r["protocol"] == "v4" else TITLES[n]
+        label = f"{n} · {title}"
         state = (
             "Erreur"
             if "error" in r

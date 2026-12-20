@@ -8,10 +8,11 @@ import subprocess
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+from .film_io import encoder, jobs, render_stage, reserve
 
 ACTIONS = {
     "get_depth_at_pixel": "Mesure de profondeur",
@@ -154,6 +155,11 @@ def destination(out: Path) -> Path:
 
 
 def export(folder: Path, out: Path) -> Path:
+    with reserve("render", jobs()):
+        return _export(folder, out)
+
+
+def _export(folder: Path, out: Path) -> Path:
     target = destination(out)
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
@@ -162,8 +168,8 @@ def export(folder: Path, out: Path) -> Path:
     result = folder / "result.json"
     info = json.loads(result.read_text(encoding="utf-8")) if result.exists() else {}
     target.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=target.parent) as temp:
-        path = Path(temp) / "preview.mp4"
+    with render_stage(target.parent) as temp:
+        path = temp / "render.mp4"
         cmd = [
             ffmpeg,
             "-v",
@@ -194,13 +200,10 @@ def export(folder: Path, out: Path) -> Path:
             "+faststart",
             str(path),
         ]
-        with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
-            assert proc.stdin is not None
-            with proc.stdin:
-                for i, frame in enumerate(frames, 1):
-                    proc.stdin.write(slide(frame, i, len(frames), info).tobytes())
-            if proc.wait():
-                raise RuntimeError("Échec du montage FFmpeg")
+        with encoder(cmd) as pipe:
+            for i, frame in enumerate(frames, 1):
+                if pipe.write(slide(frame, i, len(frames), info).tobytes()) != 1280 * 720 * 3:
+                    raise OSError("Trame incomplète")
         with path.open("rb") as src, target.open("xb") as dst:
             shutil.copyfileobj(src, dst)
     return target
@@ -213,7 +216,14 @@ def main() -> None:
     args = parser.parse_args()
     try:
         print(export(args.folder, args.out))
-    except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+    except (
+        OSError,
+        ValueError,
+        RuntimeError,
+        KeyError,
+        TypeError,
+        subprocess.SubprocessError,
+    ) as exc:
         parser.error(str(exc))
 
 

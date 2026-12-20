@@ -6,6 +6,14 @@ RoboBench mesure ce qu’un modèle multimodal généraliste peut faire aux comm
 
 ## Tester le benchmark sans IA
 
+La [v4](docs/v4.md) conserve 29 missions et remplace cinq scènes par le
+repiquage en plein champ, le chargement d’un tour, la préparation de colis de
+parapharmacie, la livraison en magasin et l’assemblage de galets.
+Après préparation des assets, lancer les cinq parcours de référence avec
+`uv run --locked robobench reference --version v4 --seed 42 --images`.
+Le [guide v4](docs/v4.md) explique comment exporter les trois vues synchronisées,
+rejouer la graine 43 et examiner les critères de chaque mission.
+
 La **v3.2** remplace la mission 22 par le [café pour deux en salle à manger](docs/cafe.md).
 Le robot doit transporter douze objets du buffet et reproduire une photo de la
 table dressée. Les 28 autres missions restent identiques. Pour conserver
