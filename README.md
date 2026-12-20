@@ -6,6 +6,16 @@ RoboBench mesure ce qu’un modèle multimodal généraliste peut faire aux comm
 
 ## Tester le benchmark sans IA
 
+La **v3.2** remplace la mission 22 par le [café pour deux en salle à manger](docs/cafe.md).
+Le robot doit transporter douze objets du buffet et reproduire une photo de la
+table dressée. Les 28 autres missions restent identiques. Pour conserver
+le café et le barème historiques v3.1, utiliser `--version v3`.
+
+```powershell
+uv run --locked robobench missions --version v3.2
+uv run --locked robobench reference --version v3.2 --mission 22 --seed 42 --images
+```
+
 La [v2](docs/extension.md) couvre **20 missions** sur MuJoCo. Elle conserve les dix missions v1 et ajoute des prises entre des obstacles, le dépilement, la lecture d’étiquettes et le rangement d’une chambre. La dernière consigne est « Range la chambre. »
 
 La [v3](docs/qualification-v3.md) porte le parcours à **29 missions**. Les neuf nouvelles épreuves ont chacune une solution physique vérifiée avec le contrôleur de référence sous MuJoCo. La chambre historique devient la mission 23. Les commandes historiques conservent la numérotation v2 par défaut. [Voir les scènes de plein champ et d’usine](experiments/2026-12-19-champ-usine/).

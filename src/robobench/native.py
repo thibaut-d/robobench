@@ -13,7 +13,7 @@ from .benchmark import score
 from .ipc import Client, RobotError
 from .journal import append, save
 from .launch import EngineName, directory, hardware, session
-from .v3.catalog import details
+from .protocol32 import SCENE, details
 
 BEGIN = {
     "name": "begin",
@@ -169,6 +169,12 @@ class Trial:
                 latency=time.monotonic() - start,
             )
             if initial:
+                if self.task.scene == SCENE:
+                    from .cafe.brief import briefing
+
+                    result.update(
+                        reference_image=briefing()["image"], image_order=["reference", "mast"]
+                    )
                 result.update(
                     mission=self.task.prompt,
                     max_actions=self.task.max_actions,

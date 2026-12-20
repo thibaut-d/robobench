@@ -1,5 +1,18 @@
 # Journal de reprise · 20 décembre 2026
 
+## 20 décembre · Café pour deux intégré à la v3.2
+
+La [nouvelle scène du café](cafe.md) remplace uniquement la mission 22 avec
+`--version v3.2`. La v3.1 reste accessible avec `--version v3`. Les deux lots
+historiques produisent les mêmes rapports au recalcul. Service physique
+réussi sur les graines 42 et 43 avec 12 placements et aucun contact interdit. Le test
+complémentaire vérifie le rejet d'un service partiel et d'une trace tronquée.
+Le test MCP local transmet la photo puis la vue réelle du mât, soumet un
+service vide et vérifie la note nulle et l'isolation des archives. Le serveur
+charge la consigne sans importer le moteur physique.
+Le MP4 local a été décodé intégralement et les vues embarquées ont été comparées
+aux caméras MuJoCo sur six instants du film. Aucune campagne IA.
+
 ## 20 décembre · Deuxième lot Astra terminé
 
 Les [cinq essais](../experiments/2026-12-20-lot2-astra/) ont un verdict.

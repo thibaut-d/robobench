@@ -43,9 +43,14 @@ def create(robot: Endpoint) -> Server[Any]:
                 structuredContent={"error": str(exc)},
             )
         image = data.pop("image", None)
+        reference = data.pop("reference_image", None)
         result = t.CallToolResult(
             content=[t.TextContent(type="text", text=json.dumps(data))], structuredContent=data
         )
+        if reference:
+            result.content.append(
+                t.ImageContent(type="image", data=reference, mimeType="image/png")
+            )
         if image:
             result.content.append(t.ImageContent(type="image", data=image, mimeType="image/png"))
         return result

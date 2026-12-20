@@ -23,7 +23,7 @@ _DIMENSIONS = (
     "request_limit",
 )
 _MEASURES = {
-    "points": "Note v3.1 / 100",
+    "points": "Note v3.1 ou v3.2 / 100",
     "actions": "Actions",
     "seconds": "Durée de mission (s)",
     "sim_seconds": "Durée simulée (s)",
@@ -84,15 +84,17 @@ def _read(path: Path) -> Row:
         or (run["success"] is not None and type(run["success"]) is not bool)
     ):
         raise ValueError(f"{path} : résultat non conforme")
-    if run["protocol"] == "v3":
-        from .grading import grade, measured
+    if run["protocol"] in ("v3", "v3.2"):
+        from . import grading, grading32
 
-        run["points"] = grade(
+        rules = grading32 if run["protocol"] == "v3.2" else grading
+
+        run["points"] = rules.grade(
             run["mission"],
             run["success"],
             run.get("status", "interrupted"),
             run.get("collisions"),
-            measured(path.parent, run),
+            rules.measured(path.parent, run),
         )["points"]
     for key in _MEASURES:
         value = run.get(key)

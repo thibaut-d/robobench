@@ -19,6 +19,7 @@ build/
 .mcp.json
 *.usd*
 *.png
+!src/robobench/cafe/reference.png
 *.jpg
 *.gguf
 MUJOCO_LOG.TXT

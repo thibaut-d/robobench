@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 
 from .api import Data, Level
 from .journal import save
-from .v3.catalog import details
+from .protocol32 import details
 
 MODEL = "gpt-6.3-astra"
 MODELS = (MODEL, "gpt-6.2-sol")

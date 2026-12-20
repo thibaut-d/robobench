@@ -7,18 +7,19 @@ from collections import Counter
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
-from statistics import fmean
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
-from robobench.v3.catalog import CATALOG, MODULES, details
+from robobench import protocol32
+from robobench.protocol32 import details
+from robobench.v3.catalog import CATALOG, MODULES
 
-from . import grading
+from . import grading, grading32
 from .missions import MISSIONS
 
 # Frozen scoring scope. Do not silently include future missions in historical scores.
-type Version = Literal["robobench-v1", "robobench-v2", "robobench-v3"]
+type Version = Literal["robobench-v1", "robobench-v2", "robobench-v3", "robobench-v3.2"]
 TASKS = tuple(range(1, 11))
 TASKS_V2 = tuple(range(1, 21))
 VARIANTS = (42, 43)
@@ -240,7 +241,14 @@ class Entry(Record):
     @model_validator(mode="after")
     def check_result(self) -> Self:
         v3 = isinstance(self, EntryV3)
-        allowed = _allowed(self.mission, v3)
+        modern = isinstance(self, EntryV3) and self.protocol == "v3.2"
+        allowed = (
+            grading32.MEASURES if modern and self.mission == 22 else _allowed(self.mission, v3)
+        )
+        if modern and self.mission == 22:
+            note = grading32.grade(22, self.success, self.status, self.collisions, self.metrics)
+            if self.success and note["points"] != 100:
+                raise ValueError("Mesures du café absentes")
         if set(self.metrics) - allowed:
             raise ValueError("Métrique hors protocole")
         if v3:
@@ -310,14 +318,17 @@ class Entry(Record):
             raise ValueError("Erreur technique avec verdict")
         if (
             self.actions is not None
-            and self.actions > (CATALOG if v3 else MISSIONS)[self.mission].max_actions
+            and self.actions
+            > (protocol32.CATALOG if modern else CATALOG if v3 else MISSIONS)[
+                self.mission
+            ].max_actions
         ):
             raise ValueError("Budget d’actions incohérent")
         return self
 
 
 class EntryV3(Entry):
-    protocol: Literal["v3"]
+    protocol: Literal["v3", "v3.2"]
     mission: Annotated[int, Field(ge=1, le=29)]
 
 
@@ -332,12 +343,21 @@ def tasks(version: Version) -> tuple[int, ...]:
         return TASKS
     if version == "robobench-v2":
         return TASKS_V2
-    if version == "robobench-v3":
+    if version in ("robobench-v3", "robobench-v3.2"):
         return tuple(CATALOG)
     raise ValueError("Version de protocole inconnue")
 
 
 def protocol_id(version: Version = "robobench-v1", *, binary: bool = False) -> str:
+    if version == "robobench-v3.2":
+        return digest(
+            (
+                version,
+                protocol_id("robobench-v3"),
+                [details(22, seed, "mujoco", "v3.2")[1] for seed in VARIANTS],
+                Path(grading32.__file__).read_text(encoding="utf-8"),
+            )
+        )
     if version == "robobench-v3":
         original = digest(
             dict(
@@ -399,12 +419,17 @@ class Archive(Record):
             and (self.revision, self.protocol_sha256) in HISTORICAL_V2
         )
         current = historical or self.protocol_sha256 == protocol_id(self.version)
-        self._graded = self.version == "robobench-v3" and current
+        v3 = self.version in ("robobench-v3", "robobench-v3.2")
+        self._graded = v3 and current
         if self.version == "robobench-v3" and not current:
             historical = self.protocol_sha256 == protocol_id(self.version, binary=True)
         if not historical and not current:
             raise ValueError("Version des missions différente")
-        if any(isinstance(s, EntryV3) != (self.version == "robobench-v3") for s in self.entries):
+        if any(
+            isinstance(s, EntryV3) != v3
+            or (isinstance(s, EntryV3) and self.version != "robobench-" + s.protocol)
+            for s in self.entries
+        ):
             raise ValueError("Versions de protocole mélangées")
         if self.version != "robobench-v1" and (
             self.setup.engine != "mujoco" or not set(self.seeds).issubset(VARIANTS)
@@ -429,16 +454,21 @@ def trial(folder: Path, version: Version = "robobench-v1") -> tuple[Setup, Entry
     if not isinstance(result, dict) or not isinstance(config, dict):
         raise ValueError("Fichiers d’essai invalides")
     cfg = config["simulator"]
-    v3 = version == "robobench-v3"
-    if any((data.get("protocol") == "v3") != v3 for data in (cfg, result)):
+    modern = version == "robobench-v3.2"
+    v3 = modern or version == "robobench-v3"
+    protocol = "v3.2" if modern else "v3"
+    if any(
+        (data.get("protocol") != protocol if v3 else data.get("protocol") in ("v3", "v3.2"))
+        for data in (cfg, result)
+    ):
         raise ValueError("Versions de protocole mélangées")
-    catalogue = CATALOG if v3 else MISSIONS
+    catalogue = protocol32.CATALOG if modern else CATALOG if v3 else MISSIONS
     settings = config["settings"]
     n = result["mission"]
     if n not in tasks(version) or config["task"] != asdict(catalogue[n]):
         raise ValueError(f"Consigne ou budget différent du protocole {version}")
     if v3:
-        expected = details(n, cfg["seed"], cfg["engine"], "v3")[1]["scene_sha256"]
+        expected = details(n, cfg["seed"], cfg["engine"], protocol)[1]["scene_sha256"]
         if any(data.get("scene_sha256") != expected for data in (cfg, result)):
             raise ValueError("Empreinte de scène v3 incohérente")
     elif n not in TASKS:
@@ -489,10 +519,14 @@ def trial(folder: Path, version: Version = "robobench-v1") -> tuple[Setup, Entry
         for k in Entry.model_fields
         if k not in {"source_sha256", "metrics", "status"}
     }
-    allowed = _allowed(n, v3)
-    metrics = grading.measured(folder, result) if v3 else result.get("metrics", {})
+    allowed = grading32.MEASURES if modern and n == 22 else _allowed(n, v3)
+    metrics = (
+        (grading32 if modern else grading).measured(folder, result)
+        if v3
+        else result.get("metrics", {})
+    )
     if v3:
-        fields["protocol"] = "v3"
+        fields["protocol"] = protocol
     entry = (EntryV3 if v3 else Entry)(
         **fields,
         source_sha256=hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest(),
@@ -544,85 +578,8 @@ def collect(
 
 
 def scores(a: Archive) -> Row:
-    records = a.entries
-    graded = a.graded
-    scope = tasks(a.version)
-    v2 = a.version == "robobench-v2"
-    v3 = a.version == "robobench-v3"
-    expected = len(scope) * len(a.seeds) * a.repeat
-    scored = sum(r.success is not None for r in records)
-    complete = scored == expected
-    by_mission = {n: [r for r in records if r.mission == n] for n in scope}
-    rates = {
-        n: 100 * fmean(int(bool(r.success)) for r in group)
-        for n, group in by_mission.items()
-        if len(group) == len(a.seeds) * a.repeat and all(r.success is not None for r in group)
-    }
-    values = rates
-    extra: Row = {}
-    if graded:
-        components = {
-            r.source_sha256: grading.grade(r.mission, r.success, r.status, r.collisions, r.metrics)
-            for r in records
-        }
-        values = {}
-        for n in rates:
-            points = [components[r.source_sha256]["points"] for r in by_mission[n]]
-            if None not in points:
-                values[n] = fmean(points)
-        complete = complete and len(values) == len(scope)
-        extra = dict(
-            rubric=grading.RUBRIC,
-            breakdown=components,
-            graded=sum(c["points"] is not None for c in components.values()),
-        )
-    axes: dict[str, float | None] = dict.fromkeys(AXES_V3 if v3 else AXES_V2 if v2 else AXES)
-    if complete:
-        skills = SKILLS_V3 if v3 else SKILLS_V2 if v2 else SKILLS
-        for key, group in skills.items():
-            axes[key] = fmean(values[n] for n in group)
-        if v2:
-            challenges = [r for r in records if r.mission not in TASKS]
-            if all("damaged" in r.metrics for r in challenges):
-                axes["Sans dommage"] = 100 * fmean(
-                    int(r.metrics["damaged"] == 0) for r in challenges
-                )
-        if all(r.collisions is not None for r in records):
-            axes["Sans collision"] = 100 * fmean(
-                int(bool(r.success) and r.collisions == 0) for r in records
-            )
-        for metric, field, budget in (
-            ("Marge en actions", "actions", "max_actions"),
-            ("Marge en temps", "seconds", "max_seconds"),
-        ):
-            if all(getattr(r, field) is not None for r in records):
-                axes[metric] = 100 * fmean(
-                    max(
-                        0.0,
-                        1
-                        - getattr(r, field)
-                        / getattr((CATALOG if v3 else MISSIONS)[r.mission], budget),
-                    )
-                    if r.success
-                    else 0.0
-                    for r in records
-                )
-    return dict(
-        expected=expected,
-        observed=len(records),
-        scored=scored,
-        successes=sum(r.success is True for r in records),
-        unscored=len(records) - scored,
-        score=fmean(values.values()) if complete else None,
-        **extra,
-        axes=axes,
-        missions={
-            str(n): dict(
-                observed=len(group),
-                successes=sum(r.success is True for r in group),
-                rate=rates.get(n),
-                **({"points": values.get(n)} if graded else {}),
-            )
-            for n, group in by_mission.items()
-        },
-    )
+    from .frozen31 import scores as legacy
+
+    if a.version != "robobench-v3.2":
+        return legacy(a)
+    return grading32.scores(a)

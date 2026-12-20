@@ -9,9 +9,10 @@ from . import agent
 from .api import Data, Level, catalog
 from .journal import save
 from .launch import EngineName, directory, hardware, session
+from .protocol32 import SCENE, details
 from .providers import Provider
 from .science import evaluate
-from .v3.catalog import MODULES, details
+from .v3.catalog import MODULES
 
 
 def score(folder: Path, state: Data) -> Data:
@@ -20,15 +21,19 @@ def score(folder: Path, state: Data) -> Data:
         for line in (folder / "truth.jsonl").read_text(encoding="utf-8").splitlines()
     ]
     outcome = _verdict(folder, state, history)
-    if state.get("protocol") == "v3":
+    if state.get("protocol") in ("v3", "v3.2"):
+        from .science import grading32
         from .science.grading import RUBRIC, evidence, grade
 
         run = state | outcome
         metrics = outcome["metrics"]
-        metrics.update(evidence(run, history))
+        modern = state["protocol"] == "v3.2"
+        metrics.update((grading32.evidence if modern else evidence)(run, history))
         outcome["grading"] = dict(
-            rubric=RUBRIC,
-            **grade(run["mission"], run["success"], run["status"], run["collisions"], metrics),
+            rubric=grading32.RUBRIC if modern else RUBRIC,
+            **(grading32.grade if modern else grade)(
+                run["mission"], run["success"], run["status"], run["collisions"], metrics
+            ),
         )
     return outcome
 
@@ -40,7 +45,7 @@ def _verdict(folder: Path, state: Data, history: list[Data]) -> Data:
         "collisions": truth["collisions"],
     }
     n = state["mission"]
-    if state.get("protocol") == "v3":
+    if state.get("protocol") in ("v3", "v3.2"):
         if n in MODULES:
             data = json.loads((folder / "verdict.json").read_text(encoding="utf-8"))
             if any(state[key] != data[key] for key in ("seed", "mission", "scene_sha256")):
@@ -141,9 +146,14 @@ def experiment(
     start = time.monotonic()
     try:
         with session(root, folder, cfg) as robot:
+            active: agent.Model = model
+            if task.scene == SCENE:
+                from .cafe.brief import PhotoModel
+
+                active = PhotoModel(model)
             state.update(
                 agent.run(
-                    robot, model, folder, task.prompt, task.max_actions, task.max_seconds, limit
+                    robot, active, folder, task.prompt, task.max_actions, task.max_seconds, limit
                 )
             )
             if task.scene == "v3-25" and state.get("answer") is not None:

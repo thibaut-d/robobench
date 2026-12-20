@@ -12,6 +12,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from uuid import UUID
 
+from . import protocol32
 from .api import Robot, catalog
 from .ipc import PORT, Client
 from .scenes import CHALLENGES, SCENES
@@ -68,7 +69,7 @@ def main() -> None:
     archive.add_argument("--revision", default="unknown")
     archive.add_argument(
         "--version",
-        choices=("robobench-v1", "robobench-v2", "robobench-v3"),
+        choices=("robobench-v1", "robobench-v2", "robobench-v3", "robobench-v3.2"),
         default="robobench-v1",
     )
     scores = sub.add_parser("scores", help="Recalculer ou comparer des archives publiques")
@@ -78,7 +79,9 @@ def main() -> None:
     rep = sub.add_parser("report")
     rep.add_argument("--out", type=Path, default=Path("reports"))
     sim = sub.add_parser("sim")
-    sim.add_argument("--scene", choices=(*SCENES, *CHALLENGES, *NEW_SCENES), default="fixed")
+    sim.add_argument(
+        "--scene", choices=(*SCENES, *CHALLENGES, *NEW_SCENES, protocol32.SCENE), default="fixed"
+    )
     sim.add_argument("--headless", action="store_true")
     tutorial = sub.add_parser("tutorial")
     tutorial.add_argument("--controller", choices=("cumotion", "pink"), default="cumotion")
@@ -122,7 +125,7 @@ def main() -> None:
     bench.add_argument("--config", type=Path, default=Path("config/models.toml"))
     bench.add_argument("--missions", nargs="+", type=int, choices=tuple(CATALOG), default=[1])
     for p in (listing, bench, native, astra, codex):
-        p.add_argument("--version", choices=("v2", "v3"), default="v2")
+        p.add_argument("--version", choices=("v2", "v3", "v3.2"), default="v2")
     bench.add_argument("--repeat", type=int, default=1)
     bench.add_argument("--max-requests", type=int)
     bench.add_argument("--allow-remote", action="store_true")
@@ -155,9 +158,14 @@ def main() -> None:
                 parser.error("Indiquer --isaac ou ISAAC_ROOT (installation binaire Isaac Sim 6.2)")
             options.isaac = Path(root)
     targets = getattr(options, "missions", [getattr(options, "mission", 0)])
-    v3 = getattr(options, "version", "v2") == "v3" or getattr(options, "scene", "") in NEW_SCENES
+    v32 = getattr(options, "version", "v2") == "v3.2"
+    v3 = (
+        v32
+        or getattr(options, "version", "v2") == "v3"
+        or getattr(options, "scene", "") in (*NEW_SCENES, protocol32.SCENE)
+    )
     if not v3 and any(n > 20 for n in targets):
-        parser.error("Indiquer --version v3 pour cette mission")
+        parser.error("Indiquer --version v3 ou --version v3.2 pour cette mission")
     if v3 and options.cmd != "missions":
         if (
             getattr(options, "engine", "mujoco") != "mujoco"
@@ -298,7 +306,7 @@ def main() -> None:
                 )
             )
         case "missions":
-            for n, m in (CATALOG if v3 else MISSIONS).items():
+            for n, m in (protocol32.CATALOG if v32 else CATALOG if v3 else MISSIONS).items():
                 print(f"{n}. {m.prompt} ({m.max_actions} actions, {m.max_seconds} s)")
         case "scores" | "archive":
             from .science.archive import Archive, collect

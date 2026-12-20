@@ -189,7 +189,7 @@ def render(series: list[Archive]) -> dict[str, str]:
     ):
         raise ValueError("Comparaison impossible entre protocoles différents")
     v2 = first.version != "robobench-v1"
-    v3 = first.version == "robobench-v3"
+    v3 = first.version in ("robobench-v3", "robobench-v3.2")
     setup = first.setup
     results = [scores(a) for a in series]
     if len(series) > 1:

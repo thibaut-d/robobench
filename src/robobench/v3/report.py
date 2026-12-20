@@ -21,6 +21,7 @@ TITLES = {
 
 def write(out: Path, reports: list[dict[str, Any]]) -> None:
     fields = (
+        "protocol",
         "mission",
         "seed",
         "success",
@@ -61,6 +62,7 @@ def write(out: Path, reports: list[dict[str, Any]]) -> None:
         )
         images = []
         for path, caption in (
+            (f"{n}-target.png", "Photo fournie avec la consigne"),
             (f"{n}-start-mast.png", "Mât au départ"),
             (f"{n}-end-overview.png", "Vue extérieure à la fin"),
             (f"{n}-end-mast.png", "Mât à la fin"),
@@ -88,16 +90,17 @@ def write(out: Path, reports: list[dict[str, Any]]) -> None:
             f'<section id="m{n}"><h2>{label}</h2><p>{escape(r["prompt"])}</p><p>{links}</p><div>{"".join(images)}</div><a href="#top">Sommaire ↑</a></section>'
         )
     passed = sum(r["success"] is True for r in reports)
+    version = escape(reports[0].get("protocol", "v3"))
     document = f"""<!doctype html><html lang="fr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RoboBench · Qualification v3</title>
+<title>RoboBench · Qualification {version}</title>
 <style>
 body{{margin:3rem auto;max-width:970px;padding:0 1rem;color:#102f40;font:16px/1.5 system-ui;background:#f7f9fa}}
 a{{color:#06685f}}h1,h2{{letter-spacing:-.03em}}table{{border-collapse:collapse;display:block;overflow:auto}}
 th,td{{padding:.5rem 1rem;border-bottom:1px solid #c9dade;text-align:right}}th:first-child{{text-align:left}}
 section{{margin-top:3rem;border-top:solid 3px #06685f}}div{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(325px,100%),1fr));gap:1rem}}
 figure{{margin:0}}img{{width:100%;border-radius:8px}}figcaption{{font-size:.875rem}}
-</style><main id="top"><b>ROBOBENCH · V3 · RAPPORT PRIVÉ</b>
+</style><main id="top"><b>ROBOBENCH · {version.upper()} · RAPPORT PRIVÉ</b>
 <h1>{passed} parcours réussis sur {len(reports)}</h1>
 <p>MuJoCo {escape(reports[0]["engine_version"])} · UR10e · 2F-85 · Graine {reports[0]["seed"]}</p>
 <p>Le contrôleur de référence utilise la vérité terrain. Aucun modèle évalué. Les vues de contrôle sont distinctes des observations demandées par le contrôleur. La durée réelle comprend le chargement et le rendu.</p>

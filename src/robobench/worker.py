@@ -49,6 +49,7 @@ def create(cfg: Data, trace: Trace) -> Simulator:
     """Import only the selected simulator in its own Python environment."""
     if cfg["engine"] == "mujoco":
         from robobench.mj import Simulator as MuJoCo
+        from robobench.protocol32 import SCENE
         from robobench.v3.catalog import SCENES
 
         def save_pose(robot: MuJoCo) -> None:
@@ -64,7 +65,7 @@ def create(cfg: Data, trace: Trace) -> Simulator:
                 trace.sample(self)
 
         robot: MuJoCo
-        if cfg["scene"] in SCENES:
+        if cfg["scene"] in SCENES or cfg["scene"] == SCENE:
             from robobench.v3.runtime import Rig
 
             class TracedRig(Rig):
@@ -74,7 +75,24 @@ def create(cfg: Data, trace: Trace) -> Simulator:
                     super().step()
                     save_pose(self)
 
-            rig = TracedRig(SCENES[cfg["scene"]], cfg["seed"])
+            rig: Rig
+            if cfg["scene"] == SCENE:
+                from robobench.cafe.runtime import Cafe
+
+                class TracedCafe(Cafe):
+                    def step(self) -> None:
+                        if self.failed:
+                            return
+                        super().step()
+                        save_pose(self)
+                        # The development server runs indefinitely, without a judge.
+                        if not self.warming and not cfg.get("experiment"):
+                            self.record.clear()
+                            self.samples.clear()
+
+                rig = TracedCafe(cfg["seed"])
+            else:
+                rig = TracedRig(SCENES[cfg["scene"]], cfg["seed"])
             rig.sample_log = lambda sample: append(trace.path, **sample)
             rig.hit_log = lambda hit: append(trace.path.parent / "hits.jsonl", **hit)
             if not cfg["headless"]:

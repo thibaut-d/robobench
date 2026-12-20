@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from robobench.science.archive import Archive, protocol_id, scores
+from robobench.science.frozen31 import scores as frozen_scores
 from robobench.science.grading import evidence, grade
 from robobench.science.reports import report
 from robobench.science.scorecard import render
@@ -18,7 +19,7 @@ def test_frozen_v31():
     protocol = "9748fc993bb95476538f3d6cc0e259f67328e981d2cc6eaca291b40ad259ab96"
     aggregate = "6d94c067aa1c2f0a16a464db44880e251cbbd7d87db4336ef2b4fca0d438731f"
     assert protocol_id("robobench-v3") == protocol
-    assert hashlib.sha256(inspect.getsource(scores).encode()).hexdigest() == aggregate
+    assert hashlib.sha256(inspect.getsource(frozen_scores).encode()).hexdigest() == aggregate
 
 
 def test_onsets_are_clustered_across_sensors_and_extended_once():

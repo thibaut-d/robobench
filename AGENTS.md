@@ -2,6 +2,8 @@
 
 La balise `v3.1` fige les règles et les scènes du lot pilote. Pour un changement de barème, créer une nouvelle version et garder les archives existantes sous leur empreinte d’origine.
 
+Le [café de la v3.2](docs/cafe.md) se teste avec `uv run --locked robobench reference --version v3.2 --mission 22 --seed 42 --images` et la graine 43. Le catalogue `v3` conserve le café v3.1. Garder les campagnes séparées et vérifier le transport de la photo par `uv run --locked pytest tests/test_cafe.py`.
+
 La [notation v3.1](docs/scores-v3.md) associe une note graduée au verdict strict pour les essais v3. Conserver les deux valeurs. Recalculer les fiches du lot pilote hors ligne avec `scores --check` et tester les changements avec `uv run --locked pytest tests/test_grading.py tests/test_v3.py`.
 
 Ces consignes concernent le développement. Un agent évalué ne doit pas recevoir le dépôt, ces instructions, les scènes, les traces privées ou les solutions.

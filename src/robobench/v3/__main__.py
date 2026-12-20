@@ -9,20 +9,26 @@ from pathlib import Path
 from typing import Any
 
 from robobench.launch import hardware
+from robobench.protocol32 import SCENE, details
 
-from .catalog import MODULES, details
+from .catalog import MODULES
 
 
 def dump(obj: Any) -> str:
     return json.dumps(obj, ensure_ascii=False, allow_nan=False, default=lambda v: v.tolist())
 
 
-def run(number: int, seed: int, out: Path, images: bool = False) -> dict[str, Any]:
+def run(
+    number: int, seed: int, out: Path, images: bool = False, version: str = "v3"
+) -> dict[str, Any]:
+    from robobench.cafe import scene
+    from robobench.cafe.runtime import Cafe
+
     from .runtime import Rig
 
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.monotonic()
-    task, meta = details(number, seed, "mujoco", "v3")
+    task, meta = details(number, seed, "mujoco", version)
     report: dict[str, Any] = dict(
         mission=number,
         seed=seed,
@@ -47,15 +53,22 @@ def run(number: int, seed: int, out: Path, images: bool = False) -> dict[str, An
             print(dump(entry), file=log, flush=True)
 
         try:
-            r = Rig(number, seed)
+            r = Cafe(seed) if task.scene == SCENE else Rig(number, seed)
             r.action_log = action
             r.hit_log = lambda x: print(dump(x), file=hits)
             r.sample_log = lambda x: print(dump(x), file=trace)
             r.sample_log(r.snapshot())
             if images:
                 preview(r, out, "start")
-            r.task.reference(r)
-            r.wait(5.15 if number == 29 else 2.15)
+                if isinstance(r, Cafe):
+                    from robobench.cafe.brief import briefing
+
+                    (out / "22-target.png").write_bytes(base64.b64decode(briefing()["image"]))
+            if isinstance(r, Cafe):
+                r.service(list(scene.ITEMS))
+            else:
+                r.task.reference(r)
+                r.wait(5.15 if number == 29 else 2.15)
             report.update(r.verdict())
             if report.get("invalid"):
                 report["success"] = None
@@ -105,6 +118,7 @@ def preview(r: Any, out: Path, phase: str) -> None:
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--version", choices=("v3", "v3.2"), default="v3")
     parser.add_argument(
         "--mission", type=int, choices=list(MODULES), nargs="+", default=list(MODULES)
     )
@@ -126,7 +140,7 @@ def launch(args: argparse.Namespace) -> None:
             "Rapport déjà présent ou mission répétée. Choisir une nouvelle destination."
         )
     print(out.resolve(), flush=True)
-    reports = [run(i, args.seed, out, args.images) for i in args.mission]
+    reports = [run(i, args.seed, out, args.images, args.version) for i in args.mission]
     write(out, reports)
     if not all(r["success"] for r in reports):
         raise SystemExit(1)
