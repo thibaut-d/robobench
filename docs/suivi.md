@@ -13,6 +13,13 @@ charge la consigne sans importer le moteur physique.
 Le MP4 local a été décodé intégralement et les vues embarquées ont été comparées
 aux caméras MuJoCo sur six instants du film. Aucune campagne IA.
 
+Qualification de la révision `61fba94` sous Windows avec MuJoCo 4.2.0 et
+la 2F-85. Ruff, formatage et mypy passent. Pytest donne 283 réussites et
+3 tests Isaac Sim ignorés en l'absence de `ISAAC_ROOT`. Les vidéos de revue
+des 29 missions, graine 42, restent hors dépôt. Pour les missions de perception,
+les réponses de référence proviennent du simulateur. La revue illustre une
+solution réalisable et ne constitue pas un classement des modèles.
+
 ## 20 décembre · Deuxième lot Astra terminé
 
 Les [cinq essais](../experiments/2026-12-20-lot2-astra/) ont un verdict.
