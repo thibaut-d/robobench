@@ -1,8 +1,9 @@
 "use strict";
 const { missions, series, clips } = DATA;
 const stills = Object.values(clips).every((v) => !v.src);
-const fullSet = missions.every((m) => clips["ref43-" + m.n]?.src);
-const referenceLink = '<a class="movie-link" href="#videos/references">Les 29 références v4.3</a>';
+const currentRefs = new Set(missions.map((m) => m.pilot ? "ref5-" + m.n : "ref43-" + m.n));
+const fullSet = [...currentRefs].every((k) => clips[k]?.src);
+const referenceLink = `<a class="movie-link" href="#videos/references">Les ${missions.length} références</a>`;
 const app = document.querySelector("#app"),
   dialog = document.querySelector("dialog"),
   player = document.querySelector("#player");
@@ -65,7 +66,7 @@ function home() {
   </div></section>
   <section class="wrap block">
    <div class="heading"><h2>Missions à la une</h2><a href="#missions">Toutes les missions ${line("right")}</a></div>
-   <div class="grid featured">${[20, 28, 24, 29].map((n) => card(missions[n - 1])).join("")}</div>
+   <div class="grid featured">${(missions.length > 29 ? [30, 20, 24, 28] : [20, 28, 24, 29]).map((n) => card(missions[n - 1])).join("")}</div>
   </section>
   <section class="wrap block lower"><div class="heading"><h2>Derniers essais</h2><a href="#resultats">Tous les résultats ${line("right")}</a></div>
     ${table([...series].reverse().slice(0, 3))}<p class="muted">Les séries partielles sont présentées sans score global.</p>
@@ -100,7 +101,7 @@ function card(m) {
     v = clips[key];
   return `<article class="card">
    <a href="#mission/${m.n}"><div class="thumb">${v ? `<img loading="lazy" src="${v.cover}" alt="">` : ""}<span class="num">M${pad(m.n)}</span></div>
-   <div class="caption"><div class="category">${esc(m.category)}</div><h3>${esc(m.title)}</h3></div></a>
+   <div class="caption"><div class="category">${esc(m.category)}${m.pilot ? " · Pilote v5" : ""}</div><h3>${esc(m.title)}</h3></div></a>
    ${v ? `<button class="play" data-film="${key}" aria-label="Voir la scène ${esc(m.title)}">${line("play", 18)}</button>` : ""}</article>`;
 }
 function page(title, desc, body, back = "") {
@@ -142,9 +143,9 @@ function library() {
     stills
       ? "Aperçus des simulations de référence et des essais Astra. Les vidéos complètes sont disponibles uniquement en local."
       : fullSet
-        ? "Suivez le robot en vue extérieure, depuis le mât et au poignet. Les 29 références v4.3 montrent chaque mission en entier, avec les mouvements accélérés ×3."
+        ? "Suivez le robot en vue extérieure, depuis le mât et au poignet. Les références actuelles montrent chaque mission en entier, avec les mouvements accélérés ×3."
         : "Les films de référence et les essais des modèles conservent leur montage d’origine.",
-    `<div class="filters"><select id="who" aria-label="Contrôleur"><option value="">Tous les contrôleurs</option>${fullSet ? '<option value="latest">29 références v4.3</option>' : ""}<option value="ref">Toutes les références</option><option value="astra">Astra</option></select>
+    `<div class="filters"><select id="who" aria-label="Contrôleur"><option value="">Tous les contrôleurs</option>${fullSet ? `<option value="latest">${missions.length} références actuelles</option>` : ""}<option value="ref">Toutes les références</option><option value="astra">Astra</option></select>
  <select id="edition" aria-label="Version"><option value="">Toutes les versions</option>${versions.map((v) => `<option>${v}</option>`).join("")}</select>
  <span id="count" aria-live="polite"></span></div><div class="grid" id="movies"></div>`,
   );
@@ -157,10 +158,10 @@ function movies() {
   const found = Object.entries(clips)
     .filter(
       ([k, v]) =>
-        latest ? k.startsWith("ref43-") :
+        latest ? currentRefs.has(k) :
           (!version || v.version === version) && (!who || (who === "astra") === k.startsWith("astra")),
     )
-    .sort((a, b) => Number(b[0].startsWith("ref43-")) - Number(a[0].startsWith("ref43-")) ||
+    .sort((a, b) => latest ? Number(a[0].split("-").pop()) - Number(b[0].split("-").pop()) : Number(currentRefs.has(b[0])) - Number(currentRefs.has(a[0])) ||
       b[1].version.localeCompare(a[1].version));
   document.querySelector("#count").textContent = found.length + " / " + Object.keys(clips).length;
   document.querySelector("#movies").innerHTML =
@@ -227,14 +228,14 @@ function mission(m) {
     `<div class="columns"><div>
  ${v ? `<button class="preview" data-film="${m.refs[0]}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
  <h3>${stills ? "Vues de référence" : "Films de référence"}</h3>${buttons || "<p>Film indisponible</p>"}
- <p class="muted">Le contrôleur de référence connaît la scène. ${fullSet ? "Le premier film montre le parcours complet en v4.3 avec trois vues synchronisées à ×3. " : ""}Les films historiques peuvent montrer une consigne ou un aménagement antérieurs à la v4.3.</p></div>
- <div class="panel"><div class="category">Consigne v4.3 · en qualification</div><p>${esc(m.prompt)}</p>
+ <p class="muted">Le contrôleur de référence connaît la scène. ${fullSet ? "Le premier film montre le parcours complet avec trois vues synchronisées à ×3. " : ""}Les films historiques peuvent montrer une consigne ou un aménagement antérieurs à la v4.3.</p></div>
+ <div class="panel"><div class="category">${m.pilot ? "Pilote v5 · hors classement" : "Consigne v4.3 · en qualification"}</div><p>${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
  <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${time(m.seconds)}</b> durée limite</span></div></div></div>
  <div class="heading"><h2>Essais historiques</h2></div>
  ${runs.length ? table(runs, m.n) : "<p>Aucun essai archivé pour cette mission.</p>"}
  <div class="heading">${m.n > 1 ? `<a href="#mission/${m.n - 1}">${line("back")} Mission précédente</a>` : "<span></span>"}
- ${m.n < 29 ? `<a href="#mission/${m.n + 1}">Mission suivante ${line("right")}</a>` : ""}</div>`,
+ ${m.n < missions.length ? `<a href="#mission/${m.n + 1}">Mission suivante ${line("right")}</a>` : ""}</div>`,
     `<a class="back" href="#missions">${line("back")} Missions</a><div class="category">M${pad(m.n)} · ${m.category}</div>`,
   );
 }
@@ -466,7 +467,7 @@ function method() {
  <p>Le LiDAR complète les deux caméras. Il mesure les distances autour du châssis dans un plan horizontal à 32 cm du sol. Le balayage couvre 360° en 180 directions, avec une portée de 8 m.</p>
  ${scanDiagram()}
  <p>À chaque niveau, le modèle reste responsable de la stratégie et du choix des mouvements. Les outils ne lui donnent ni le nom des objets, ni leur centre réel, ni un trajet autonome vers la cible.</p>
- <h2>Lire les résultats</h2><p>Le catalogue décrit les 29 missions v4.3 en qualification. Chaque film conserve sa version. La v1 compte dix missions, la v2 vingt. En v2, la mission 20 désigne la chambre. Les versions suivantes comptent 29 missions et plusieurs scènes ont évolué.</p>
+ <h2>Lire les résultats</h2><p>La v4.3 compte 29 missions. ${missions.length > 29 ? "Le désherbage sélectif est un pilote de la v5, hors classement." : ""} Chaque film conserve sa version. La v1 compte dix missions, la v2 vingt. En v2, la mission 20 désigne la chambre. Plusieurs scènes ont évolué depuis.</p>
  <p>Le verdict strict indique si toutes les exigences sont remplies. Depuis le barème v3.1, une note graduée mesure aussi la progression et les pénalités. Chaque mission contribue à parts égales. Le score global et le radar attendent une série complète.</p>
  <p>Les essais Codex incluent son orchestration. La boucle générique est évaluée séparément. Un essai par mission sur une scène fixe ne mesure ni la variabilité du modèle ni sa généralisation.</p>
  <h2>Revoir un essai</h2><p>À gauche, la vue extérieure montre le robot dans la scène. À droite, les caméras du mât et du poignet montrent le même instant. Seules les deux caméras embarquées sont accessibles aux agents.</p>
