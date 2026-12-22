@@ -542,6 +542,9 @@ footer b {
   flex-wrap: wrap;
   margin-bottom: 28px;
 }
+select[hidden] {
+  display: none;
+}
 .filters label,
 select {
   display: flex;

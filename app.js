@@ -1,6 +1,8 @@
 "use strict";
 const { missions, series, clips } = DATA;
 const stills = Object.values(clips).every((v) => !v.src);
+const fullSet = missions.every((m) => clips["ref43-" + m.n]?.src);
+const referenceLink = '<a class="movie-link" href="#videos/references">Les 29 références v4.3</a>';
 const app = document.querySelector("#app"),
   dialog = document.querySelector("dialog"),
   player = document.querySelector("#player");
@@ -108,7 +110,9 @@ function catalog() {
   const cats = ["Toutes", ...new Set(missions.map((m) => m.category))];
   return page(
     "Les missions",
-    "29 missions en v4.3 · Les démonstrations disponibles sont identifiées par version.",
+    fullSet
+      ? `Chaque mission est filmée en trois vues synchronisées à vitesse ×3. ${referenceLink}`
+      : "29 missions en v4.3 · Les démonstrations disponibles sont identifiées par version.",
     `<div class="filters"><label>${line("search")}<input id="search" type="search" aria-label="Rechercher une mission" placeholder="Rechercher une mission"></label>
  <select id="category" aria-label="Catégorie">${cats.map((c) => `<option value="${c}">${c === "Toutes" ? "Toutes les catégories" : c}</option>`).join("")}</select>
  <span id="count" aria-live="polite"></span></div><div class="grid" id="list"></div>`,
@@ -137,8 +141,10 @@ function library() {
     stills ? "Galerie" : "Vidéos",
     stills
       ? "Aperçus des simulations de référence et des essais Astra. Les vidéos complètes sont disponibles uniquement en local."
-      : "Les films de référence et les essais des modèles conservent leur montage d’origine.",
-    `<div class="filters"><select id="who" aria-label="Contrôleur"><option value="">Tous les contrôleurs</option><option value="ref">Contrôleur de référence</option><option value="astra">Astra</option></select>
+      : fullSet
+        ? "Suivez le robot en vue extérieure, depuis le mât et au poignet. Les 29 références v4.3 montrent chaque mission en entier, avec les mouvements accélérés ×3."
+        : "Les films de référence et les essais des modèles conservent leur montage d’origine.",
+    `<div class="filters"><select id="who" aria-label="Contrôleur"><option value="">Tous les contrôleurs</option>${fullSet ? '<option value="latest">29 références v4.3</option>' : ""}<option value="ref">Toutes les références</option><option value="astra">Astra</option></select>
  <select id="edition" aria-label="Version"><option value="">Toutes les versions</option>${versions.map((v) => `<option>${v}</option>`).join("")}</select>
  <span id="count" aria-live="polite"></span></div><div class="grid" id="movies"></div>`,
   );
@@ -146,12 +152,16 @@ function library() {
 function movies() {
   const who = document.querySelector("#who").value,
     version = document.querySelector("#edition").value;
+  const latest = who === "latest";
+  document.querySelector("#edition").hidden = latest;
   const found = Object.entries(clips)
     .filter(
       ([k, v]) =>
-        (!version || v.version === version) && (!who || (who === "astra") === k.startsWith("astra")),
+        latest ? k.startsWith("ref43-") :
+          (!version || v.version === version) && (!who || (who === "astra") === k.startsWith("astra")),
     )
-    .sort((a, b) => b[1].version.localeCompare(a[1].version));
+    .sort((a, b) => Number(b[0].startsWith("ref43-")) - Number(a[0].startsWith("ref43-")) ||
+      b[1].version.localeCompare(a[1].version));
   document.querySelector("#count").textContent = found.length + " / " + Object.keys(clips).length;
   document.querySelector("#movies").innerHTML =
     found
@@ -159,7 +169,7 @@ function movies() {
         const [role, ver, title, extra] = filmTitle(k).split(" · ");
         const mission = k === "visitor" ? 24 : Number(k.split("-").pop());
         return `<button class="card" data-film="${k}"><div class="thumb"><img loading="lazy" src="${v.cover}" alt=""><span class="num">M${pad(mission)} · ${ver}</span><span class="play">${line("play", 18)}</span></div>
-  <div class="caption"><div class="category">${role}${v.src ? " · " + time(v.duration) : ""}</div><h3>${title}</h3>${extra && v.src ? `<small>${extra}</small>` : ""}</div></button>`;
+  <div class="caption"><div class="category">${role}${v.src ? " · " + Math.floor(v.duration / 60) + ":" + pad(v.duration % 60) : ""}</div><h3>${title}</h3>${extra && v.src ? `<small>${extra}</small>` : ""}</div></button>`;
       })
       .join("") || '<p class="empty">Aucun film disponible pour cette sélection.</p>';
 }
@@ -217,7 +227,7 @@ function mission(m) {
     `<div class="columns"><div>
  ${v ? `<button class="preview" data-film="${m.refs[0]}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
  <h3>${stills ? "Vues de référence" : "Films de référence"}</h3>${buttons || "<p>Film indisponible</p>"}
- <p class="muted">Le contrôleur de référence connaît la scène. Les films historiques peuvent montrer une consigne ou un aménagement antérieurs à la v4.3.</p></div>
+ <p class="muted">Le contrôleur de référence connaît la scène. ${fullSet ? "Le premier film montre le parcours complet en v4.3 avec trois vues synchronisées à ×3. " : ""}Les films historiques peuvent montrer une consigne ou un aménagement antérieurs à la v4.3.</p></div>
  <div class="panel"><div class="category">Consigne v4.3 · en qualification</div><p>${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
  <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${time(m.seconds)}</b> durée limite</span></div></div></div>
@@ -459,7 +469,9 @@ function method() {
  <h2>Lire les résultats</h2><p>Le catalogue décrit les 29 missions v4.3 en qualification. Chaque film conserve sa version. La v1 compte dix missions, la v2 vingt. En v2, la mission 20 désigne la chambre. Les versions suivantes comptent 29 missions et plusieurs scènes ont évolué.</p>
  <p>Le verdict strict indique si toutes les exigences sont remplies. Depuis le barème v3.1, une note graduée mesure aussi la progression et les pénalités. Chaque mission contribue à parts égales. Le score global et le radar attendent une série complète.</p>
  <p>Les essais Codex incluent son orchestration. La boucle générique est évaluée séparément. Un essai par mission sur une scène fixe ne mesure ni la variabilité du modèle ni sa généralisation.</p>
- <h2>Revoir un essai</h2><p>Les trois vues synchronisées réunissent la caméra extérieure, le mât et le poignet. Les montages historiques conservent leur vitesse d’origine. Certaines attentes sont raccourcies. La durée du film diffère du temps réel et du temps simulé.</p></div>`,
+ <h2>Revoir un essai</h2><p>À gauche, la vue extérieure montre le robot dans la scène. À droite, les caméras du mât et du poignet montrent le même instant. Seules les deux caméras embarquées sont accessibles aux agents.</p>
+ ${fullSet ? `<p>${referenceLink} couvrent le parcours complet, graine 42. Chaque seconde de mouvement à l’écran représente trois secondes de simulation. Le compteur affiche le temps simulé. Une courte pause au début et à la fin permet de lire la consigne et le résultat.</p>` : ""}
+ <p>Les montages historiques conservent leur vitesse d’origine. Certaines attentes y sont raccourcies. La durée du film diffère du temps réel et du temps simulé.</p></div>`,
   );
 }
 function route() {
@@ -489,7 +501,13 @@ function route() {
       .forEach((b) => (b.onclick = () => showSample(Number(b.dataset.sample))));
   }
   if (tab === "videos") {
-    app.querySelectorAll("select").forEach((x) => (x.onchange = movies));
+    const who = document.querySelector("#who");
+    if (fullSet && key === "references") who.value = "latest";
+    who.onchange = () => {
+      history.replaceState(null, "", who.value === "latest" ? "#videos/references" : "#videos");
+      movies();
+    };
+    document.querySelector("#edition").onchange = movies;
     movies();
   }
   document.title =
