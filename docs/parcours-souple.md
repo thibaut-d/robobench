@@ -34,8 +34,7 @@ uv run --locked pytest tests/test_softcourse.py tests/test_softbench.py -rs
 
 Le manifeste `index.json` associe chaque position à sa version et à son
 numéro d’origine. Le convoyeur mixte garde la graine 42 et ajoute
-trois mousses au lot. L’ancienne commande `--version v5-dev --mission 31`
-lance toujours le convoyeur à 30 objets rigides.
+trois mousses au lot.
 
 Pour chaque nouvel exercice, `course.json` donne le verdict, les métriques
 et les empreintes des poses et des mesures. Les fichiers `course.npz` et

@@ -1,9 +1,7 @@
 # Mission 34 · Tri avec emballages souples
 
 Le parcours local `v5.1-dev` reprend [la ligne de tri](tri.md) et les
-[exercices de préhension](parcours-souple.md). La version `v5-dev`
-conserve le convoyeur rigide en position 31 avec son empreinte et ses
-commandes historiques. Les deux parcours restent hors classement.
+[exercices de préhension](parcours-souple.md). Cette mission pilote reste hors classement.
 
 ## Poste et mission
 

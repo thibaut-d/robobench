@@ -1,6 +1,5 @@
 """Build a self-contained offline preview. Open reports/site-local/index.html."""
 
-import argparse
 import json
 import shutil
 from pathlib import Path
@@ -13,9 +12,9 @@ OUT = REPORTS / "site-local"
 SOURCE = Path(__file__).parent
 
 
-def build(library: Path) -> None:
-    clips = inventory(OUT, library)
-    rows = read_series(clips)
+def build() -> None:
+    clips = inventory(OUT)
+    rows = read_series()
     assets = OUT / "assets"
     track = REPORTS / "revue32" / "7.npz"
     if track.is_file() and not all((assets / f"robot-{i}.webp").is_file() for i in range(24)):
@@ -46,10 +45,7 @@ def build(library: Path) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--library", type=Path, default=Path("../RoboBench-videos"))
-    args = parser.parse_args()
-    build(args.library)
+    build()
 
 
 if __name__ == "__main__":

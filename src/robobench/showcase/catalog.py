@@ -39,13 +39,7 @@ def missions(clips: dict[str, Any]) -> list[dict[str, Any]]:
     rows = []
     for (n, task), line in zip(sorted(CATALOG.items()), INTRO.splitlines(), strict=True):
         title, category, goal = line.split("|")
-        keys = [
-            f"ref43-{n}",
-            "visitor" if n == 24 else "",
-            f"refv41-42-{n}",
-            f"refv4-{n}",
-            f"ref32-{n}",
-        ]
+        key = f"ref43-{n}"
         rows.append(
             dict(
                 n=n,
@@ -55,7 +49,7 @@ def missions(clips: dict[str, Any]) -> list[dict[str, Any]]:
                 prompt=task.prompt,
                 actions=task.max_actions,
                 seconds=task.max_seconds,
-                refs=[k for k in keys if k in clips],
+                ref=key if key in clips else None,
             )
         )
     if "ref5-30" in clips:
@@ -70,7 +64,7 @@ def missions(clips: dict[str, Any]) -> list[dict[str, Any]]:
                 prompt=WEEDING.prompt,
                 actions=WEEDING.max_actions,
                 seconds=WEEDING.max_seconds,
-                refs=["ref5-30"],
+                ref="ref5-30",
                 pilot=True,
             )
         )
@@ -116,7 +110,7 @@ def missions(clips: dict[str, Any]) -> list[dict[str, Any]]:
                     prompt=task.prompt,
                     actions=task.max_actions,
                     seconds=task.max_seconds,
-                    refs=[f"ref5-{n}"],
+                    ref=f"ref5-{n}",
                     pilot=True,
                 )
             )

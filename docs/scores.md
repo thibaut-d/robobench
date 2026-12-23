@@ -1,18 +1,7 @@
 # Score global et profil radar v1
 
-Le [registre](../experiments/) conserve les résultats des dix [missions v1](science.md#critères-et-budgets). Un score décrit **un modèle, une orchestration et des conditions précises**. Le résultat de Codex avec Astra inclut les décisions de Codex sur le contexte et les outils. Pour mesurer les modèles dans une boucle identique, utiliser `bench` pour tous les candidats. Les [vingt missions v2](extension.md) ont leur [propre score](scores-v2.md).
-
-## Vérifier un résultat public
-
-Depuis un clone du dépôt, ces commandes installent les dépendances, vérifient toutes les séries publiées puis contrôlent la fiche Astra. Une fois les dépendances présentes, le calcul se fait hors ligne, sans GPU, assets, fournisseur ou clé.
-
-```sh
-uv sync --locked
-uv run --locked pytest -q tests/test_archive.py
-uv run --locked robobench scores --input experiments/2026-12-18-astra-c42/trials.json --out experiments/2026-12-18-astra-c42 --check
-```
-
-Le test relit `trials.json`, recalcule `score.json` et reconstruit `README.md` et, s’il est disponible, `radar.svg`. La commande `--check` échoue si les fichiers calculés diffèrent. On vérifie ainsi le calcul à partir des verdicts. Pour rejouer le juge et auditer les contacts, il faut les traces privées du simulateur. L’empreinte SHA-256 de chaque `result.json`, avec fins de ligne LF, permet de rapprocher les archives et leurs sources. Elle ne garantit pas l’authenticité de l’expérience.
+La notation du parcours actif est décrite dans le [guide standard](v43.md).
+Les formules ci-dessous documentent les métriques de base.
 
 ## Comment lire le score
 
@@ -53,14 +42,7 @@ Pour les marges, chaque essai réussi contribue `100 × max(0, 1 − consommatio
 
 1. Avant la campagne, partir d’un commit propre, relever `git rev-parse HEAD`, versions, matériel, effort demandé, autorisations, budget et plan d’essais. Préparer les assets avec `uv run robobench assets`. Pour l’exécution, suivre le [guide Mistral](reprise-mistral.md) ou le [guide des clients natifs](agents.md). Isoler l’agent évalué des archives et des instructions de reprise.
 2. Ranger les essais privés d’une même condition dans un ou plusieurs dossiers dédiés sous `runs/`. Chaque sous-dossier direct d’essai doit contenir `config.json` et `result.json`. Contrôler aussi les processus interrompus avant création de ces fichiers. Conserver les rapports locaux JSON, CSV et HTML de `robobench report` dans `reports/`.
-3. Extraire uniquement les graines prévues dans un répertoire neuf. Voici la commande historique sur la machine source. Les révisions multiples de cette campagne expliquent l’absence de `--revision`. Pour une nouvelle série, préciser `--revision` avec le hash Git relevé au lancement et `--date` avec la date de campagne.
-
-```sh
-uv run robobench archive --date 2026-12-18 --runs runs/astra runs/astra-1-5 runs/astra-7-10 --seeds 42 --repeat 1 --out reports/recalcul-astra-c42
-```
-
-**Attention au sens de `--repeat`.** Pour `bench --seed 42 --repeat 2`, le lanceur parcourt les graines 42 et 43. Pour archiver cette série une fois, utiliser `archive --seeds 42 43 --repeat 1`. Répéter la campagne complète dans un autre dossier puis fournir les deux dossiers après `--runs` et `--repeat 2` pour deux essais par graine. Les doublons identiques et les dépassements du plan sont refusés.
-
+3. Pour la série standard, utiliser `archive --version robobench-v4.3 --seeds 42 --repeat 1` et compléter la commande avec la date, la révision Git, le répertoire des essais et la destination. Le [guide de reprise](reprise-mistral.md) donne un exemple complet. Chaque condition dispose de sa propre série.
 4. Pour une fiche à publier, choisir `--out experiments/AAAA-MM-JJ-nom`. Le schéma sélectionne les champs publics et remplace les consignes et outils par des empreintes. Vérifier quand même tous les libellés, les fichiers ajoutés et `git diff --cached`. Compléter le [registre](../experiments/) avec le contexte, les limites, les incidents et les liens. Le calcul seul ne publie rien.
 5. Pour illustrer un échec, vérifier visuellement une capture de simulation, sa provenance, ses droits et ses métadonnées. Préférer un PNG de moins de 200 ko, sans interface personnelle, solution ni annotation privée. Ajouter une exception limitée à ce fichier dans `.gitignore`. Donner mission, graine, observation et conséquence mesurée. Garder hors dépôt les autres images, les [vidéos](videos.md), les journaux, les secrets et la vérité terrain.
 

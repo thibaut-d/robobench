@@ -116,6 +116,8 @@ def test_cafe_native_images_and_versioned_archive(tmp_path):
     except RuntimeError as err:
         pytest.skip(str(err))
 
+    from robobench.v43.catalog import CATALOG as active
+
     async def drive():
         params = StdioServerParameters(
             command=sys.executable,
@@ -130,7 +132,7 @@ def test_cafe_native_images_and_versioned_archive(tmp_path):
                 "--seed",
                 "42",
                 "--version",
-                "v3.2",
+                "v4.3",
                 "--agent",
                 "integration-test",
                 "--provider",
@@ -152,7 +154,10 @@ def test_cafe_native_images_and_versioned_archive(tmp_path):
             result = await asyncio.wait_for(session.call_tool("begin", {}), timeout=100)
             assert not result.isError, result.structuredContent
             data = result.structuredContent
-            assert data["mission"] == PROMPT and data["image_order"] == ["reference", "mast"]
+            assert data["mission"] == active[22].prompt and data["image_order"] == [
+                "reference",
+                "mast",
+            ]
             assert (
                 not {"objects", "contacts", "scene_sha256", "reference_image", "image"}
                 & data.keys()
@@ -166,9 +171,9 @@ def test_cafe_native_images_and_versioned_archive(tmp_path):
     path = next(tmp_path.glob("*/result.json"))
     result = json.loads(path.read_bytes())
     assert result["success"] is False and result["grading"]["points"] == 0, result
-    bundle = archive.collect([tmp_path], [42], 1, date(2026, 12, 20), "unknown", "robobench-v3.2")
+    bundle = archive.collect([tmp_path], [42], 1, date(2026, 12, 20), "unknown", "robobench-v4.3")
     assert archive.scores(bundle)["missions"]["22"]["points"] == 0
     assert archive.scores(bundle)["score"] is None
-    assert "v3.2" in scorecard.render([bundle])["README.md"]
+    assert "v4.3" in scorecard.render([bundle])["README.md"]
     with pytest.raises(ValueError, match="Versions"):
         archive.trial(path.parent, "robobench-v3")

@@ -5,9 +5,6 @@ enregistrés. Le **succès strict** conserve les exigences du juge physique. Les
 apparaissent dans les rapports. Les protections, les limites de commande, les consignes
 et les scènes n’ont pas changé.
 
-Le barème a été choisi après examen du [lot pilote](../experiments/2026-12-19-pilote-v3-astra/).
-Il s’agit d’une convention expérimentale. Le barème est figé au 20 décembre 2026,
-avant le deuxième lot, sous la balise Git `v3.1`.
 Les paramètres n’ont pas été étalonnés sur un robot réel.
 
 L’empreinte de comparaison des 29 missions et du barème est
@@ -99,19 +96,6 @@ marges en actions et en temps réel, nulles en cas d’échec strict.
 
 ## Vérification hors ligne
 
-Les commandes suivantes ne lancent aucun modèle. La première vérifie la fiche du
-lot pilote depuis ses mesures publiques. La seconde extrait une nouvelle archive
-depuis les traces privées du lot, si elles sont encore présentes. Choisir un dossier
-de sortie vide.
-
-```sh
-uv run --locked robobench scores --input experiments/2026-12-19-pilote-v3-astra/notation/trials.json --out experiments/2026-12-19-pilote-v3-astra/notation --check
-uv run --locked robobench archive --version robobench-v3 --date 2026-12-19 --seeds 42 --repeat 1 --runs runs/pilote-v3-c42-high/m20 runs/pilote-v3-c42-high/m21 runs/pilote-v3-c42-high/m27 runs/pilote-v3-c42-high/m29 --out reports/relecture-v3
-```
-
-Le format des scènes reste `robobench-v3`. L’empreinte de comparaison inclut le
-barème v3.1. Les anciennes archives binaires compatibles conservent leur calcul.
-Une comparaison entre deux empreintes différentes est refusée. Les rapports locaux
-JSON, CSV et HTML de la commande `report` indiquent la note moyenne par mission et
-le nombre de valeurs disponibles. La commande `archive` vérifie les conditions
-d’exécution avant le calcul du score officiel.
+Pour contrôler une série du parcours actif, utiliser `robobench scores`
+avec les chemins de la fiche dans le [registre](../experiments/).
+La [méthode de calcul du standard](v43.md) complète ces règles.

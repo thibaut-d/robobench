@@ -6,24 +6,13 @@ Voir l’[analyse de maturité et les critères de validation](docs/prochaines-e
 La v4.3 garde ses 29 missions. La v5 vise cinq ajouts au parcours
 standard. Les variantes restent facultatives et différées.
 
-### 1 · Construire le site statique et son générateur
+### 1 et 2 · Site statique et références
 
-- [ ] Inventorier les 29 références et les essais archivés par version, mission et empreinte. Distinguer film complet, extrait et média manquant. Ne pas renommer les films v3.2 ou v4 en v4.3.
-- [x] Préparer localement trois entrées depuis le README vers un site statique compatible GitHub Pages. Le [guide](docs/site.md) décrit le catalogue, les résultats et les vidéos. Remplacer les liens vers le guide par les liens publics après validation.
-- [x] Créer une fiche par mission avec visuel, situation, consigne, critères, budget et vidéo intégrale du contrôleur de référence en trois vues à ×3. Afficher le statut de qualification.
-- [x] Générer le comparatif depuis les archives vérifiées. Séparer versions, assistance, orchestration, effort et conditions. Montrer couverture, succès stricts, note et radar. Garder les séries incomplètes hors classement.
-- [ ] Créer une page par couple modèle et effort de raisonnement avec les séries séparées, chaque tentative, incidents, temps, coûts disponibles et toutes les vidéos à ×3, y compris les échecs.
-- [ ] Garder les MP4 hors Git et du site publié. Tester sur mobile un lecteur externe et un lien de téléchargement par film. Vérifier droits, confidentialité, empreintes et liens avant toute publication autorisée.
-- [x] Tester le site hors ligne sur des archives existantes, dont une série incomplète. Aucune campagne requise.
-- [x] Prévisualiser les 29 fiches, les profils par modèle et effort et les 51 films locaux disponibles. Conserver les montages historiques sous leur version.
-- [x] Publier la [galerie statique sur GitHub Pages](https://thibaut-d.github.io/robobench/) avec les résultats synthétiques et les 51 aperçus. Les MP4 et les traces restent hors de la branche publique.
-- [x] Publier les 51 MP4 720p sur GitHub Releases. Vérifier leurs empreintes et la lecture mobile en émulation. Lier les 15 essais filmés directement aux résultats.
-- [x] Illustrer la méthodologie avec une capture du mât, cinq points de mesure et un balayage LiDAR de la même scène.
-
-### 2 · Compléter les références
-
-- [x] Publier les [29 films intégraux v4.3](https://thibaut-d.github.io/robobench/#videos/references), dont le parcours intégral du visiteur. Vérifier les trois vues, les liens et la lecture en émulation mobile.
+- [x] Proposer une seule [référence par mission](https://thibaut-d.github.io/robobench/#videos/references) à ×3, en trois vues. Héberger les MP4 sur GitHub Releases.
+- [x] Vérifier les 34 fiches et le démarrage de la lecture en émulation mobile.
+- [x] Limiter le catalogue public aux références actuelles et filtrer les séries sur le protocole actif.
 - [ ] Confirmer la lecture sur téléphone physique, notamment dans Safari.
+- [ ] Relier les films des prochaines campagnes autorisées aux résultats des modèles.
 
 ### 3 · Désherbage sélectif
 
@@ -72,32 +61,3 @@ standard. Les variantes restent facultatives et différées.
 ### 9 · Plus tard, variantes facultatives
 
 - [ ] Développer un parcours étendu après stabilisation du standard. Garder les résultats séparés et annoncer le nombre d’essais supplémentaires avant toute exécution.
-
-## v4.2 standard
-
-Suite de la [revue des 29 missions](docs/audit-scenarios-v41.md) du 22 décembre 2026.
-Conserver le parcours complet, une configuration par mission et les versions
-antérieures reproductibles. La graine de référence pour une future comparaison
-est 42. Aucune campagne IA n’est engagée.
-Voir le [protocole et les commandes de qualification](docs/v42.md).
-
-- [x] Corriger la fraction commune aux points et à l’avancement des missions 25, 26 et 28.
-- [x] Unifier le déclenchement de la mission 10, les deux modes d’agent et les arrêts gratuits.
-- [x] Séparer les versions et empêcher le mélange de révisions dans les rapports et archives.
-- [x] Vérifier les observations et les prises des missions 3, 5, 6, 8 et 10.
-- [x] Préciser les consignes, notamment celles du service du café, sans dévoiler les réponses.
-- [x] Éviter la double pénalité des voisins en 12 et 16 et vérifier l’ordre de dépose en 17.
-- [x] Reprendre les preuves de contact et de manipulation des cinq postes v4.1.
-- [x] Contrôler la détection du changement en 24, la stabilité en 27 et les déposes du mur en 29.
-- [x] Rejouer les contre-exemples et documenter les tests physiques, limites et commandes.
-
-Les [résultats de qualification](docs/suivi.md) séparent les deux graines
-et distinguent les parcours de référence des contrôles de régression.
-
-## Revue et v4.3 standard
-
-- [x] [Revoir le barème](docs/v43.md), les seuils de contact, la tolérance de localisation et les preuves de visibilité.
-- [x] Caractériser les réponses fixes et les limites de généralisation du parcours standard.
-- [x] Faire passer le visiteur par l’allée occupée, confirmer sa visibilité, la libération du passage et le zéro en cas de contact.
-- [x] Vérifier les points partiels de récolte par fruit et du mur en trois dimensions. Clarifier le libellé de l’axe des collisions.
-- [x] Examiner les résultats des parcours modifiés avec le contrôleur de référence, en gardant les mesures de la v4.2 séparées.

@@ -3,15 +3,13 @@
 import hashlib
 import inspect
 import json
-from pathlib import Path
 
 import pytest
 
-from robobench.science.archive import Archive, protocol_id, scores
+from robobench.science.archive import protocol_id
 from robobench.science.frozen31 import scores as frozen_scores
 from robobench.science.grading import evidence, grade
 from robobench.science.reports import report
-from robobench.science.scorecard import render
 
 
 def test_frozen_v31():
@@ -206,22 +204,6 @@ def test_partial_results(mission, metrics, points):
     }
     metrics = baseline.get(mission, {}) | metrics
     assert grade(mission, False, "finished", 0, metrics)["points"] == pytest.approx(points)
-
-
-def test_public_pilot_and_legacy_scoring():
-    folder = Path("experiments/2026-12-19-pilote-v3-astra/notation")
-    data = json.loads((folder / "trials.json").read_bytes())
-    trial = Archive.model_validate_json(json.dumps(data))
-    assert scores(trial)["score"] is None
-    assert scores(trial)["successes"] == 0
-    assert scores(trial)["graded"] == 4
-    for name, content in render([trial]).items():
-        assert (folder / name).read_text(encoding="utf-8") == content
-    data["protocol_sha256"] = protocol_id("robobench-v3", binary=True)
-    legacy = Archive.model_validate_json(json.dumps(data))
-    assert "rubric" not in scores(legacy)
-    with pytest.raises(ValueError, match="protocoles"):
-        render([legacy, trial])
 
 
 @pytest.mark.mujoco

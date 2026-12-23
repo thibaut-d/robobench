@@ -15,12 +15,8 @@ parcours modifiés validés en v4.3. Ce sont des contrôles du logiciel et de
 la physique. Il reste à qualifier le parcours complet sous une même version
 et à constituer des séries comparables de modèles.
 
-Le [registre](../experiments/) contient des résultats historiques. Par
-exemple, sur les quatre missions du premier pilote Astra v3, la relecture
-v3.1 donne 89,75/100 de moyenne et aucune réussite stricte. La note graduée
-permet de voir le travail accompli, le verdict strict indique si le contrat
-est rempli. Conserver les deux côte à côte et identifier les notations
-rétrospectives.
+Le [registre](../experiments/) doit montrer côte à côte la note graduée
+et le verdict strict pour chaque essai du parcours actif.
 
 Un passage sur la graine 42 décrit une performance observée. Il ne permet
 pas de mesurer la variabilité d’un modèle ni sa généralisation. Les scènes
@@ -49,37 +45,9 @@ d’un nom de dossier. Conserver l’identifiant déclaré de la configuration.
 
 ### Diffusion et volume
 
-Relevé local en Mo décimaux, avant tout nouvel encodage.
-
-| Ensemble | MP4 | Volume |
-|---|---:|---:|
-| Revue des références v3.2 | 29 | 692 Mo |
-| Références v4 des cinq postes | 5 | 419 Mo |
-| Essais Astra v4 des cinq postes | 5 | 674 Mo |
-
-Les dix derniers fichiers dépassent ensemble 1 Go. Les copies mobiles 720p
-déjà disponibles pour les cinq essais Astra occupent 114 Mo au total.
-Vérifier la lisibilité des deux petites vues avant de retenir ce format.
-[GitHub Pages](https://docs.github.com/fr/pages/getting-started-with-github-pages/github-pages-limits)
-limite le site publié à 1 Go avec une limite souple de trafic de 100 Go
-par mois. Y servir le HTML, les miniatures, les radars et les données
-publiques légères. Conserver les originaux et traces privés hors Git.
-
-Pour la lecture mobile, tester un hébergeur vidéo externe avec lecteur
-intégré sur demande. Prévoir un lien direct de secours. Les
-[GitHub Releases](https://docs.github.com/fr/repositories/releasing-projects-on-github/about-releases)
-peuvent distribuer les MP4 validés en téléchargement, à raison de moins
-de 2 Gio par fichier et de 1 000 fichiers au maximum par publication.
-Vérifier sur téléphone le démarrage, le plein écran et la navigation temporelle.
-Ne créer ni compte ni publication sans accord.
-
-Relier chaque média à une version, une empreinte de scène, une référence
-ou un essai précis et au condensat du fichier. Garder les trois vues
-synchronisées à ×3. Distinguer une relecture des poses enregistrées d’une
-nouvelle exécution. Ne jamais substituer une réussite de référence au film
-d’un échec. Rendre explicite toute absence de trace, coupure ou accélération.
-Le film actuel du visiteur v4.3 est un extrait. Vérifier les droits sur les
-rendus et les données exposées avant diffusion.
+Les 34 références pèsent ensemble 335 Mo en MP4 H.264 et 720p.
+Le [guide du site](site.md) explique la séparation entre les fichiers
+de la galerie et les vidéos hébergées sur GitHub Releases.
 
 ## 30 · Désherber deux rangs de laitues
 
@@ -109,7 +77,7 @@ arrêts du châssis. Réemployer la cagette vide comme panier.
   toutes les adventices collectées et aucune culture endommagée. Ne donner
   aucun bonus de vitesse à une exécution qui sacrifie des plants.
 
-## 31 · Trier sur une ligne de collecte sélective
+## 34 · Trier sur une ligne de collecte sélective
 
 ### Contexte français
 

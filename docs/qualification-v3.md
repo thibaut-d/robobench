@@ -1,56 +1,7 @@
 # Qualifier RoboBench v3
 
-Ce guide est réservé à l’opérateur. Les scénarios sont exécutables sous MuJoCo 4.2.0 avec le bras UR10e, la pince 2F-85 et la base différentielle. Les [objectifs de conception](progression.md) expliquent le choix des tâches. Le tableau ci-dessous décrit la version effectivement implémentée. Les [essais des six scènes de plein champ et d’usine](../experiments/2026-12-19-champ-usine/) complètent la [qualification initiale](../experiments/2026-12-19-qualification-v3/). Les mesures de la première version restent associées à leurs anciennes empreintes.
-
-## Exécuter sans modèle
-
-L’[audit contradictoire](../experiments/2026-12-19-audit-v3/) détaille les erreurs reproduites,
-les corrections de notation et les limites. Les empreintes de scènes changent avec le catalogue.
-Pour qualifier la révision actuelle et contrôler les caméras, choisir de nouveaux
-dossiers de sortie et exécuter les commandes successivement.
-
-~~~sh
-uv run --locked robobench reference --seed 42 --images --out reports/controle-42
-uv run --locked robobench reference --seed 43 --images --out reports/controle-43
-uv run --locked python -m robobench.v3.audit --logs reports/controle- --out reports/controle-vues
-uv run --locked pytest -q -rs -k v3
-~~~
-
-La galerie privée `controle-vues/index.html` juxtapose les caméras au départ et avant la première fermeture.
-Chaque approche utilise le contrôleur privilégié dans une instance neuve. Les missions 20 et 28
-reçoivent les consignes dans le prompt. Les anciennes vues de lecture restent dans l’audit
-historique. Le contrôle refuse une victoire au départ ou avant la prise.
-Il vérifie les empreintes des parcours fournis, la chronologie, les budgets d’actions,
-les signatures des outils au niveau A et l’absence de collisions interdites.
-Les pauses entre commandes sont indiquées à part. La vérification des journaux ne prouve
-pas qu’un agent saura choisir ces commandes à partir des seules images.
-
-Depuis la racine du dépôt sous Python 3.12, préparer les dépendances et les assets comme dans le [guide MuJoCo](mujoco.md). Seule la préparation initiale demande des téléchargements.
-
-~~~sh
-uv sync --locked
-uv run --locked robobench assets
-uv run --locked robobench missions --version v3
-uv run --locked robobench reference --seed 42 --images
-uv run --locked robobench reference --mission 22 25 29 --seed 43
-uv run --locked pytest -q -k v3
-~~~
-
-`reference` exécute par défaut 20, 21, 22, 24, 25, 26, 27, 28 et 29 dans des simulations neuves. Pour rejouer les contrôles historiques, utiliser `uv run --locked robobench qualify`. La commande de référence importe uniquement le simulateur, les contrôleurs et les juges. Elle ne lit aucun profil de fournisseur. Un échec de parcours entraîne un code de sortie non nul après les autres missions. Un verdict à lui seul ne suffit pas pour diagnostiquer une erreur de lancement. Consulter aussi le champ `error` et les journaux.
-
-Le dossier indiqué à l’écran, par défaut sous `reports/v3/`, contient les éléments suivants. L’option `--out` accepte une destination vide.
-
-| Fichier | Contenu privé |
-|---|---|
-| `index.html`, `summary.csv`, `summary.json` | Résumé de qualification, avec liens vers les détails depuis la page HTML |
-| `NN.json` | Version et empreinte de scène, graine, robot, verdict, métriques propres à la tâche, durée et état final |
-| `NN-actions.jsonl` | Arguments, instants de début et fin, objets en contact à la fin de chaque commande, erreurs |
-| `NN-trace.jsonl` | État initial puis positions du robot et des objets à 10 Hz, prises, collisions cumulées et télémétrie de sécurité lorsqu’elle existe |
-| `NN-hits.jsonl` | Début des contacts interdits impliquant le robot, par paire de corps, avec position et géométries. Fichier vide si aucun incident de ce type |
-| `NN-view-*.png` | Images effectivement demandées par le contrôleur, notamment les deux observations du casier |
-| `NN-start-*.png`, `NN-end-*.png`, `29-wall.png` | Avec `--images`, vues de diagnostic hors canal de l’agent. Elles ne comptent pas comme actions |
-
-Une action correspond à un appel de l’API robotique. Les attentes internes et les périodes de stabilisation sont incluses dans le temps simulé. Le pas physique est de 2 ms. Le temps simulé publié exclut 0,5 s de mise en équilibre. La durée réelle inclut le chargement, l’exécution et le rendu éventuel. Le temps d’un pilote de référence dépend aussi des processus concurrents.
+Ces notes décrivent la conception initiale. Voir le [catalogue actif](../README.md)
+pour les missions, les tests et les commandes de référence.
 
 ## Scènes et juges
 
@@ -83,27 +34,3 @@ Pour reproduire les six parcours remaniés, utiliser `uv run --locked robobench 
 - [Atelier](../src/robobench/v3/workshop.py). Le prompt indique les quantités acceptées, le code couleur et le sens des inserts. Les changements de priorité et les refus se découvrent en observant les voyants. Les [consignes complètes des deux missions](progression.md) reprennent le catalogue.
 - [Récolte](../src/robobench/v3/harvest.py). Le fond du bac est à 31 cm du sol. Le juge utilise cette hauteur pour la dépose et la détection des chutes. Les fruits ont un volume de collision cylindrique simplifié. La caméra ne reçoit aucun panneau de maturité.
 - [Hall](../src/robobench/v3/factory.py) et [logistique](../src/robobench/v3/logistics.py). Les carters, les râteliers, les niveaux de rayonnage, les bandes et les établis métalliques ont des collisions. Les marquages au sol sont visuels. La machine ne réalise aucun usinage. La navette de la mission 26 est motorisée. Les tapis restent à l’arrêt. Les instruments figurés sur le poste 28 ne remplacent pas le contrôle géométrique du juge.
-
-## Intégration et scores
-
-Pour un contrôle manuel sans modèle, exécuter `uv run --locked robobench sim --scene v3-29 --seed 42 --headless` puis, dans un autre terminal, `uv run --locked robobench call get_robot_state`. Utiliser `challenge20` pour la chambre historique. La caméra de diagnostic n’est pas un outil agent. Les observations et actions accessibles restent celles des niveaux A, B et C.
-
-Les commandes `native`, `bench`, `codex` et `astra` acceptent `--version v3`. Leur usage avec un modèle nécessite une autorisation distincte. Un essai isolé enregistre son verdict privé dans le répertoire de travail. Ne pas donner accès à ce répertoire ou au dépôt au modèle. L’évaluation des nouveaux scénarios se déroule dans le processus du simulateur, après stabilisation. La déclaration des manquants passe au juge par un fichier privé avant l’arrêt. Les capteurs, le serveur MCP et les outils ne renvoient jamais ce verdict.
-
-Pour les archives de modèles, sélectionner `archive --version robobench-v3`, puis employer `scores` comme dans le [guide de notation v3.1](scores-v3.md). Chaque comparaison exige des conditions identiques et le même protocole. Le **score sur 100** est la moyenne des 29 notes de mission à poids égal. Les verdicts stricts restent affichés séparément. Les 29 missions doivent être rejouées pour chaque graine et répétition. Un résultat manquant ou techniquement invalide bloque le score. Un contact humain vaut zéro pour l’épreuve 24. Les qualifications de référence restent hors des archives IA.
-
-Les neuf axes de compétence du radar sont les moyennes des taux par groupe de missions.
-
-| Axe | Missions |
-|---|---|
-| Perception | 1, 2, 5 |
-| Navigation | 3, 4, 8 |
-| Manipulation | 6, 7, 9 |
-| Accès contraint | 11 à 15 |
-| Prises délicates | 16, 17, 27 |
-| Tri et rangement | 18, 19, 23 |
-| Disposition | 20, 22, 29 |
-| Manutention | 21, 25, 26 |
-| Adaptation | 10, 24, 28 |
-
-Les trois autres axes sont le pourcentage de réussites sans collision et les marges en actions et en temps réel. Chaque marge vaut 100 fois la fraction moyenne de budget inutilisé, bornée à zéro et comptée comme nulle pour un échec. Aucun radar n’est produit si une dimension est indisponible. Les plafonds du catalogue sont des choix initiaux, sans étalonnage sur un modèle. Les durées de qualification ne donnent aucune mesure de latence d’IA.

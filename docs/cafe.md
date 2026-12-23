@@ -1,9 +1,8 @@
-# Café pour deux · mission 22 de la v3.2
+# Café pour deux · mission 22
 
-Le catalogue `v3.2` utilise la scène MuJoCo `v3-22-cafe`. Les graines 42 et
+Le parcours standard utilise la scène MuJoCo `v3-22-cafe`. Les graines 42 et
 43 changent la disposition des tasses et des cuillères sur le buffet. La photo
-cible reste la même. La mission 22 du catalogue `v3` et ses scores v3.1 restent
-accessibles séparément.
+cible reste la même.
 
 > Prépare la table pour le café de deux personnes, comme sur cette photo.
 
@@ -20,8 +19,8 @@ sortie pour chaque essai. Les commandes suivantes ne sollicitent aucun modèle.
 
 ```powershell
 uv sync --locked
-uv run --locked robobench reference --version v3.2 --mission 22 --seed 42 --images
-uv run --locked robobench reference --version v3.2 --mission 22 --seed 43 --images
+uv run --locked robobench reference --version v4.3 --mission 22 --seed 42 --images
+uv run --locked robobench reference --version v4.3 --mission 22 --seed 43 --images
 uv run --locked pytest -q tests/test_cafe.py
 ```
 
@@ -83,29 +82,5 @@ L'écart horizontal maximal est de 1,36 mm, la dérive maximale de 0,013 mm.
 
 ## Utilisation et notation
 
-Sélectionner `--version v3.2` pour `bench`, `native`, `codex` ou `astra`.
-Le budget est de 640 actions et 3 840 secondes. En MCP, `begin` renvoie la
-consigne puis deux images PNG dans l'ordre indiqué par `image_order`. La
-première montre l'objectif, la seconde est la vue initiale du mât. Seule la
-vue du mât permet d'interroger la profondeur à cet instant. Pour la boucle
-générique, `PhotoModel` transmet les deux images dans cet ordre. Les fichiers
-de trajectoire et le juge restent privés. Terminer avec `finish(answer={})`.
-La qualification locale ne couvre aucun fournisseur d'IA.
-
-Chaque placement validé vaut 1/12 de l'avancement. Une pince encore en contact
-avec un objet annule l'avancement, un bras non replié le plafonne à 80 %.
-Le juge multiplie cette fraction par 100 moins les pénalités suivantes.
-
-- Les contacts coûtent 2 points par épisode et 3 de plus par épisode prolongé,
-  dans la limite de 20 points. Comme en v3.1, une interruption de plus de
-  0,5 s sépare deux épisodes et une durée de 1 s suffit à prolonger un épisode.
-- Si l'origine d'un objet mobile descend sous 60 cm, la pénalité est de
-  10 points au total. Il s'agit d'un indicateur de chute sous le plateau.
-- Déplacer l'un des deux objets à laisser sur le buffet au-delà des seuils
-  du juge coûte 25 points au total.
-
-La réussite stricte exige les douze placements et l'absence de pénalité.
-La commande `archive` attend `--version robobench-v3.2`. Le score global
-requiert les 29 missions du même protocole, avec le même poids pour chacune.
-Les archives v3.1 et v3.2 ne peuvent être fusionnées. Les vidéos et les traces
-complètes restent locales.
+La mission 22 utilise le [parcours standard](v43.md) dans les deux modes
+d’agent. La photo cible est transmise au démarrage.

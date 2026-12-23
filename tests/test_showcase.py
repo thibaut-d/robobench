@@ -1,24 +1,20 @@
 """Offline checks for the public projection, independent of worktree media."""
 
+import json
 from pathlib import Path
 
 import pytest
 
-from robobench.science.archive import Archive
 from robobench.showcase import __main__ as builder
 from robobench.showcase.catalog import missions
-from robobench.showcase.data import series
+from robobench.showcase.data import read_series
 from robobench.showcase.media import movie, verify_course, verify_reference
 from robobench.v43.catalog import details
 
 
-def archive(name):
-    return Archive.model_validate_json((Path("experiments") / name / "trials.json").read_bytes())
-
-
 def test_preview_does_not_export_worktree_files(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    builder.build(tmp_path / "absent")
+    builder.build()
     root = tmp_path / builder.OUT
     assert (root / "index.html").exists()
     assert not list(root.rglob("*.mp4"))
@@ -26,21 +22,38 @@ def test_preview_does_not_export_worktree_files(tmp_path, monkeypatch):
     assert "../" not in (root / "data.js").read_text("utf8")
 
 
-def test_scene_and_movie_versions_are_separate():
-    rows = missions({"ref32-24": {}, "visitor": {}, "refv4-20": {}, "ref32-20": {}})
-    assert len(rows) == 29
-    assert rows[23]["refs"] == ["visitor", "ref32-24"]
-    assert rows[19]["refs"] == ["refv4-20", "ref32-20"]
-    assert not rows[0]["refs"]
+def test_current_catalog_by_default(monkeypatch, capsys):
+    import sys
+
+    from robobench import cli
+
+    monkeypatch.setattr(sys, "argv", ["robobench", "missions"])
+    cli.main()
+    rows = capsys.readouterr().out.splitlines()
+    assert len(rows) == 34
+    assert "bloc fragile" in rows[30]
+    assert "modules électroniques" in rows[32]
+    assert "tapis" in rows[33]
 
 
-def test_current_films_precede_both_excerpt_and_archives():
-    clips = {f"ref43-{n}": {} for n in range(1, 30)}
-    clips.update({"ref32-24": {}, "visitor": {}, "refv4-20": {}})
-    rows = missions(clips)
-    assert all(row["refs"][0] == f"ref43-{row['n']}" for row in rows)
-    assert rows[23]["refs"] == ["ref43-24", "visitor", "ref32-24"]
-    assert rows[19]["refs"] == ["ref43-20", "refv4-20"]
+@pytest.mark.parametrize("old", ["v2", "v3", "v3.2", "v4", "v4.1", "v4.2"])
+def test_obsolete_versions_cannot_start_campaign(monkeypatch, old):
+    import sys
+
+    from robobench import cli
+
+    for command in ("missions", "reference", "bench"):
+        monkeypatch.setattr(sys, "argv", ["robobench", command, "--version", old])
+        with pytest.raises(SystemExit) as exc:
+            cli.main()
+        assert exc.value.code == 2
+
+
+def test_replaced_references_are_never_selected():
+    clips = {"ref32-24": {}, "visitor": {}, "refv4-20": {}, "ref32-20": {}}
+    assert all(row["ref"] is None for row in missions(clips))
+    clips.update({f"ref43-{n}": {} for n in range(1, 30)})
+    assert all(row["ref"] == f"ref43-{row['n']}" for row in missions(clips))
 
 
 def test_course_catalog_has_one_current_film_per_pilot():
@@ -52,7 +65,7 @@ def test_course_catalog_has_one_current_film_per_pilot():
     assert [row["n"] for row in rows] == list(range(1, 35))
     for n, task in {**MISSIONS, 34: MISSION}.items():
         row = rows[n - 1]
-        assert row["pilot"] and row["refs"] == [f"ref5-{n}"]
+        assert row["pilot"] and row["ref"] == f"ref5-{n}"
         assert (row["prompt"], row["seconds"], row["actions"]) == (
             task.prompt,
             task.max_seconds,
@@ -123,23 +136,23 @@ def test_current_film_requires_complete_three_view_receipt():
             verify_reference(24, data | bad)
 
 
-def test_no_partial_ranking_or_private_truth():
-    name = "2026-12-19-pilote-v3-astra"
-    row = series(archive(name + "/notation"), name, {"astra3-20": {}})
-    assert row["score"] is None and not row["axes"]
-    assert row["scored"] == 4 and row["expected"] == 29
-    assert row["trials"][0]["video"] == "astra3-20"
-    assert all("metrics" not in t and "answer" not in t for t in row["trials"])
-    assert row["trials"][1]["video"] is None
+def test_replaced_results_never_resurface(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for version in ("v1", "v2", "v3", "v3.2", "v4", "v4.1", "v4.2"):
+        folder = Path("experiments") / version
+        folder.mkdir(parents=True)
+        (folder / "trials.json").write_text(json.dumps({"version": "robobench-" + version}))
+    assert read_series() == []
 
 
-def test_full_and_legacy_series():
-    name = "2026-12-19-astra-a42-low"
-    row = series(archive(name), name, {})
-    assert row["score"] == 80 and row["axes"] and row["effort"] == "low"
-    name = "2026-12-19-astra-chambre-c42"
-    old = series(archive(name), name, {})
-    assert old["historical"] and old["trials"][0]["title"] == "Ranger la chambre"
+def test_reject_stale_pages_export(tmp_path):
+    from robobench.showcase.pages import export
+
+    for clips, rows in [({"visitor": {}}, []), ({}, [{"version": "v4"}]), ({"astra3-20": {}}, [])]:
+        data = dict(missions=[], series=rows, clips=clips)
+        (tmp_path / "data.js").write_text("const DATA = " + json.dumps(data) + ";")
+        with pytest.raises(ValueError, match="obsolète"):
+            export(tmp_path, tmp_path / "public", "medias-2026-12")
 
 
 def test_mismatched_film_is_rejected_before_copy(tmp_path):

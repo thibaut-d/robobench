@@ -12,15 +12,6 @@ from robobench.v43.catalog import details
 REPORTS = Path("reports")
 FIRST, LAST = 30, 45
 STRIDE = 12  # 100 simulation samples per second, 25 video frames per second, speed 3.
-V4 = (20, 21, 25, 26, 28)
-OLD = {
-    20: "Espacement des plants",
-    21: "Dévracage de pièces",
-    22: "Service du café",
-    25: "Préparation de commandes",
-    26: "Palette de livraison",
-    28: "Fabrication de supports",
-}
 START = {
     7: 0.68,
     20: 0.26,
@@ -114,7 +105,7 @@ def movie(
     )
 
 
-def inventory(out: Path, library: Path) -> dict[str, Any]:
+def inventory(out: Path) -> dict[str, Any]:
     for child in ("assets", "media"):
         (out / child).mkdir(parents=True, exist_ok=True)
     clips = {}
@@ -167,56 +158,6 @@ def inventory(out: Path, library: Path) -> dict[str, Any]:
             verify_reference(n, receipt)
             key = f"ref43-{n}"
             clips[key] = movie(out, current / f"{n}.mp4", key, n, "v4.3", "×3", receipt["sha256"])
-    for n in range(1, 30):
-        path = library / "Revue-32" / f"{n:02}-reference.mp4"
-        if path.exists():
-            label = OLD.get(n, "") if n in V4 else ""
-            clips[f"ref32-{n}"] = movie(out, path, f"ref32-{n}", n, "v3.2", label)
-    for folder, version, numbers in [("v4", "v4", V4), ("v41-42", "v4.1", (28,))]:
-        root = REPORTS / folder
-        meta = root / "qualification-42" if folder == "v4" else root
-        for n in numbers:
-            film = root / "videos" / f"{n}-reference.mp4"
-            if film.exists():
-                receipt = read(meta / f"{n}-film.json")
-                record = read(meta / f"{n}.json")
-                if (
-                    not record["success"]
-                    or record["protocol"] != version
-                    or receipt["scene"] != record["scene_sha256"]
-                ):
-                    raise ValueError(f"Référence incompatible {film}")
-                key = f"ref{folder}-{n}"
-                clips[key] = movie(
-                    out, film, key, n, version, "×" + str(receipt["speed"]), receipt["video"]
-                )
-    visit = REPORTS / "croisement43-film" / "24-ceder-le-passage.mp4"
-    if visit.exists():
-        clips["visitor"] = movie(out, visit, "visitor", 24, "v4.3", "Extrait du croisement")
-    for folder, numbers in [
-        ("Astra-lot2-v31", (22, 24, 25, 26, 28)),
-        ("Astra-pilote-v3", (20, 21, 27, 29)),
-    ]:
-        for n in numbers:
-            for path in (library / folder).glob(f"{n}-*-astra.mp4"):
-                clips[f"astra3-{n}"] = movie(out, path, f"astra3-{n}", n, "v3.1", OLD.get(n, ""))
-    room = REPORTS / "astra-chambre-C42" / "Astra-Range-la-chambre-x3.mp4"
-    if room.exists():
-        clips["astra2-20"] = movie(out, room, "astra2-20", 20, "v2", "×3")
-    for n in V4:
-        root = REPORTS / "v4-astra"
-        file = root / f"{n}-astra.mp4"
-        if file.exists():
-            clip = movie(
-                out,
-                file,
-                f"astra4-{n}",
-                n,
-                "v4",
-                "Actions ×3",
-                read(root / f"{n}-receipt.json")["video"],
-            )
-            clips[f"astra4-{n}"] = clip
     return clips
 
 

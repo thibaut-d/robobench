@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from .data import ACTIVE
 from .media import REPORTS
 
 PUBLIC = REPORTS / "pages-public"
@@ -20,6 +21,24 @@ def export(local: Path, dest: Path, release: str | None = None) -> None:
         raise ValueError("Identifiant de version de médias invalide")
     raw = (local / "data.js").read_text("utf8")
     data: dict[str, Any] = json.loads(raw.removeprefix("const DATA = ").strip().removesuffix(";"))
+    expected = {f"ref43-{n}" if n <= 29 else f"ref5-{n}" for n in range(1, 35)}
+    if (
+        set(data["clips"]) - expected
+        or any("robobench-" + s["version"] != ACTIVE for s in data["series"])
+        or any(
+            m.get("ref") != (f"ref43-{m['n']}" if m["n"] <= 29 else f"ref5-{m['n']}")
+            for m in data["missions"]
+            if m.get("ref") or release
+        )
+        or (
+            release
+            and (
+                set(data["clips"]) != expected
+                or [m["n"] for m in data["missions"]] != list(range(1, 35))
+            )
+        )
+    ):
+        raise ValueError("Catalogue incomplet ou obsolète, reconstruire le site local")
     assets: set[str] = set()
     if data["robot"]:
         assets.update(f"assets/robot-{i}.webp" for i in range(24))
@@ -52,7 +71,7 @@ def export(local: Path, dest: Path, release: str | None = None) -> None:
     html = (SOURCE / "index.html").read_text("utf8")
     html = html.replace(
         '<meta name="robots" content="noindex" />',
-        f'<meta name="description" content="Explorez {len(data["missions"])} missions de robotique et comparez les performances de modèles multimodaux en simulation." />',
+        f'<meta name="description" content="Explorez {len(data["missions"])} missions de robotique avec des vidéos de référence synchronisées en simulation." />',
     )
     if not release:
         html = html.replace('href="#videos">Vidéos', 'href="#videos">Galerie')

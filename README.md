@@ -22,63 +22,24 @@ enregistrer un passage, utiliser un dossier neuf avec
 
 La [mission 30 de désherbage sélectif](docs/desherbage.md) dispose d’une
 [vidéo de référence à trois vues](https://thibaut-d.github.io/robobench/#mission/30).
-Le [parcours de préhension v5.1-dev](docs/parcours-souple.md) ajoute
-le transfert fragile, le classement tactile et le déballage de modules électroniques
-aux positions 31 à 33. Le [convoyeur mixte](docs/tri-souple.md) en position 34
-ajoute trois emballages souples et la régulation de préhension. Le
-[convoyeur rigide](docs/tri.md) reste en position 31 en v5-dev.
-Les cinq missions pilotes restent hors classement.
+Le [parcours standard](docs/v43.md) comprend les missions 1 à 29.
+Le désherbage, les [trois exercices de préhension](docs/parcours-souple.md)
+et le [tri sur convoyeur](docs/tri-souple.md) portent le catalogue à
+34 missions. Ces cinq pilotes restent hors classement.
 
-`uv run --locked robobench reference --version v5.1-dev --mission 31 32 33 --seed 42 --images`
+Après installation des assets, afficher les consignes et vérifier les
+parcours sans modèle avec les commandes suivantes.
 
-`uv run --locked robobench reference --version v5.1-dev --mission 34 --seed 42 --images`
-
-La [v4.3 standard](docs/v43.md) introduit un croisement dans la chambre
-habitée. Le robot doit voir le visiteur, dégager l’allée et terminer le
-rangement. Le juge contrôle aussi les prises et déposes fruit par fruit en
-27 et la position des cases du mur en 3D en 29. Pour vérifier ces trois
-missions avec le contrôleur de référence après préparation des assets, lancer
-`uv run --locked robobench reference --version v4.3 --mission 24 27 29 --seed 42 --images`.
-La comparaison complète conserve les 29 missions.
-
-La [v4.2 standard](docs/v42.md) reprend les 29 missions et corrige les
-problèmes de mesure de l’[audit](docs/audit-scenarios-v41.md).
-Pour inspecter les consignes, lancer `uv run --locked robobench missions --version v4.2`.
-Après préparation des assets, `uv run --locked robobench reference --version v4.2 --seed 42 --images`
-vérifie neuf parcours MuJoCo avec le contrôleur de référence et produit une
-galerie locale. Le [suivi des priorités](TODO.md) distingue les contrôles
-réalisés, le futur pilote et les variantes facultatives reportées.
-
-La [v4.1](docs/v41.md) ajoute les règles de contact aux consignes des cinq
-missions v4 et revoit l’assemblage de galets. La presse utilise des berceaux
-ouverts et cinq témoins de positionnement et de dégagement. Pour lancer la
-qualification physique sans IA après préparation des assets, utiliser
-`uv run --locked robobench reference --version v4.1 --seed 42 --images`
-puis la graine 43.
-
-La [v4](docs/v4.md) conserve 29 missions et remplace cinq scènes par le
-repiquage en plein champ, le chargement d’un tour, la préparation de colis de
-parapharmacie, la livraison en magasin et l’assemblage de galets.
-Après préparation des assets, lancer les cinq parcours de référence avec
-`uv run --locked robobench reference --version v4 --seed 42 --images`.
-Le [guide v4](docs/v4.md) explique comment exporter les trois vues synchronisées,
-rejouer la graine 43 et examiner les critères de chaque mission.
-
-La **v3.2** remplace la mission 22 par le [café pour deux en salle à manger](docs/cafe.md).
-Le robot doit transporter douze objets du buffet et reproduire une photo de la
-table dressée. Les 28 autres missions restent identiques. Pour conserver
-le café et le barème historiques v3.1, utiliser `--version v3`.
-
-```powershell
-uv run --locked robobench missions --version v3.2
-uv run --locked robobench reference --version v3.2 --mission 22 --seed 42 --images
+```sh
+uv run --locked robobench missions
+uv run --locked robobench reference --mission 24 27 29 --seed 42 --images
+uv run --locked robobench reference --mission 30 31 32 33 34 --seed 42 --images
 ```
 
-La [v2](docs/extension.md) couvre **20 missions** sur MuJoCo. Elle conserve les dix missions v1 et ajoute des prises entre des obstacles, le dépilement, la lecture d’étiquettes et le rangement d’une chambre. La dernière consigne est « Range la chambre. »
-
-La [v3](docs/qualification-v3.md) porte le parcours à **29 missions**. Les neuf nouvelles épreuves ont chacune une solution physique vérifiée avec le contrôleur de référence sous MuJoCo. La chambre historique devient la mission 23. Les commandes historiques conservent la numérotation v2 par défaut. [Voir les scènes de plein champ et d’usine](experiments/2026-12-19-champ-usine/).
-
-Après installation et préparation des assets, exécuter `uv run --locked robobench missions --version v3` pour voir le catalogue et `uv run --locked robobench reference --seed 42 --images` pour vérifier les neuf parcours sans IA. Le répertoire affiché contient le rapport local `index.html`, les images et les traces privées. [Résultats et limites](experiments/2026-12-19-qualification-v3/).
+La commande `reference` choisit automatiquement le parcours standard pour
+les exercices 20 à 22 et 24 à 29, et le parcours pilote pour les missions
+30 à 34. Les deux groupes se lancent séparément. La [procédure de
+capture](docs/site.md) couvre aussi les missions 1 à 19 et 23.
 
 Depuis la racine du dépôt avec UV, ces commandes exécutent des contrôles logiciels et des parcours physiques scriptés. Elles ne contactent aucun modèle. Les téléchargements concernent les dépendances Python et les assets du robot.
 
@@ -93,12 +54,10 @@ Avec les assets déjà en cache, la commande unique `uv run --locked robobench q
 
 ## Résultats et reprise
 
-Le [registre des expériences](experiments/) contient les conclusions, les mesures par essai et des exemples d’erreurs illustrés. [Astra avec Codex](experiments/2026-12-19-astra/) réussit **88 essais sur 90** pour les dix missions v1 à la graine 42, avec trois niveaux d’assistance et trois efforts. Sur les 30 essais de chaque niveau, 30 se terminent par une réussite sans collision enregistrée en C, 17 en B et 14 en A. Chaque configuration a été exécutée une seule fois.
+Le [registre des expériences](experiments/) est réservé aux séries du
+protocole actif. Les références démontrent la faisabilité physique des
+missions. Elles restent séparées des mesures de performance des modèles.
 
-![Comparaison des trois efforts d’Astra avec Codex au niveau A](experiments/2026-12-19-astra/A/radar.svg)
-
-- [Comprendre la notation v3.1 des 29 missions](docs/scores-v3.md) et [examiner les quatre essais du lot pilote](experiments/2026-12-19-pilote-v3-astra/)
-- [Calculer les scores v2 sur vingt missions et douze axes](docs/scores-v2.md) ou [vérifier les scores historiques v1](docs/scores.md)
 - [Reprendre avec Mistral par API ou Vibe Code par MCP](docs/reprise-mistral.md)
 - [Exporter les observations en vidéo hors du dépôt](docs/videos.md)
 
@@ -160,7 +119,7 @@ Pour la boucle générique, les profils distants exigent `--allow-remote` et un 
 
 Les [vingt missions](docs/extension.md) partagent trois niveaux d’assistance. Le niveau A fournit le RGB et la proprioception, B ajoute la profondeur et C ajoute la géométrie 3D et le LiDAR. Les exports JSON, CSV et HTML distinguent les moteurs, les pinces et les orchestrations. Le juge utilise des traces privées et laisse les mesures inconnues à `null`.
 
-Le [protocole de comparaison Sol et Astra](docs/extension.md#comparer-sol-et-astra) distingue l’effort demandé, l’assistance et la variante de scène. Les missions 11 à 20 requièrent MuJoCo et la graine 42 ou 43.
+Le [protocole de comparaison Sol et Astra](docs/extension.md#comparer-sol-et-astra) distingue l’effort demandé, l’assistance et la variante de scène. Le parcours standard utilise MuJoCo et une graine unique, 42 ou 43.
 
 ## Second moteur et tests
 

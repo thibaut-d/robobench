@@ -177,7 +177,7 @@ def test_compound_volume_in_world_frame():
 
 def test_preflight_invalid_plan(monkeypatch):
     for args in (
-        ["--missions", "20", "11", "--seed", "42"],
+        ["--missions", "20", "11", "--version", "v2"],
         ["--missions", "18", "--seed", "44"],
         ["--missions", "19", "--seed", "43", "--repeat", "2"],
     ):

@@ -29,7 +29,7 @@ def test_catalogue_and_version_boundary():
         details(24, 42, "isaac", "v3")
 
 
-def test_v3_cli_passes_explicit_protocol(monkeypatch, tmp_path):
+def test_cli_rejects_replaced_protocol(monkeypatch, tmp_path):
     import sys
     from unittest.mock import Mock
 
@@ -52,13 +52,13 @@ def test_v3_cli_passes_explicit_protocol(monkeypatch, tmp_path):
         str(tmp_path),
         "--allow-remote",
     ]
-    monkeypatch.setattr(sys, "argv", argv)
+    monkeypatch.setattr(sys, "argv", [*argv, "--version", "v3"])
     with pytest.raises(SystemExit):
         cli.main()
     stub.assert_not_called()
-    monkeypatch.setattr(sys, "argv", [*argv, "--version", "v3"])
+    monkeypatch.setattr(sys, "argv", argv)
     cli.main()
-    assert stub.call_args.kwargs["version"] == "v3"
+    assert stub.call_args.kwargs["version"] == "v4.3"
 
 
 def test_wall_accepts_another_tiling_but_not_missing_or_tilted_cells():

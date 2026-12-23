@@ -20,7 +20,7 @@ def dump(obj: Any) -> str:
 
 
 def run(
-    number: int, seed: int, out: Path, images: bool = False, version: str = "v3"
+    number: int, seed: int, out: Path, images: bool = False, version: str = "v4.3"
 ) -> dict[str, Any]:
     if version in ("v4", "v4.1", "v4.2", "v4.3"):
         from robobench.v4 import record
@@ -137,8 +137,7 @@ def preview(r: Any, out: Path, phase: str) -> None:
 def configure(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--version",
-        choices=("v3", "v3.2", "v4", "v4.1", "v4.2", "v4.3", "v5-dev", "v5.1-dev"),
-        default="v3",
+        choices=("v4.3", "v5-dev", "v5.1-dev"),
     )
     parser.add_argument(
         "--mission", type=int, choices=[*MODULES, 30, 31, 32, 33, 34], nargs="+", default=None
@@ -152,34 +151,32 @@ def configure(parser: argparse.ArgumentParser) -> None:
 
 def launch(args: argparse.Namespace) -> None:
     from robobench.launch import directory
-    from robobench.v4.catalog import MODULES as NEW
 
     from .report import write
 
+    if args.version is None:
+        args.version = "v5.1-dev" if any(n >= 30 for n in args.mission or []) else "v4.3"
     if args.version == "v5.1-dev":
         from robobench.softcourse.launch import launch as course
 
         course(args)
         return
     if args.version == "v5-dev":
-        from robobench.sorting.record import run as sorting
         from robobench.v5.record import run as weeding
 
-        if args.mission not in (None, [30], [31]) or args.mission == [31] and args.seed != 42:
+        if args.mission not in (None, [30]):
             raise SystemExit(
-                "Choisir une mission v5-dev, 30 ou 31 (tri avec graine 42 uniquement)."
+                "Le désherbage correspond à la mission 30. Pour le tri, utiliser --mission 34."
             )
         out = args.out or directory(Path("reports") / args.version)
         print(out.resolve(), flush=True)
-        pilot = sorting if args.mission == [31] else weeding
-        if not pilot(args.seed, out, args.images)["success"]:
+        if not weeding(args.seed, out, args.images)["success"]:
             raise SystemExit(1)
         return
-    if {30, 31, 32, 33, 34}.intersection(args.mission or []):
-        raise SystemExit("Choisir --version v5.1-dev ou v5-dev (pilote 30 et 31).")
-
+    if any(n >= 30 for n in args.mission or []):
+        raise SystemExit("Les missions 30 à 34 utilisent le parcours pilote v5.1-dev.")
     if args.mission is None:
-        args.mission = list(NEW if args.version in ("v4", "v4.1") else MODULES)
+        args.mission = list(MODULES)
     out = args.out or directory(Path("reports") / args.version)
     if len(set(args.mission)) != len(args.mission) or (out.exists() and any(out.iterdir())):
         raise SystemExit(

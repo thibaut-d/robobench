@@ -14,11 +14,10 @@ Un clone sans films permet de parcourir les archives et les consignes.
 
 ## Missions
 
-L’adresse locale `index.html#missions` affiche les 29 missions v4.3 et les cinq pilotes hors classement, du désherbage au tri des emballages. Rechercher
-un titre ou choisir une catégorie. Cliquer sur la fiche pour la consigne,
-les budgets et les démonstrations disponibles. Le bouton de lecture ouvre
-le film complet en v4.3. La mission 24 propose également le seul croisement
-et l’ancienne version v3.2. Les cinq postes remaniés proposent aussi l’ancien exercice.
+Le [catalogue](https://thibaut-d.github.io/robobench/#missions) présente
+29 missions standard et cinq pilotes. Chaque fiche associe une consigne,
+des budgets et une seule démonstration de référence. Le filtre de recherche
+accepte un numéro, un titre ou une catégorie.
 
 La vue à 360° utilise 24 angles de la pose enregistrée dans
 `reports/revue32/7.npz`. Installer les assets avec `uv run --locked robobench assets`
@@ -28,35 +27,21 @@ présentation. Elle ne sert à aucune mesure.
 
 ## Résultats
 
-Dans `index.html#resultats`, filtrer par modèle, barème, assistance ou effort.
-Ouvrir le nom du modèle pour voir ses séries, son radar quand il est
-disponible et le détail de chaque essai. Les dix séries complètes actuelles
-portent sur les dix missions v1. Les séries partielles n’ont pas de score global.
-
-Le générateur recalcule chaque `experiments/**/trials.json` et compare le
-résultat au `score.json` voisin. Il lit également les sous-dossiers de
-notation des deux lots v3. L’essai chambre v2 conserve son ancien juge.
-Le lot local v4 demande `runs/v4-astra-high-c42/` et les reçus dans
-`reports/v4-astra/`. Une sélection explicite de champs alimente la page.
-Le générateur ne publie ni les réponses, ni les traces du moteur.
+La page [Résultats](https://thibaut-d.github.io/robobench/#resultats)
+présente uniquement les séries du protocole standard actif. Le générateur
+lit `experiments/*/trials.json`, contrôle la version et l’empreinte,
+puis compare le score recalculé au fichier `score.json` adjacent.
+En l’absence de série admissible, la page le signale sans afficher de score.
+Les dossiers privés de campagne ne sont jamais explorés pour alimenter le site.
 
 ## Vidéos
 
-Dans `index.html#videos`, filtrer par version et contrôleur. La sélection
-[`#videos/references`](https://thibaut-d.github.io/robobench/#videos/references)
-réunit les 29 parcours entiers en v4.3 et les cinq pilotes v5. La [fiche 30](https://thibaut-d.github.io/robobench/#mission/30) conserve la mention de pilote. Son film provient de la [procédure de désherbage](desherbage.md).
-Les 36 références historiques comprennent un extrait. Les 15 films Astra couvrent les deux
-lots v3, la chambre v2 et les cinq essais v4. Les essais dépourvus de film
-restent visibles. Les anciennes vitesses de montage sont conservées.
-
-Les sources vidéo nécessitent FFmpeg et FFprobe. Le dossier par défaut
-`../RoboBench-videos` contient `Revue-32`, `Astra-pilote-v3` et
-`Astra-lot2-v31`. Utiliser `--library CHEMIN` pour changer cette racine.
-Les autres sélections sont définies dans [media.py](../src/robobench/showcase/media.py).
-Le générateur copie les MP4 retenus, enregistre leur empreinte et extrait
-les vignettes. Un reçu, quand il existe pour les films v4, permet de
-vérifier le montage. Les anciens films sans reçu sont rapprochés par
-dossier et numéro de mission.
+La [vidéothèque](https://thibaut-d.github.io/robobench/#videos/references)
+montre les 34 références complètes en trois vues à ×3. Les sources
+nécessitent FFmpeg et FFprobe. La mission 30 suit la [procédure de
+désherbage](desherbage.md) avec le dossier `reports/weeding-30`.
+Les numéros 31 à 34 utilisent le lot `reports/course51-web`.
+Les fichiers hors catalogue ne sont ni copiés ni référencés.
 
 ### Régénérer les références v4.3
 
@@ -116,14 +101,10 @@ un encodage différent.
 ## Version publique
 
 Le [site public](https://thibaut-d.github.io/robobench/) utilise la racine
-de la branche indépendante `gh-pages`. La première publication contient 82
-fichiers, dont les 51 vignettes, les 24 angles du robot et les crédits.
-Les 17 séries incluent les cinq essais v4 indiqués comme série pilote.
-La [vidéothèque](https://thibaut-d.github.io/robobench/#videos) utilise
-les 85 MP4 720p de la [release médias](https://github.com/thibaut-d/robobench/releases/tag/medias-2026-12).
-Le [filtre des séries filmées](https://thibaut-d.github.io/robobench/#resultats/videos)
-donne accès aux 15 essais Astra et à leurs verdicts. Les 70 autres films
-illustrent les missions avec le contrôleur de référence, dont un extrait.
+de la branche `gh-pages`. Les 34 fichiers MP4 H.264 en 720p sont hébergés sur
+la [release médias](https://github.com/thibaut-d/robobench/releases/tag/medias-2026-12).
+L’export public exige les 34 missions dans l’ordre et rejette les anciennes
+références, les lots incomplets et les résultats des protocoles retirés.
 
 La [méthodologie](https://thibaut-d.github.io/robobench/#methode) explique
 les niveaux A, B et C à partir d’une observation indépendante des essais.

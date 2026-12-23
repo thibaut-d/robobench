@@ -36,11 +36,6 @@ MUJOCO_LOG.TXT
 *.gif
 *.jpeg
 *.jsonl
-!experiments/2026-12-18-qwen-8/poignet-05.png
-!experiments/2026-12-19-astra/B08-45.png
-!experiments/2026-12-19-astra/B08-47.png
-!experiments/2026-12-19-astra/B08-52.png
-!experiments/2026-12-19-astra/A04-16.png
 !docs/chambre-avant.png
 !docs/chambre-apres.png
 !docs/chambre-pile.png
@@ -51,14 +46,3 @@ MUJOCO_LOG.TXT
 !docs/chambre-angle.jpg
 !docs/mur-deux-solutions.jpg
 !docs/supports-telephone.jpg
-!experiments/2026-12-19-astra-chambre-c42/depot.jpg
-!experiments/2026-12-19-astra-chambre-c42/traverse.jpg
-!experiments/2026-12-19-qualification-v3/24-view-1.png
-!experiments/2026-12-19-qualification-v3/24-view-60.png
-!experiments/2026-12-19-qualification-v3/29-wall.png
-!experiments/2026-12-19-champ-usine/20-end-overview.png
-!experiments/2026-12-19-champ-usine/21-start-overview.png
-!experiments/2026-12-19-champ-usine/25-start-overview.png
-!experiments/2026-12-19-champ-usine/26-start-overview.png
-!experiments/2026-12-19-champ-usine/27-start-mast.png
-!experiments/2026-12-19-champ-usine/28-start-overview.png

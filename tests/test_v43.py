@@ -191,5 +191,11 @@ def test_same_private_evidence_in_both_modes(native, assets, tmp_path):
     assert not series.entries[0].metrics["visitor_seen"]
     assert "Succès sans collision" in archive.scores(series)["axes"]
     assert "v4.3" in scorecard.render([series])["README.md"]
+    from robobench.showcase.data import series as display
+
+    row = display(series, "qualification")
+    assert row["score"] is None and not row["axes"]
+    assert row["trials"][0]["n"] == 24
+    assert not {"metrics", "answer", "scene_sha256"} & row["trials"][0].keys()
     with pytest.raises(ValueError, match="Versions"):
         archive.trial(folder, "robobench-v4.2")

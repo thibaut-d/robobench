@@ -1,6 +1,6 @@
 # RoboBench v3 · Conception des 29 missions
 
-**Cahier de conception pour l’opérateur.** Les propositions et prototypes ci-dessous retracent la conception initiale. Les neuf ajouts disposent maintenant d’un pilote physique, de juges et de contre-épreuves. Consulter la [version exécutée et les écarts au cahier de conception](qualification-v3.md) et les [résultats du contrôleur](../experiments/2026-12-19-qualification-v3/). La [v2](extension.md) et ses [archives](scores-v2.md) gardent leur sens.
+**Cahier de conception pour l’opérateur.** Les propositions et prototypes ci-dessous retracent la conception initiale. Les neuf ajouts disposent maintenant d’un pilote physique, de juges et de contre-épreuves. Consulter la [version exécutée et les écarts au cahier de conception](qualification-v3.md) et les résultats du contrôleur. La [v2](extension.md) et ses [archives](scores-v2.md) gardent leur sens.
 
 | V3 | Épreuve | Difficulté introduite |
 |---:|---|---|
@@ -164,24 +164,3 @@ Pour reproduire la qualification mécanique seule, depuis la racine du dépôt a
 - **Caractériser les contacts.** Déclarer par mission les appuis utiles, les contacts neutres et les incidents. Une pièce doit toucher son berceau et un carton doit reposer sur un autre. Conserver les événements bruts et les épisodes regroupés séparément. Étalonner les seuils par famille d’objets avant de les rendre éliminatoires.
 - **Comparer équitablement.** Utiliser la même scène, les mêmes observations autorisées et les mêmes événements déclenchés par une étape physique pour tous les modèles. Réinitialiser le robot et la conversation à chaque départ. Distinguer les tâches accomplies, le respect des contraintes, les actions et le temps. Calculer le score v2 uniquement sur les vingt missions existantes.
 - **Préserver les missions antérieures.** Les 29 épreuves sont requises pour une série v3 complète. Ne réutiliser aucun essai v2 comme nouveau résultat. Figer les budgets, la méthode de score et les axes du radar avant toute campagne. La sécurité humaine de la mission 24 prévaut sur le taux de rangement. Les contacts utiles au sécateur, au montage et au mur devront être explicitement reconnus par des juges propres à ces missions.
-
-## Annexe · Lecture de l’essai filmé de la chambre
-
-Dans la v2, la mission 19 demande de dépiler trois cubes puis de les répartir dans trois bacs. La chambre ajoute simultanément la recherche sans inventaire, les prises sur des formes différentes, le choix du côté d’approche, les transports entre meubles et la gestion des erreurs sur une longue séquence.
-
-Découpage de l’[essai de développement Astra v2/20](../experiments/2026-12-19-astra-chambre-c42/observations.md) par premier dépôt observé. La colonne des actions compte les commandes terminées depuis le repère précédent, déplacements, observations et commandes refusées compris.
-
-| Premier dépôt dans le bon bac | Temps simulé depuis le départ | Actions de l’intervalle | Dont observations RGB |
-|---|---:|---:|---:|
-| Appareil photo | 33,6 s | 36 | 7 |
-| Livre | 50,5 s | 19 | 5 |
-| Voiture | 167,3 s | 104 | 24 |
-| Flacon | 324,6 s | 183 | 44 |
-| Boîte de thé | 438,6 s | 80 | 17 |
-| Tasse | 550,6 s | 58 | 11 |
-| Réveil | 639,5 s | 55 | 11 |
-| Télécommande | 724,7 s | 56 | 11 |
-| Fin de mission | 736,09 s | 6 | 2 |
-| **Total** | | **597** | **132** |
-
-Pour reproduire ce découpage sur les traces privées, parcourir les états à 10 Hz. Retenir la première inclusion complète du volume physique dans le bac correspondant, avec les tolérances du juge, puis compter les appels terminés jusqu’à cet instant, hors arrêt de sécurité. Ces repères descriptifs précèdent le contrôle de stabilité finale. Une commande en cours au moment d’un dépôt est comptée dans l’intervalle suivant. Un essai ne suffit pas à classer la difficulté des objets.

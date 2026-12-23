@@ -3,7 +3,6 @@
 import json
 from dataclasses import asdict
 from datetime import date
-from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -170,25 +169,10 @@ def test_private_input_is_filtered(tmp_path):
         extract()
 
 
-def test_public_archives_reproducible():
-    paths = list((Path(__file__).parents[1] / "experiments").glob("*/trials.json"))
-    assert paths
-    for p in paths:
-        a = Archive.model_validate_json(p.read_bytes())
-        write(p.parent, render([a]), check=True)
-
-
 @pytest.mark.parametrize("level", ["A", "B", "C"])
-def test_astra_effort_comparison(level):
-    root = Path(__file__).parents[1] / "experiments"
-    campaign = "2026-12-19-astra"
-    series = []
-    for effort in ("low", "medium", "high"):
-        folder = root / f"{campaign}-{level.lower()}42-{effort}"
-        trial_data = Archive.model_validate_json((folder / "trials.json").read_bytes())
-        assert trial_data.setup.requested_effort == effort
-        assert trial_data.setup.level == level
-        assert trial_data.setup.model == "gpt-6.3-astra"
-        assert trial_data.seeds == [42] and trial_data.repeat == 1
-        series.append(trial_data)
-    write(root / campaign / level, render(series), check=True)
+def test_effort_comparison_roundtrip(level, tmp_path):
+    series = [sample(effort) for effort in ("low", "medium", "high")]
+    for item in series:
+        item.setup.level = level
+    write(tmp_path, render(series))
+    write(tmp_path, render(series), check=True)

@@ -45,10 +45,9 @@ Les mesures du juge disponibles par essai incluent `damaged` (objets endommagés
 
 ## Archivage hors ligne
 
-Les commandes suivantes traitent uniquement des dossiers déjà constitués. Adapter les noms et la date, puis ajouter `--revision` avec le hash Git du code réellement exécuté si celui-ci est connu. L’exemple décrit une répétition de chacune des deux graines. Utiliser un dossier neuf pour la sortie.
+Pour vérifier hors ligne une ancienne archive locale déjà constituée, adapter les chemins.
 
 ```sh
-uv run --locked robobench archive --version robobench-v2 --date 2026-12-19 --runs runs/serie-v2 --seeds 42 43 --repeat 1 --out reports/serie-v2
 uv run --locked robobench scores --input reports/serie-v2/trials.json --out reports/serie-v2 --check
 ```
 

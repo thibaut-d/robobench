@@ -1,10 +1,7 @@
-# Mission 31 · Tri sur convoyeur
+# Tri sur convoyeur · objets rigides de la mission 34
 
-Pour la mission 34 en v5.1-dev, voir le [convoyeur mixte](tri-souple.md).
-Ce document décrit le pilote rigide historique.
-
-Pilote MuJoCo local, version `v5-dev`, graine 42. Aucune campagne IA ne
-fait partie de la qualification. La série v4.3 conserve ses 29 missions.
+Ce document décrit les 30 objets rigides du [lot mixte](tri-souple.md).
+La référence actuelle inclut également les trois calages en mousse.
 
 ## Lot en vrac
 
@@ -41,27 +38,6 @@ servir à plusieurs prises. La pince doit encore tenir la bonne cible entre
 ses deux patins au sommet de chaque levée. L’évaluation se fait séparément
 sur les destinations physiques finales.
 
-## Reproduire et revoir
-
-Avec les assets préparés, OpenGL, FFmpeg et FFprobe, utiliser un dossier neuf.
-
-```powershell
-uv sync --locked
-uv run --locked robobench assets
-uv run --locked robobench missions --version v5-dev
-uv run --locked robobench reference --version v5-dev --mission 31 --seed 42 --images --out reports/tri-local
-uv run --locked python -m robobench.sorting.film reports/tri-local
-uv run --locked pytest tests/test_sorting.py -rs
-```
-
-Le contrôleur connaît les poses et la destination des objets. Sa réussite
-mesure la faisabilité physique. Il observe les marquages au poignet pour la
-revue visuelle, sans OCR. Le dossier privé conserve le verdict `31.json`,
-le journal des commandes, les images, les positions à 100 Hz et une trace
-à 10 Hz. Le montage vérifie l’empreinte de la scène et des positions.
-Il rend trois vues du même instant, une image tous les 12 pas à 25 i/s.
-Le MP4 720p à ×3 comporte deux pauses de lecture au début et à la fin.
-
 ## Poste et consigne
 
 La [consigne commune](../src/robobench/sorting/__init__.py) spécifie
@@ -81,36 +57,8 @@ métalliques, les composites et l’objet sans matière identifiable testent cet
 abstention. L’ordre, les identifiants, les poses, les résultats du juge et la
 référence restent réservés au développement.
 
-## Utiliser le poste en local
-
-Dans un terminal, lancer le serveur. Dans un autre, utiliser les commandes
-`call` ou connecter un client MCP en stdio avec la dernière ligne.
-
-```powershell
-uv run --locked robobench sim --scene v5-sorting --seed 42 --level C --headless
-uv run --locked robobench call --sorting set_belt_speed '{"speed":0.12}'
-uv run --locked robobench call --sorting wait_belt '{"seconds":0.8}'
-uv run --locked robobench call --sorting stop
-uv run --locked robobench mcp --sorting --level C
-```
-
-En Python, utiliser `SortingRobot(Client(), "C")` depuis
-`robobench.sorting.tools` et `robobench.ipc`. Les niveaux A à C gardent
-leurs droits de perception. La base reste au poste. Les deux commandes
-supplémentaires sont contrôlées côté client et côté serveur.
-
-- `set_belt_speed` règle la consigne de 0 à 0,20 m/s. Le tapis démarre
-  arrêté. L’accélération de consigne est limitée à 0,45 m/s². À zéro,
-  attendre le freinage ou utiliser `stop` pour arrêter le bras et freiner
-  le convoyeur jusqu’à vitesse nulle.
-- `wait_belt` fait avancer de 0,01 à 10 s, au centième près. Les mouvements
-  font aussi avancer la physique. Une requête réseau, la réflexion et les
-  lectures seules laissent l’horloge simulée en pause. Le serveur limite
-  le développement à 420 commandes et 2 400 s réelles.
-- `get_robot_state` expose la vitesse, la consigne, la course et la fin de
-  cycle. Les lames suivent deux segments et deux arcs par asservissement en
-  force. Les objets libres avancent par friction et tombent par gravité.
-  Le guide de déchargement évite le retour des objets minces sous le tapis.
+Les [commandes du poste](tri-souple.md#capteurs-et-outils) incluent la
+régulation de l’effort par doigt.
 
 ## Verdict et limites
 

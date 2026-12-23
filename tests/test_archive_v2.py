@@ -4,7 +4,6 @@ import json
 import sys
 from dataclasses import asdict
 from datetime import date
-from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -25,16 +24,6 @@ from robobench.science.scorecard import render
 
 VERSION = "robobench-v2"
 DAY = date(2026, 1, 1)
-
-
-def test_original_bedroom_archive_is_readable_but_not_comparable(tmp_path):
-    path = Path(__file__).parents[1] / "experiments/2026-12-19-astra-chambre-c42/trials.json"
-    previous = Archive.model_validate_json(path.read_bytes())
-    fixture_trial(tmp_path, 20)
-    current = collect([tmp_path], [42], 1, DAY, "unknown", version=VERSION)
-    assert previous.protocol_sha256 != current.protocol_sha256
-    with pytest.raises(ValueError, match="protocoles différents"):
-        render([previous, current])
 
 
 def fixture_trial(root, n, seed=42):
