@@ -66,7 +66,7 @@ function home() {
   </div></section>
   <section class="wrap block">
    <div class="heading"><h2>Missions à la une</h2><a href="#missions">Toutes les missions ${line("right")}</a></div>
-   <div class="grid featured">${(missions.length > 29 ? [30, 20, 24, 28] : [20, 28, 24, 29]).map((n) => card(missions[n - 1])).join("")}</div>
+   <div class="grid featured">${(missions.length === 34 ? [31, 32, 33, 34] : missions.length > 29 ? [30, 20, 24, 28] : [20, 28, 24, 29]).map((n) => card(missions[n - 1])).join("")}</div>
   </section>
   <section class="wrap block lower"><div class="heading"><h2>Derniers essais</h2><a href="#resultats">Tous les résultats ${line("right")}</a></div>
     ${table([...series].reverse().slice(0, 3))}<p class="muted">Les séries partielles sont présentées sans score global.</p>
@@ -101,7 +101,7 @@ function card(m) {
     v = clips[key];
   return `<article class="card">
    <a href="#mission/${m.n}"><div class="thumb">${v ? `<img loading="lazy" src="${v.cover}" alt="">` : ""}<span class="num">M${pad(m.n)}</span></div>
-   <div class="caption"><div class="category">${esc(m.category)}${m.pilot ? " · Pilote v5" : ""}</div><h3>${esc(m.title)}</h3></div></a>
+   <div class="caption"><div class="category">${esc(m.category)}${m.pilot ? " · " + esc(clips[m.refs[0]].version) : ""}</div><h3>${esc(m.title)}</h3></div></a>
    ${v ? `<button class="play" data-film="${key}" aria-label="Voir la scène ${esc(m.title)}">${line("play", 18)}</button>` : ""}</article>`;
 }
 function page(title, desc, body, back = "") {
@@ -228,8 +228,8 @@ function mission(m) {
     `<div class="columns"><div>
  ${v ? `<button class="preview" data-film="${m.refs[0]}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
  <h3>${stills ? "Vues de référence" : "Films de référence"}</h3>${buttons || "<p>Film indisponible</p>"}
- <p class="muted">Le contrôleur de référence connaît la scène. ${fullSet ? "Le premier film montre le parcours complet avec trois vues synchronisées à ×3. " : ""}Les films historiques peuvent montrer une consigne ou un aménagement antérieurs à la v4.3.</p></div>
- <div class="panel"><div class="category">${m.pilot ? "Pilote v5 · hors classement" : "Consigne v4.3 · en qualification"}</div><p>${esc(m.prompt)}</p>
+ <p class="muted">Le contrôleur de référence connaît la scène. ${fullSet ? "Le premier film montre le parcours complet avec trois vues synchronisées à ×3. " : ""}${m.pilot ? "" : "Les films historiques peuvent montrer une consigne ou un aménagement antérieurs à la v4.3."}</p></div>
+ <div class="panel"><div class="category">${m.pilot ? esc(v.version) + " · hors classement" : "Consigne v4.3 · en qualification"}</div><p>${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
  <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${time(m.seconds)}</b> durée limite</span></div></div></div>
  <div class="heading"><h2>Essais historiques</h2></div>
@@ -467,7 +467,7 @@ function method() {
  <p>Le LiDAR complète les deux caméras. Il mesure les distances autour du châssis dans un plan horizontal à 32 cm du sol. Le balayage couvre 360° en 180 directions, avec une portée de 8 m.</p>
  ${scanDiagram()}
  <p>À chaque niveau, le modèle reste responsable de la stratégie et du choix des mouvements. Les outils ne lui donnent ni le nom des objets, ni leur centre réel, ni un trajet autonome vers la cible.</p>
- <h2>Lire les résultats</h2><p>La v4.3 compte 29 missions. ${missions.length > 29 ? "Le désherbage sélectif est un pilote de la v5, hors classement." : ""} Chaque film conserve sa version. La v1 compte dix missions, la v2 vingt. En v2, la mission 20 désigne la chambre. Plusieurs scènes ont évolué depuis.</p>
+ <h2>Lire les résultats</h2><p>La v4.3 compte 29 missions. ${missions.length > 29 ? "Les missions suivantes sont des pilotes de la v5, hors classement." : ""} Chaque film conserve sa version. La v1 compte dix missions, la v2 vingt. En v2, la mission 20 désigne la chambre. Plusieurs scènes ont évolué depuis.</p>
  <p>Le verdict strict indique si toutes les exigences sont remplies. Depuis le barème v3.1, une note graduée mesure aussi la progression et les pénalités. Chaque mission contribue à parts égales. Le score global et le radar attendent une série complète.</p>
  <p>Les essais Codex incluent son orchestration. La boucle générique est évaluée séparément. Un essai par mission sur une scène fixe ne mesure ni la variabilité du modèle ni sa généralisation.</p>
  <h2>Revoir un essai</h2><p>À gauche, la vue extérieure montre le robot dans la scène. À droite, les caméras du mât et du poignet montrent le même instant. Seules les deux caméras embarquées sont accessibles aux agents.</p>
