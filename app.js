@@ -1,8 +1,7 @@
 "use strict";
 const { missions, series, clips } = DATA;
 const stills = Object.values(clips).every((v) => !v.src);
-const currentRefs = new Set(missions.map((m) => m.pilot ? "ref5-" + m.n : "ref43-" + m.n));
-const fullSet = [...currentRefs].every((k) => clips[k]?.src);
+const fullSet = missions.every((m) => clips[m.ref]?.src);
 const referenceLink = `<a class="movie-link" href="#videos/references">Les ${missions.length} références</a>`;
 const app = document.querySelector("#app"),
   dialog = document.querySelector("dialog"),
@@ -38,22 +37,22 @@ const time = (s) =>
 const effort = (e) =>
   ({ low: "Faible", medium: "Moyen", high: "Élevé", unknown: "Non précisé" })[e] || esc(e);
 const model = (s) =>
-  s.model === "gpt-6.3-astra" ? "Astra" : s.model.startsWith("Qwen") ? "Qwen 3.5 · 0,8B" : esc(s.model);
+  esc(s.model);
 const agent = (s) =>
   s.agent === "native/codex" ? "Codex" : s.agent === "generic" ? "Boucle générique" : esc(s.agent);
 const pair = (s) => encodeURIComponent(s.model + "~" + s.effort);
 const homeStats = [
   [missions.length, "missions", "box"],
-  [new Set(series.map((s) => s.model)).size, "modèles", "chip"],
+  [3, "vues synchronisées", "chip"],
   [Object.keys(clips).length, stills ? "aperçus" : "vidéos", "film"],
 ];
 function home() {
   return `<section class="hero"><div class="wrap stage">
   <div class="intro"><div class="kicker"><i></i> Benchmark open source</div>
   <h1>RoboBench<span>.</span></h1>
-  <p>Les modèles d’IA à l’épreuve de la robotique. <br>Explorez les missions et comparez les performances en simulation.</p>
+  <p>Les modèles d’IA à l’épreuve de la robotique. <br>Découvrez les missions et observez le robot en simulation.</p>
   <div class="actions"><a class="btn primary" href="#missions">Explorer les missions ${line("right")}</a>
-  <a class="btn outline" href="#resultats">${line("chart")} Voir les résultats</a></div>
+  <a class="btn outline" href="#videos/references">${line("play")} Voir les vidéos</a></div>
   <div class="stats">${homeStats.map(([v, u, k]) => `<span>${line(k, 19)}<b>${v}</b> ${u}</span>`).join("")}</div></div>
   <div class="studio"><div class="ground"></div><div class="ring"></div><div class="ring outer"></div>
   ${
@@ -68,9 +67,8 @@ function home() {
    <div class="heading"><h2>Missions à la une</h2><a href="#missions">Toutes les missions ${line("right")}</a></div>
    <div class="grid featured">${(missions.length === 34 ? [31, 32, 33, 34] : missions.length > 29 ? [30, 20, 24, 28] : [20, 28, 24, 29]).map((n) => card(missions[n - 1])).join("")}</div>
   </section>
-  <section class="wrap block lower"><div class="heading"><h2>Derniers essais</h2><a href="#resultats">Tous les résultats ${line("right")}</a></div>
-    ${table([...series].reverse().slice(0, 3))}<p class="muted">Les séries partielles sont présentées sans score global.</p>
-  </section>`;
+  ${series.length ? `<section class="wrap block lower"><div class="heading"><h2>Derniers essais</h2><a href="#resultats">Tous les résultats ${line("right")}</a></div>
+    ${table([...series].reverse().slice(0, 3))}</section>` : ""}`;
 }
 function turn() {
   const robot = document.querySelector("#robot");
@@ -97,11 +95,11 @@ function turn() {
   document.querySelector(".rotate").onclick = () => show(frame + 1);
 }
 function card(m) {
-  const key = m.refs[0],
+  const key = m.ref,
     v = clips[key];
   return `<article class="card">
    <a href="#mission/${m.n}"><div class="thumb">${v ? `<img loading="lazy" src="${v.cover}" alt="">` : ""}<span class="num">M${pad(m.n)}</span></div>
-   <div class="caption"><div class="category">${esc(m.category)}${m.pilot ? " · " + esc(clips[m.refs[0]].version) : ""}</div><h3>${esc(m.title)}</h3></div></a>
+   <div class="caption"><div class="category">${esc(m.category)}${m.pilot ? " · Pilote" : ""}</div><h3>${esc(m.title)}</h3></div></a>
    ${v ? `<button class="play" data-film="${key}" aria-label="Voir la scène ${esc(m.title)}">${line("play", 18)}</button>` : ""}</article>`;
 }
 function page(title, desc, body, back = "") {
@@ -113,7 +111,7 @@ function catalog() {
     "Les missions",
     fullSet
       ? `Chaque mission est filmée en trois vues synchronisées à vitesse ×3. ${referenceLink}`
-      : "29 missions en v4.3 · Les démonstrations disponibles sont identifiées par version.",
+      : "Parcourez les missions par catégorie ou recherchez un exercice.",
     `<div class="filters"><label>${line("search")}<input id="search" type="search" aria-label="Rechercher une mission" placeholder="Rechercher une mission"></label>
  <select id="category" aria-label="Catégorie">${cats.map((c) => `<option value="${c}">${c === "Toutes" ? "Toutes les catégories" : c}</option>`).join("")}</select>
  <span id="count" aria-live="polite"></span></div><div class="grid" id="list"></div>`,
@@ -137,62 +135,19 @@ function filter() {
     found.map(card).join("") || '<p class="empty">Aucune mission trouvée.</p>';
 }
 function library() {
-  const versions = [...new Set(Object.values(clips).map((v) => v.version))].sort().reverse();
   return page(
-    stills ? "Galerie" : "Vidéos",
-    stills
-      ? "Aperçus des simulations de référence et des essais Astra. Les vidéos complètes sont disponibles uniquement en local."
-      : fullSet
-        ? "Suivez le robot en vue extérieure, depuis le mât et au poignet. Les références actuelles montrent chaque mission en entier, avec les mouvements accélérés ×3."
-        : "Les films de référence et les essais des modèles conservent leur montage d’origine.",
-    `<div class="filters"><select id="who" aria-label="Contrôleur"><option value="">Tous les contrôleurs</option>${fullSet ? `<option value="latest">${missions.length} références actuelles</option>` : ""}<option value="ref">Toutes les références</option><option value="astra">Astra</option></select>
- <select id="edition" aria-label="Version"><option value="">Toutes les versions</option>${versions.map((v) => `<option>${v}</option>`).join("")}</select>
- <span id="count" aria-live="polite"></span></div><div class="grid" id="movies"></div>`,
+    stills ? "Galerie" : "Vidéos de référence",
+    "Le contrôleur de référence connaît la scène. Suivez chaque mission en vue extérieure, depuis le mât et au poignet. Les mouvements sont accélérés ×3.",
+    `<div class="grid" id="movies">${missions.filter(m => clips[m.ref]).map(m => {
+      const v = clips[m.ref];
+      return `<button class="card" data-film="${m.ref}"><div class="thumb"><img loading="lazy" src="${v.cover}" alt=""><span class="num">M${pad(m.n)}</span><span class="play">${line("play",18)}</span></div>
+      <div class="caption"><div class="category">${esc(m.category)}${v.src ? " · " + time(v.duration) : ""}</div><h3>${esc(m.title)}</h3></div></button>`;
+    }).join("")}</div>`,
   );
 }
-function movies() {
-  const who = document.querySelector("#who").value,
-    version = document.querySelector("#edition").value;
-  const latest = who === "latest";
-  document.querySelector("#edition").hidden = latest;
-  const found = Object.entries(clips)
-    .filter(
-      ([k, v]) =>
-        latest ? currentRefs.has(k) :
-          (!version || v.version === version) && (!who || (who === "astra") === k.startsWith("astra")),
-    )
-    .sort((a, b) => latest ? Number(a[0].split("-").pop()) - Number(b[0].split("-").pop()) : Number(currentRefs.has(b[0])) - Number(currentRefs.has(a[0])) ||
-      b[1].version.localeCompare(a[1].version));
-  document.querySelector("#count").textContent = found.length + " / " + Object.keys(clips).length;
-  document.querySelector("#movies").innerHTML =
-    found
-      .map(([k, v]) => {
-        const [role, ver, title, extra] = filmTitle(k).split(" · ");
-        const mission = k === "visitor" ? 24 : Number(k.split("-").pop());
-        return `<button class="card" data-film="${k}"><div class="thumb"><img loading="lazy" src="${v.cover}" alt=""><span class="num">M${pad(mission)} · ${ver}</span><span class="play">${line("play", 18)}</span></div>
-  <div class="caption"><div class="category">${role}${v.src ? " · " + Math.floor(v.duration / 60) + ":" + pad(v.duration % 60) : ""}</div><h3>${title}</h3>${extra && v.src ? `<small>${extra}</small>` : ""}</div></button>`;
-      })
-      .join("") || '<p class="empty">Aucun film disponible pour cette sélection.</p>';
-}
 function filmTitle(key) {
-  const v = clips[key],
-    n = Number(key.split("-").pop());
-  const title =
-    key === "visitor"
-      ? "Chambre avec visiteur"
-      : key === "astra2-20"
-        ? "Ranger la chambre"
-        : missions[n - 1]?.title;
-  return [
-    key.startsWith("astra") ? "Astra" : "Référence",
-    v.version,
-    v.label && !v.label.includes("×") && !v.label.startsWith("Extrait")
-      ? v.label
-      : [title, v.label].filter(Boolean).join(" · "),
-  ]
-    .filter(Boolean)
-    .map(esc)
-    .join(" · ");
+  const m = missions.find(m => m.ref === key);
+  return `M${pad(m.n)} · ${esc(m.title)} · ×3`;
 }
 function film(key) {
   const v = clips[key];
@@ -204,7 +159,7 @@ function film(key) {
     return;
   }
   player.innerHTML = `<video controls autoplay muted playsinline preload="metadata" poster="${v.cover}" src="${v.src}"></video>
- <div class="filmbar"><span>${time(v.duration)} · ${key.startsWith("astra") ? "Essai avec Codex" : "Contrôleur de référence"}</span><a download href="${v.src}">${line("download")} MP4</a></div>`;
+ <div class="filmbar"><span>${time(v.duration)} · Contrôleur de référence</span><a download href="${v.src}">${line("download")} MP4</a></div>`;
   player.querySelector("video").addEventListener("error", () => {
     const status = player.querySelector(".filmbar span");
     if (status) status.textContent = "Lecture interrompue. Ouvrez le fichier MP4.";
@@ -212,13 +167,7 @@ function film(key) {
   dialog.showModal();
 }
 function mission(m) {
-  const buttons = m.refs
-    .map(
-      (k) =>
-        `<button class="link" data-film="${k}">${line("play")} ${filmTitle(k)} <small>${clips[k].src ? time(clips[k].duration) : "Aperçu"}</small></button>`,
-    )
-    .join("");
-  const v = clips[m.refs[0]];
+  const v = clips[m.ref];
   const runs = series.filter((s) =>
     s.trials.some((t) => t.n === m.n && (!t.title || t.title === m.title)),
   );
@@ -226,14 +175,12 @@ function mission(m) {
     esc(m.title),
     esc(m.goal),
     `<div class="columns"><div>
- ${v ? `<button class="preview" data-film="${m.refs[0]}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
- <h3>${stills ? "Vues de référence" : "Films de référence"}</h3>${buttons || "<p>Film indisponible</p>"}
- <p class="muted">Le contrôleur de référence connaît la scène. ${fullSet ? "Le premier film montre le parcours complet avec trois vues synchronisées à ×3. " : ""}${m.pilot ? "" : "Les films historiques peuvent montrer une consigne ou un aménagement antérieurs à la v4.3."}</p></div>
- <div class="panel"><div class="category">${m.pilot ? esc(v.version) + " · hors classement" : "Consigne v4.3 · en qualification"}</div><p>${esc(m.prompt)}</p>
+ ${v ? `<button class="preview" data-film="${m.ref}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
+ ${v ? `<p class="muted">Contrôleur de référence · trois vues synchronisées à ×3 · ${time(v.duration)}</p>` : ""}</div>
+ <div class="panel"><div class="category">${m.pilot ? "Pilote · hors classement" : "Consigne"}</div><p>${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
  <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${time(m.seconds)}</b> durée limite</span></div></div></div>
- <div class="heading"><h2>Essais historiques</h2></div>
- ${runs.length ? table(runs, m.n) : "<p>Aucun essai archivé pour cette mission.</p>"}
+ ${runs.length ? `<div class="heading"><h2>Essais IA</h2></div>${table(runs, m.n)}` : ""}
  <div class="heading">${m.n > 1 ? `<a href="#mission/${m.n - 1}">${line("back")} Mission précédente</a>` : "<span></span>"}
  ${m.n < missions.length ? `<a href="#mission/${m.n + 1}">Mission suivante ${line("right")}</a>` : ""}</div>`,
     `<a class="back" href="#missions">${line("back")} Missions</a><div class="category">M${pad(m.n)} · ${m.category}</div>`,
@@ -251,7 +198,7 @@ function movieLink(t, compact = false) {
   if (!clip?.src) return "";
   const title = esc(t.title || missions[t.n - 1].title);
   const caption = compact ? "Voir le film" : `M${pad(t.n)} · ${title}`;
-  return `<a class="movie-link" href="${clip.src}" data-film="${t.video}" aria-label="Lire la vidéo de l’essai Astra · ${title}">${line("play", 15)}<span>${caption}</span>${compact ? "" : badge(t)}</a>`;
+  return `<a class="movie-link" href="${clip.src}" data-film="${t.video}" aria-label="Lire la vidéo de l’essai · ${title}">${line("play", 15)}<span>${caption}</span>${compact ? "" : badge(t)}</a>`;
 }
 function movieRow(s) {
   const links = s.trials.map((t) => movieLink(t)).join("");
@@ -282,20 +229,9 @@ function table(rows, n) {
    )
    .join("")}</tbody></table></div>`;
 }
-function summary() {
-  const pilot = series.filter(
-    (s) =>
-      /^2026-12-19-astra-[abc]42-(high|medium|low)$/.test(s.id) &&
-      s.version === "v1" &&
-      s.score != null,
-  );
-  if (pilot.length !== 9) return "";
-  const trials = pilot.flatMap((s) => s.trials);
-  const success = trials.filter((t) => t.success);
-  return `<section class="summary panel"><div><div class="category">Astra avec Codex · v1</div><h3>Trois efforts de raisonnement</h3><p>10 missions par niveau d’assistance et par effort, graine 42.</p></div>
- <div><b>${success.length} / ${trials.length}</b>Réussites strictes</div><div><b>${success.filter((t) => t.collisions === 0).length} / ${trials.length}</b>Succès sans collision</div></section>`;
-}
 function results() {
+  if (!series.length) return page("Résultats", "Aucune série IA publiée pour le parcours actuel.",
+    `<div class="panel"><h2>Explorer les missions</h2><p>Le contrôleur de référence sert à vérifier la faisabilité des tâches. Ses démonstrations sont hors classement.</p><div class="actions"><a class="btn primary" href="#missions">Voir les missions ${line("right")}</a><a class="btn outline" href="#methode">Comprendre les mesures</a></div></div>`);
   const select = (name, id, choices) =>
     `<select id="${id}" aria-label="${name}"><option value="">${name}</option>${choices.map(([v, k]) => `<option value="${esc(v)}">${esc(k)}</option>`).join("")}</select>`;
   return page(
@@ -316,8 +252,8 @@ function results() {
    "Tous les efforts",
    "effort",
    ["low", "medium", "high", "unknown"].map((x) => [x, effort(x)]),
- )}${stills ? "" : `<button id="withFilms" aria-pressed="${location.hash === "#resultats/videos"}" class="movie-link">${line("play", 14)} Séries avec vidéo</button>`}</div>
- <div id="results"></div><p class="muted">Les séries incomplètes restent hors classement. Aucun score global v4.3 n’est disponible. Les séries v3 utilisent le barème v3.1.</p>`,
+ )}${!series.some(s => s.trials.some(t => t.video)) ? "" : `<button id="withFilms" aria-pressed="${location.hash === "#resultats/videos"}" class="movie-link">${line("play", 14)} Séries avec vidéo</button>`}</div>
+ <div id="results"></div><p class="muted">Les séries incomplètes restent hors classement.</p>`,
   );
 }
 function labelCells() {
@@ -339,7 +275,6 @@ function filterResults() {
       }),
   );
   document.querySelector("#results").innerHTML =
-    (rows.length === series.length ? summary() : "") +
       ["Séries complètes", "Séries partielles"]
         .map((title, i) => {
           const r = rows.filter((s) => (i ? s.score == null : s.score != null)).reverse();
@@ -382,8 +317,6 @@ function trial(t) {
 function detail(s) {
   return `<section class="panel series" id="s-${s.id}"><div class="category">${esc(s.rubric)} · ${s.date} · ${agent(s)} · Aide ${s.level} · Graine ${s.seeds.join(", ")}</div>
  <h2>${s.score == null ? "Série partielle" : fmt(s.score) + " / 100"}</h2><p>${s.successes} réussite${s.successes > 1 ? "s" : ""} sur ${s.scored} verdict${s.scored > 1 ? "s" : ""} · ${s.expected} essais prévus ${s.local ? "· Série pilote" : ""}</p>
- ${s.historical ? "<p>Archive antérieure à la correction du juge. Résultat historique conservé séparément.</p>" : ""}
- ${s.id.includes("pilote-v3") ? "<p>Notation rétrospective. Ce barème a été défini après les essais.</p>" : ""}
  ${s.score != null ? radar(s.axes) : ""}${s.trials.map(trial).join("")}</section>`;
 }
 function modelPage(key, id) {
@@ -467,12 +400,12 @@ function method() {
  <p>Le LiDAR complète les deux caméras. Il mesure les distances autour du châssis dans un plan horizontal à 32 cm du sol. Le balayage couvre 360° en 180 directions, avec une portée de 8 m.</p>
  ${scanDiagram()}
  <p>À chaque niveau, le modèle reste responsable de la stratégie et du choix des mouvements. Les outils ne lui donnent ni le nom des objets, ni leur centre réel, ni un trajet autonome vers la cible.</p>
- <h2>Lire les résultats</h2><p>La v4.3 compte 29 missions. ${missions.length > 29 ? "Les missions suivantes sont des pilotes de la v5, hors classement." : ""} Chaque film conserve sa version. La v1 compte dix missions, la v2 vingt. En v2, la mission 20 désigne la chambre. Plusieurs scènes ont évolué depuis.</p>
- <p>Le verdict strict indique si toutes les exigences sont remplies. Depuis le barème v3.1, une note graduée mesure aussi la progression et les pénalités. Chaque mission contribue à parts égales. Le score global et le radar attendent une série complète.</p>
+ <h2>Lire les résultats</h2><p>Le parcours standard comprend 29 missions. Les cinq exercices suivants restent hors classement pendant leur qualification.</p>
+ <p>Le verdict strict indique si toutes les exigences sont remplies. La note par mission mesure la progression et les pénalités. Chaque mission contribue à parts égales. Seules les séries complètes donnent lieu à un score global et à un radar.</p>
  <p>Les essais Codex incluent son orchestration. La boucle générique est évaluée séparément. Un essai par mission sur une scène fixe ne mesure ni la variabilité du modèle ni sa généralisation.</p>
  <h2>Revoir un essai</h2><p>À gauche, la vue extérieure montre le robot dans la scène. À droite, les caméras du mât et du poignet montrent le même instant. Seules les deux caméras embarquées sont accessibles aux agents.</p>
  ${fullSet ? `<p>${referenceLink} couvrent le parcours complet, graine 42. Chaque seconde de mouvement à l’écran représente trois secondes de simulation. Le compteur affiche le temps simulé. Une courte pause au début et à la fin permet de lire la consigne et le résultat.</p>` : ""}
- <p>Les montages historiques conservent leur vitesse d’origine. Certaines attentes y sont raccourcies. La durée du film diffère du temps réel et du temps simulé.</p></div>`,
+</div>`,
   );
 }
 function route() {
@@ -500,16 +433,6 @@ function route() {
     document
       .querySelectorAll("[data-sample]")
       .forEach((b) => (b.onclick = () => showSample(Number(b.dataset.sample))));
-  }
-  if (tab === "videos") {
-    const who = document.querySelector("#who");
-    if (fullSet && key === "references") who.value = "latest";
-    who.onchange = () => {
-      history.replaceState(null, "", who.value === "latest" ? "#videos/references" : "#videos");
-      movies();
-    };
-    document.querySelector("#edition").onchange = movies;
-    movies();
   }
   document.title =
     app.querySelector("h1").textContent.replace(/\.$/, "") +
