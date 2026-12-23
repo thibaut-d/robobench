@@ -100,11 +100,13 @@ class Engine:
         level: Level,
         token: str,
         record: Callable[[str, Data, Data], None] | None = None,
+        validator: Callable[[str, Data, Level], None] = validate,
     ):
         self.backend = backend
         self.level = level
         self.token = token
         self.record = record
+        self.validator = validator
         self.lock = threading.Lock()
         self.active: Job | None = None
         self.stop: Job | None = None
@@ -114,7 +116,7 @@ class Engine:
             return {"error": "DENIED"}
         name, args = req["name"], req["args"]
         try:
-            validate(name, args, self.level)
+            self.validator(name, args, self.level)
         except ValueError as exc:
             return {"error": f"INVALID: {exc}"}
         deadline = float(req["deadline"])

@@ -111,6 +111,116 @@ rf.render(8,source=root,dest=root,limit=2)
     assert (source / "calls").read_text() == "1"
 
 
+def test_cleanup_after_crash_on_cache_hit(source, monkeypatch):
+    dest = source / "dest"
+    monkeypatch.setattr(reviewfilm, "_write", lambda *args: args[-3].write_bytes(b"validated"))
+    monkeypatch.setattr(reviewfilm, "validate", lambda *_: None)
+    video = reviewfilm.render(8, source=source, dest=dest)
+    receipt = video.with_suffix(".mp4.json")
+    saved = receipt.read_bytes()
+    code = """
+import os, sys
+from pathlib import Path
+from robobench.film_io import render_stage
+with render_stage(Path(sys.argv[1])) as stage:
+    (stage / "render.mp4").write_bytes(b"partial")
+    (stage / "receipt.json").write_bytes(b"uncommitted")
+    print(stage.name, flush=True)
+    sys.stdin.read(1)
+    os._exit(87)
+"""
+    cmd = [sys.executable, "-c", code, str(dest)]
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as worker:
+        stage = dest / worker.stdout.readline().strip().decode()
+        film_io.cleanup_renders(dest)
+        assert (stage / "render.mp4").read_bytes() == b"partial"
+        worker.communicate(input=b"x", timeout=30)
+        assert worker.returncode == 87
+    assert stage.exists()
+    monkeypatch.setattr(reviewfilm, "_write", lambda *_: pytest.fail("Nouvel encodage"))
+    assert reviewfilm.render(8, source=source, dest=dest) == video
+    assert not stage.exists()
+    assert video.read_bytes() == b"validated" and receipt.read_bytes() == saved
+
+
+def test_cleanup_waits_for_encoder_after_python_exit(source):
+    # Keep a child alive deterministically after its producer dies and the pipe closes.
+    child = """
+import sys, time
+from pathlib import Path
+sys.stdin.buffer.read()
+print("draining", file=sys.stderr, flush=True)
+deadline = time.monotonic() + 30
+while not Path(sys.argv[1]).exists() and time.monotonic() < deadline:
+    time.sleep(.02)
+"""
+    code = """
+import os, sys
+from pathlib import Path
+from robobench.film_io import encoder, render_stage
+root = Path(sys.argv[1])
+with render_stage(root) as stage:
+    (stage / "render.mp4").write_bytes(b"pending")
+    with encoder([sys.executable, "-c", sys.argv[2], str(root / "finish")]):
+        os._exit(87)
+"""
+    cmd = [sys.executable, "-c", code, str(source), child]
+    with subprocess.Popen(cmd, stderr=subprocess.PIPE) as worker:
+        try:
+            assert worker.stderr.readline().strip() == b"draining"
+            assert worker.wait(timeout=30) == 87
+            (stage,) = source.glob(".robobench-render-*")
+            film_io.cleanup_renders(source)
+            assert (stage / "render.mp4").read_bytes() == b"pending"
+            assert (stage / "active.lock").exists()
+        finally:
+            (source / "finish").touch()
+        assert worker.stderr.read() == b""
+    film_io.cleanup_renders(source)
+    assert not stage.exists()
+
+
+def test_cleanup_ignores_foreign_files_and_incomplete_markers(tmp_path):
+    def candidate(name):
+        directory = tmp_path / name
+        directory.mkdir()
+        (directory / "render.mp4").write_bytes(b"keep")
+        (directory / ".ready-v1").touch()
+        (directory / "active.lock").touch()
+        return directory
+
+    candidate("tmp123")
+    incomplete, unowned, foreign, nested = [
+        candidate(f".robobench-render-{i:032x}") for i in range(4)
+    ]
+    (incomplete / ".ready-v1").unlink()
+    (unowned / "active.lock").unlink()
+    (foreign / "other.txt").touch()
+    (nested / "receipt.json").mkdir()
+    before = set(tmp_path.rglob("*"))
+    with film_io.render_stage(tmp_path) as stage:
+        (stage / "plan.jpg").touch()
+    assert set(tmp_path.rglob("*")) == before
+
+
+def test_cleanup_retries_a_busy_file(tmp_path, monkeypatch):
+    # A late reader may still have the file open after the encoder has exited.
+    with monkeypatch.context() as patch:
+        with film_io.render_stage(tmp_path) as stage:
+            partial = stage / "render.mp4"
+            partial.touch()
+
+            def deny_removal(path):
+                assert path == partial
+                raise PermissionError
+
+            patch.setattr(type(partial), "unlink", deny_removal)
+
+    assert partial.exists() and (stage / "retired.lock").exists()
+    film_io.cleanup_renders(tmp_path)
+    assert not stage.exists()
+
+
 def test_cli_deduplicates_before_loading(source, monkeypatch):
     seen = []
     monkeypatch.setattr(

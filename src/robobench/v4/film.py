@@ -15,10 +15,10 @@ from PIL import Image, ImageDraw
 from robobench.cafe.film import GOLD, INK, MINT, Studio, View, text
 from robobench.film_io import encoder, jobs, render_stage, reserve, validate
 from robobench.reviewfilm import FIRST, LAST, _command, _digest
+from robobench.v43.catalog import details
+from robobench.v43.cells import Rig
 
 from .catalog import TITLES as TITLE
-from .catalog import details
-from .runtime import Rig
 
 GOAL = {
     20: "Combler les quatre manques dans le rang",
@@ -82,6 +82,19 @@ def view(r: Rig, caption: str, i: int, last: int) -> View:
         if 3530 < i < 7100:
             return ((1.24, 0.736, 1.49), (0.704, 0, 0.756), 56.0)
         return ((1.328, -0.789, 1.531), (0.676, 0, 0.77), 50.0)
+    if n == 28 and hasattr(r.task, "REJECT"):
+        if opening:
+            return ((-0.18, 1.37, 1.97), (0.66, 0.14, 0.78), 48.0)
+        if last - i < 260:
+            return ((0.114, 1.16, 1.32), (0.706, 0.568, 0.784), 43.0)
+        if y > 0.610:
+            return ((0.194, 1.016, 1.137), (0.616, 0.745, 0.8), 38.0)
+        if "Expédition" in caption and y > 0.16:
+            return ((0.327, 1.095, 1.763), (0.735, 0.438, 0.803), 38.0)
+        if "REBUT" in caption and y > 0.16:
+            return ((0.107, 1.098, 1.64), (0.727, 0.407, 0.782), 47.0)
+        if "REBUT" in caption:
+            return ((0.942, 0.588, 1.183), (0.75, 0.162, 0.816), 42.0)
     if opening:
         return wide
     if last - i < 260:
@@ -94,10 +107,10 @@ def view(r: Rig, caption: str, i: int, last: int) -> View:
 
 
 @lru_cache(maxsize=42)
-def banner(n: int, caption: str, t: int, speed: int, end: bool) -> np.ndarray:
+def banner(n: int, caption: str, t: int, speed: int, end: bool, version: str = "v4") -> np.ndarray:
     im = Image.new("RGB", (1280, 120), INK)
     dr = ImageDraw.Draw(im)
-    text(dr, 26, 30, f"ROBOBENCH   /   {n}     ·     V4", 18, MINT)
+    text(dr, 26, 30, f"ROBOBENCH   /   {n}     ·     {version.upper()}", 18, MINT)
     text(dr, 26, 76, TITLE[n], 25)
     text(dr, 425, 30, "RÉSULTAT" if end else "CONTRÔLEUR DE RÉFÉRENCE", 17, GOLD)
     text(dr, 425, 76, caption, min(23, 1100 // max(1, len(caption))))
@@ -112,17 +125,21 @@ def render(n: int, source: Path, dest: Path, check: bool, speed: int) -> None:
     path = source / f"{n}.json"
     npz = source / f"{n}.npz"
     meta = json.loads(path.read_bytes())
-    task, config = details(n, meta["seed"], "mujoco", "v4")
+    task, config = details(n, meta["seed"], "mujoco", meta["protocol"])
     poses, metadata = _digest(npz), _digest(path)
     if (
         meta["controller"] != "reference"
         or meta["mission"] != n
-        or meta["protocol"] != "v4"
+        or meta["protocol"] not in ("v4", "v4.1", "v4.2", "v4.3")
         or meta["prompt"] != task.prompt
         or meta.get("poses_sha256", poses) != poses
         or not meta["success"]
         or meta["collisions"]
         or meta["scene_sha256"] != config["scene_sha256"]
+        or (
+            meta["protocol"] in ("v4.2", "v4.3")
+            and meta.get("revision_sha256") != config["revision_sha256"]
+        )
     ):
         raise ValueError("Trajectoire non qualifiée ou scène modifiée")
     dest.mkdir(parents=True, exist_ok=True)
@@ -132,7 +149,7 @@ def render(n: int, source: Path, dest: Path, check: bool, speed: int) -> None:
     with (
         reserve(f"scene-{n}"),
         reserve("render", jobs()),
-        closing(Rig(n, meta["seed"])) as r,
+        closing(Rig(n, meta["seed"], version=meta["protocol"])) as r,
         closing(Studio(r)) as s,
         np.load(npz) as data,
     ):
@@ -160,7 +177,10 @@ def render(n: int, source: Path, dest: Path, check: bool, speed: int) -> None:
                 r.m.geom(name).rgba[:] = lamps[i, j]
             label = events[bisect_right(starts, i) - 1][1]
             desc = END[n] if i == last else GOAL[n] if not i or not label else label
-            return s.three(view(r, label, i, last), banner(n, desc, i // 100, speed, i == last))
+            return s.three(
+                view(r, label, i, last),
+                banner(n, desc, i // 100, speed, i == last, meta["protocol"]),
+            )
 
         if check:
             grid = Image.new("RGB", (1200, 900))

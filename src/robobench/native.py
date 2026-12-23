@@ -14,7 +14,7 @@ from .ipc import Client, RobotError
 from .journal import append, save
 from .launch import EngineName, directory, hardware, session
 from .protocol32 import SCENE
-from .v4.catalog import details
+from .v43.catalog import details
 
 BEGIN = {
     "name": "begin",
@@ -92,6 +92,7 @@ class Trial:
             port=0,
             level=self.level,
             max_seconds=self.task.max_seconds,
+            mission=self.state["mission"],
             disturb_at=30 if self.state["mission"] == 10 else None,
         )
         save(
@@ -114,7 +115,7 @@ class Trial:
         self.closed = True
         self.state.update(status=status, seconds=time.monotonic() - self.start)
         try:
-            if self.task.scene in ("v3-25", "v4-25") and status == "finished":
+            if self.task.scene in ("v3-25", "v4-25", "v4-41-25") and status == "finished":
                 save(self.folder / "answer.json", self.state["answer"])
             self.stack.close()
             self.state.update(score(self.folder, self.state))

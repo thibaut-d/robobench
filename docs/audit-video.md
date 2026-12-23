@@ -283,3 +283,41 @@ Le [test de régression](../tests/test_reviewfilm.py) envoie trois images
 synthétiques de 64 × 64 à FFmpeg, puis quitte Python sans exécuter les
 blocs de nettoyage. Il vérifie la fin du flux, la reprise du verrou de
 scène et la disponibilité des deux places.
+
+### Nettoyage automatique et reprise après arrêt brutal
+
+Le même test Windows a été répété après ajout du
+[nettoyage automatique](videos.md#nettoyage-après-interruption).
+Les sessions A et B ont demandé respectivement 8, 26, 28 et 24, 28, 26
+avec `--jobs 2`. C a rejoint les deux sessions avec `--jobs 1` pour la
+scène 6. Les trois processus partageaient un répertoire de verrous isolé
+et une même destination vide au départ. Chaque extrait était limité à
+48 poses. Le superviseur a arrêté le seul Python de C après 12 images.
+
+| Temps depuis le départ | Observation |
+| ---: | --- |
+| 25,972 s | Le contrôle laisse le dossier actif intact. Le superviseur demande l’arrêt de C. |
+| 26,119 s | Windows signale la fin de Python. Son FFmpeg continue à écrire. |
+| 26,183 et 26,248 s | B puis A examinent le fichier de 786 480 octets et le conservent. |
+| 26,969 s | Le superviseur constate la fin autonome de FFmpeg, code 0. |
+| 34,841 s | B supprime automatiquement le dossier abandonné et son MP4 de 1 387 107 octets. |
+
+Les deux places ont été reprises **127 ms après la fin observée de Python**.
+Les heures de sortie fournies par Windows donnent 902 ms entre la fin de C
+et celle de son encodeur. Les deux encodeurs suivants ont travaillé ensemble
+pendant 5,51 s. Les 14 verrous communs ont pu être repris simultanément.
+Aucun processus du groupe, fichier temporaire, ni résultat partiel publié
+ne subsistait à la fin de cette phase.
+
+| Passage sur les scènes 8, 24, 6, 26 et 28 | Encodages | Réutilisations | Durée de la commande |
+| --- | ---: | ---: | ---: |
+| Reprise après l’arrêt | 1 (scène 6) | 4 | 8,49 s |
+| Relance à chaud | 0 | 5 | 0,28 s |
+
+Les temps vont du signal de départ de la commande à sa sortie, hors
+chargement des modules. Les quatre vidéos déjà validées et leurs reçus
+ont conservé des dates de modification antérieures à la reprise.
+L’extrait 6 a passé la vérification du flux et le décodage de 204 images.
+Les cinq MP4 ont les mêmes empreintes SHA-256 que les extraits sans
+interruption. La relance à chaud a préservé les dix fichiers sans
+exécuter FFmpeg ni FFprobe.

@@ -12,15 +12,25 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from uuid import UUID
 
-from . import protocol32
+from . import flexsort, protocol32, softcourse
 from .api import Robot, catalog
+from .flexsort.tools import Robot as FlexSortRobot
 from .ipc import PORT, Client
 from .scenes import CHALLENGES, SCENES
 from .science import MISSIONS
+from .softbench import SCENE as SOFT
+from .softbench.tools import ForceRobot
+from .sorting import MISSION as SORTING
+from .sorting.tools import SortingRobot
 from .v3 import __main__ as reference
 from .v3.catalog import CATALOG
 from .v3.catalog import SCENES as NEW_SCENES
 from .v4 import catalog as v4
+from .v5 import VERSION as PILOT
+from .v5 import WEEDING
+from .v41 import catalog as v41
+from .v42 import catalog as v42
+from .v43 import catalog as v43
 
 
 def doctor() -> None:
@@ -47,7 +57,11 @@ def main() -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor")
     listing = sub.add_parser("missions")
-    reference.configure(sub.add_parser("reference", help="Parcours physiques v3 et v4 sans modèle"))
+    reference.configure(
+        sub.add_parser(
+            "reference", help="Parcours physiques sans modèle, dont la v5 en développement"
+        )
+    )
     qualify = sub.add_parser("qualify", help="Tests locaux scriptés, aucun modèle IA")
     qualify.add_argument("--suite", choices=("core", "physics", "all"), default="all")
     qualify.add_argument("--repeat", type=int, default=1)
@@ -70,7 +84,16 @@ def main() -> None:
     archive.add_argument("--revision", default="unknown")
     archive.add_argument(
         "--version",
-        choices=("robobench-v1", "robobench-v2", "robobench-v3", "robobench-v3.2", "robobench-v4"),
+        choices=(
+            "robobench-v1",
+            "robobench-v2",
+            "robobench-v3",
+            "robobench-v3.2",
+            "robobench-v4",
+            "robobench-v4.1",
+            "robobench-v4.2",
+            "robobench-v4.3",
+        ),
         default="robobench-v1",
     )
     scores = sub.add_parser("scores", help="Recalculer ou comparer des archives publiques")
@@ -82,9 +105,22 @@ def main() -> None:
     sim = sub.add_parser("sim")
     sim.add_argument(
         "--scene",
-        choices=(*SCENES, *CHALLENGES, *NEW_SCENES, protocol32.SCENE, *v4.SCENES),
+        choices=(
+            *SCENES,
+            *CHALLENGES,
+            *NEW_SCENES,
+            protocol32.SCENE,
+            *v4.SCENES,
+            *v41.SCENES,
+            WEEDING.scene,
+            SORTING.scene,
+            flexsort.MISSION.scene,
+            *softcourse.SCENES,
+            SOFT,
+        ),
         default="fixed",
     )
+    sim.add_argument("--version", choices=("v4.2", "v4.3", PILOT))
     sim.add_argument("--headless", action="store_true")
     tutorial = sub.add_parser("tutorial")
     tutorial.add_argument("--controller", choices=("cumotion", "pink"), default="cumotion")
@@ -128,7 +164,12 @@ def main() -> None:
     bench.add_argument("--config", type=Path, default=Path("config/models.toml"))
     bench.add_argument("--missions", nargs="+", type=int, choices=tuple(CATALOG), default=[1])
     for p in (listing, bench, native, astra, codex):
-        p.add_argument("--version", choices=("v2", "v3", "v3.2", "v4"), default="v2")
+        p.add_argument(
+            "--version",
+            choices=("v2", "v3", "v3.2", "v4", "v4.1", "v4.2", "v4.3")
+            + ((PILOT, softcourse.VERSION) if p is listing else ()),
+            default="v2",
+        )
     bench.add_argument("--repeat", type=int, default=1)
     bench.add_argument("--max-requests", type=int)
     bench.add_argument("--allow-remote", action="store_true")
@@ -140,12 +181,119 @@ def main() -> None:
         p.add_argument(
             "--engine", choices=("mujoco", "isaac"), help="Moteur de simulation (défaut : mujoco)"
         )
-        p.add_argument("--seed", type=int, default=0)
+        p.add_argument("--seed", type=int, default=None)
     for p in (sim, mcp, rpc, bench, native, astra, codex):
         p.add_argument("--level", choices=("A", "B", "C"), default="C")
     for p in (sim, mcp, rpc):
         p.add_argument("--port", type=int, default=PORT)
+    for client in (rpc, mcp):
+        station = client.add_mutually_exclusive_group()
+        station.add_argument(
+            "--flexsort", action="store_true", help="Convoyeur mixte à effort réglable"
+        )
+        station.add_argument("--sorting", action="store_true", help="Poste de tri v5-dev")
+        station.add_argument(
+            "--softbench", action="store_true", help="Banc de préhension à effort régulé"
+        )
     options = parser.parse_args()
+    endpoint = (
+        FlexSortRobot
+        if getattr(options, "flexsort", False)
+        else ForceRobot
+        if getattr(options, "softbench", False)
+        else SortingRobot
+        if getattr(options, "sorting", False)
+        else Robot
+    )
+    if options.cmd == "sim" and options.scene in softcourse.SCENES:
+        if (
+            options.isaac
+            or options.engine == "isaac"
+            or options.version
+            or options.seed not in (None, 42, 43)
+        ):
+            parser.error(
+                "Les exercices de préhension utilisent MuJoCo, sans --version, graine 42 ou 43."
+            )
+        from .launch import directory
+        from .softcourse.development import serve as serve_course
+
+        pilot_folder = directory(options.runs)
+        print(pilot_folder, flush=True)
+        serve_course(
+            pilot_folder,
+            options.port,
+            options.level,
+            options.headless,
+            softcourse.SCENES[options.scene],
+            options.seed or 42,
+        )
+        return
+    if options.cmd == "sim" and options.scene == SOFT:
+        if (
+            options.isaac
+            or options.engine == "isaac"
+            or options.version
+            or options.seed is not None
+        ):
+            parser.error("Le banc de préhension utilise MuJoCo, sans version ni graine.")
+        from .launch import directory
+        from .softbench.development import serve as serve_force
+
+        pilot_folder = directory(options.runs)
+        print(pilot_folder, flush=True)
+        serve_force(pilot_folder, options.port, options.level, options.headless)
+        return
+    if options.cmd == "sim" and options.scene == flexsort.MISSION.scene:
+        if (
+            options.isaac
+            or options.engine == "isaac"
+            or options.version
+            or options.seed not in (None, 42)
+        ):
+            parser.error("Le convoyeur mixte utilise MuJoCo, sans --version, graine 42.")
+        from .flexsort.development import serve as serve_flexsort
+        from .launch import directory
+
+        pilot_folder = directory(options.runs)
+        print(pilot_folder, flush=True)
+        serve_flexsort(pilot_folder, 42, options.port, options.level, options.headless)
+        return
+    if options.cmd == "sim" and options.scene == SORTING.scene:
+        if (
+            options.version not in (None, PILOT)
+            or options.isaac
+            or options.engine == "isaac"
+            or options.seed not in (None, 42)
+        ):
+            parser.error("Le tri v5-dev utilise MuJoCo et la graine 42.")
+        from .launch import directory
+        from .sorting.development import serve as serve_sorting
+
+        pilot_folder = directory(options.runs)
+        print(pilot_folder, flush=True)
+        serve_sorting(pilot_folder, 42, options.port, options.level, options.headless)
+        return
+    if options.cmd == "sim" and (options.version == PILOT or options.scene == WEEDING.scene):
+        if (
+            options.version not in (None, PILOT)
+            or options.scene != WEEDING.scene
+            or options.isaac
+            or options.engine == "isaac"
+            or options.seed not in (None, 42, 43)
+        ):
+            parser.error("Le pilote v5-dev utilise v5-weeding, MuJoCo et la graine 42 ou 43.")
+        from .launch import directory
+        from .v5.development import serve as serve_field
+
+        pilot_folder = directory(options.runs)
+        print(pilot_folder, flush=True)
+        serve_field(pilot_folder, options.seed or 42, options.port, options.level, options.headless)
+        return
+    if options.cmd in ("native", "bench", "sim") and options.seed is None:
+        options.seed = 42 if getattr(options, "version", None) in ("v4.2", "v4.3") else 0
+    if options.cmd == "bench" and options.version in ("v4.2", "v4.3") and options.repeat != 1:
+        parser.error("Parcours standard : une seule graine par lancement, --repeat 1.")
     if options.cmd == "reference":
         reference.launch(options)
         return
@@ -161,16 +309,16 @@ def main() -> None:
                 parser.error("Indiquer --isaac ou ISAAC_ROOT (installation binaire Isaac Sim 6.2)")
             options.isaac = Path(root)
     targets = getattr(options, "missions", [getattr(options, "mission", 0)])
-    latest = getattr(options, "version", "v2") == "v4"
+    latest = getattr(options, "version", "v2") in ("v4", "v4.1", "v4.2", "v4.3")
     v32 = getattr(options, "version", "v2") == "v3.2"
     v3 = (
         latest
         or v32
         or getattr(options, "version", "v2") == "v3"
-        or getattr(options, "scene", "") in (*NEW_SCENES, protocol32.SCENE, *v4.SCENES)
+        or getattr(options, "scene", "") in (*NEW_SCENES, protocol32.SCENE, *v4.SCENES, *v41.SCENES)
     )
     if not v3 and any(n > 20 for n in targets):
-        parser.error("Indiquer --version v3, v3.2 ou v4 pour cette mission")
+        parser.error("Indiquer --version v3, v3.2, v4, v4.1, v4.2 ou v4.3 pour cette mission")
     if v3 and options.cmd != "missions":
         if (
             getattr(options, "engine", "mujoco") != "mujoco"
@@ -245,6 +393,10 @@ def main() -> None:
         case "sim":
             from .launch import develop, directory, hardware
 
+            if options.version in ("v4.2", "v4.3") and options.scene not in {
+                t.scene for t in v42.CATALOG.values()
+            }:
+                parser.error("Scène hors du catalogue standard.")
             folder = directory(options.runs)
             print(folder, flush=True)
             develop(
@@ -253,6 +405,7 @@ def main() -> None:
                 dict(
                     **hardware(options.engine),
                     experiment=False,
+                    protocol=options.version,
                     scene=options.scene,
                     seed=options.seed,
                     headless=options.headless,
@@ -265,7 +418,7 @@ def main() -> None:
         case "mcp":
             from .mcp_server import run as serve
 
-            asyncio.run(serve(Robot(Client(options.port), options.level)))
+            asyncio.run(serve(endpoint(Client(options.port), options.level)))
         case "astra" | "codex":
             from .codex_trial import run as codex_trial
 
@@ -305,14 +458,30 @@ def main() -> None:
         case "call":
             print(
                 json.dumps(
-                    Robot(Client(options.port), options.level).call(
+                    endpoint(Client(options.port), options.level).call(
                         options.name, json.loads(options.args)
                     )
                 )
             )
         case "missions":
             for n, m in (
-                v4.CATALOG if latest else protocol32.CATALOG if v32 else CATALOG if v3 else MISSIONS
+                {**v43.CATALOG, 30: WEEDING, **softcourse.MISSIONS, 34: flexsort.MISSION}
+                if options.version == softcourse.VERSION
+                else {30: WEEDING, 31: SORTING}
+                if options.version == PILOT
+                else v43.CATALOG
+                if options.version == "v4.3"
+                else v42.CATALOG
+                if options.version == "v4.2"
+                else v41.CATALOG
+                if options.version == "v4.1"
+                else v4.CATALOG
+                if latest
+                else protocol32.CATALOG
+                if v32
+                else CATALOG
+                if v3
+                else MISSIONS
             ).items():
                 print(f"{n}. {m.prompt} ({m.max_actions} actions, {m.max_seconds} s)")
         case "scores" | "archive":

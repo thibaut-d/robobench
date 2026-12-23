@@ -193,10 +193,17 @@ def render(series: list[Archive]) -> dict[str, str]:
 
     names = (
         tuple(TITLES.get(i, name) for i, name in enumerate(NAMES_V3, 1))
-        if first.version == "robobench-v4"
+        if first.version in ("robobench-v4", "robobench-v4.1", "robobench-v4.2", "robobench-v4.3")
         else NAMES_V3
     )
-    v3 = first.version in ("robobench-v3", "robobench-v3.2", "robobench-v4")
+    v3 = first.version in (
+        "robobench-v3",
+        "robobench-v3.2",
+        "robobench-v4",
+        "robobench-v4.1",
+        "robobench-v4.2",
+        "robobench-v4.3",
+    )
     setup = first.setup
     results = [scores(a) for a in series]
     if len(series) > 1:

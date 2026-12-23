@@ -15,14 +15,27 @@ from robobench import protocol32
 from robobench.v3.catalog import CATALOG, MODULES
 from robobench.v4 import catalog as v4
 from robobench.v4 import grading as grading4
-from robobench.v4.catalog import details
+from robobench.v41 import catalog as v41
+from robobench.v41 import grading as grading41
+from robobench.v42 import catalog as v42
+from robobench.v42 import grading as grading42
+from robobench.v43 import catalog as v43
+from robobench.v43 import grading as grading43
+from robobench.v43.catalog import details
 
 from . import grading, grading32
 from .missions import MISSIONS
 
 # Frozen scoring scope. Do not silently include future missions in historical scores.
 type Version = Literal[
-    "robobench-v1", "robobench-v2", "robobench-v3", "robobench-v3.2", "robobench-v4"
+    "robobench-v1",
+    "robobench-v2",
+    "robobench-v3",
+    "robobench-v3.2",
+    "robobench-v4",
+    "robobench-v4.1",
+    "robobench-v4.2",
+    "robobench-v4.3",
 ]
 TASKS = tuple(range(1, 11))
 TASKS_V2 = tuple(range(1, 21))
@@ -245,14 +258,47 @@ class Entry(Record):
     @model_validator(mode="after")
     def check_result(self) -> Self:
         v3 = isinstance(self, EntryV3)
-        latest = isinstance(self, EntryV3) and self.protocol == "v4"
-        modern = isinstance(self, EntryV3) and self.protocol in ("v3.2", "v4")
+        latest = isinstance(self, EntryV3) and self.protocol in ("v4", "v4.1", "v4.2", "v4.3")
+        modern = isinstance(self, EntryV3) and self.protocol in (
+            "v3.2",
+            "v4",
+            "v4.1",
+            "v4.2",
+            "v4.3",
+        )
         allowed = (
             grading32.MEASURES if modern and self.mission == 22 else _allowed(self.mission, v3)
         )
+        if isinstance(self, EntryV3) and self.protocol in ("v4.2", "v4.3"):
+            ruleset = grading43 if self.protocol == "v4.3" else grading42
+            allowed = allowed | ruleset.ADDITIONAL.get(self.mission, set())
+            if self.protocol == "v4.3" and self.mission in (24, 27, 29):
+                note = grading43.grade(
+                    self.mission, self.success, self.status, self.collisions, self.metrics
+                )
+                if self.success and (self.metrics.get("human_hit") or note["points"] is None):
+                    raise ValueError("Preuves de réussite incomplètes")
+            if (
+                self.success
+                and self.mission == 24
+                and self.metrics.get("observed_change") is not True
+            ):
+                raise ValueError("Changement non observé")
+            if (
+                self.success
+                and self.mission == 10
+                and not all(
+                    self.metrics.get(k) is True for k in ("observed_before", "observed_after")
+                )
+            ):
+                raise ValueError("Observation manquante")
         if latest and self.mission in v4.MODULES:
-            allowed = grading4.allowed(self.mission)
-            note = grading4.grade(
+            assert isinstance(self, EntryV3)
+            rules = {"v4": grading4, "v4.1": grading41, "v4.2": grading42, "v4.3": grading43}[
+                self.protocol
+            ]
+            allowed = rules.allowed(self.mission)
+            note = rules.grade(
                 self.mission, self.success, self.status, self.collisions, self.metrics
             )
             if self.success and note["points"] != 100:
@@ -346,7 +392,7 @@ class Entry(Record):
 
 
 class EntryV3(Entry):
-    protocol: Literal["v3", "v3.2", "v4"]
+    protocol: Literal["v3", "v3.2", "v4", "v4.1", "v4.2", "v4.3"]
     mission: Annotated[int, Field(ge=1, le=29)]
 
 
@@ -361,12 +407,46 @@ def tasks(version: Version) -> tuple[int, ...]:
         return TASKS
     if version == "robobench-v2":
         return TASKS_V2
-    if version in ("robobench-v3", "robobench-v3.2", "robobench-v4"):
+    if version in (
+        "robobench-v3",
+        "robobench-v3.2",
+        "robobench-v4",
+        "robobench-v4.1",
+        "robobench-v4.2",
+        "robobench-v4.3",
+    ):
         return tuple(CATALOG)
     raise ValueError("Version de protocole inconnue")
 
 
 def protocol_id(version: Version = "robobench-v1", *, binary: bool = False) -> str:
+    if version == "robobench-v4.3":
+        return digest(
+            (
+                version,
+                protocol_id("robobench-v4.2"),
+                v43.revision(),
+                [asdict(task) for task in v43.CATALOG.values()],
+            )
+        )
+    if version == "robobench-v4.2":
+        return digest(
+            (
+                version,
+                protocol_id("robobench-v4.1"),
+                v42.revision(),
+                [asdict(task) for task in v42.CATALOG.values()],
+            )
+        )
+    if version == "robobench-v4.1":
+        return digest(
+            (
+                version,
+                protocol_id("robobench-v4"),
+                [details(n, s, "mujoco", "v4.1")[1] for n in v4.MODULES for s in VARIANTS],
+                Path(grading41.__file__).read_text(encoding="utf-8"),
+            )
+        )
     if version == "robobench-v4":
         return digest(
             (
@@ -446,7 +526,14 @@ class Archive(Record):
             and (self.revision, self.protocol_sha256) in HISTORICAL_V2
         )
         current = historical or self.protocol_sha256 == protocol_id(self.version)
-        v3 = self.version in ("robobench-v3", "robobench-v3.2", "robobench-v4")
+        v3 = self.version in (
+            "robobench-v3",
+            "robobench-v3.2",
+            "robobench-v4",
+            "robobench-v4.1",
+            "robobench-v4.2",
+            "robobench-v4.3",
+        )
         self._graded = v3 and current
         if self.version == "robobench-v3" and not current:
             historical = self.protocol_sha256 == protocol_id(self.version, binary=True)
@@ -464,6 +551,8 @@ class Archive(Record):
             raise ValueError("Le protocole exige MuJoCo et les graines 42 ou 43")
         if any(s.mission not in tasks(self.version) for s in self.entries):
             raise ValueError("Mission hors protocole")
+        if self.version in ("robobench-v4.2", "robobench-v4.3") and len(self.seeds) != 1:
+            raise ValueError("Le parcours standard utilise une seule graine par série")
         if not self.entries or not self.seeds or self.seeds != sorted(set(self.seeds)):
             raise ValueError("Essais requis et graines distinctes en ordre croissant")
         if len({s.source_sha256 for s in self.entries}) != len(self.entries):
@@ -481,22 +570,52 @@ def trial(folder: Path, version: Version = "robobench-v1") -> tuple[Setup, Entry
     if not isinstance(result, dict) or not isinstance(config, dict):
         raise ValueError("Fichiers d’essai invalides")
     cfg = config["simulator"]
-    latest = version == "robobench-v4"
+    latest = version in ("robobench-v4", "robobench-v4.1", "robobench-v4.2", "robobench-v4.3")
+    rules = (
+        grading43
+        if version == "robobench-v4.3"
+        else grading42
+        if version == "robobench-v4.2"
+        else grading41
+        if version == "robobench-v4.1"
+        else grading4
+    )
     modern = latest or version == "robobench-v3.2"
     v3 = modern or version == "robobench-v3"
-    protocol = "v4" if latest else "v3.2" if modern else "v3"
+    protocol = version.removeprefix("robobench-") if latest else "v3.2" if modern else "v3"
     if any(
-        (data.get("protocol") != protocol if v3 else data.get("protocol") in ("v3", "v3.2", "v4"))
+        (
+            data.get("protocol") != protocol
+            if v3
+            else data.get("protocol") in ("v3", "v3.2", "v4", "v4.1", "v4.2", "v4.3")
+        )
         for data in (cfg, result)
     ):
         raise ValueError("Versions de protocole mélangées")
     catalogue = (
-        v4.CATALOG if latest else protocol32.CATALOG if modern else CATALOG if v3 else MISSIONS
+        v43.CATALOG
+        if version == "robobench-v4.3"
+        else v42.CATALOG
+        if version == "robobench-v4.2"
+        else v41.CATALOG
+        if version == "robobench-v4.1"
+        else v4.CATALOG
+        if latest
+        else protocol32.CATALOG
+        if modern
+        else CATALOG
+        if v3
+        else MISSIONS
     )
     settings = config["settings"]
     n = result["mission"]
     if n not in tasks(version) or config["task"] != asdict(catalogue[n]):
         raise ValueError(f"Consigne ou budget différent du protocole {version}")
+    if version in ("robobench-v4.2", "robobench-v4.3"):
+        for data in (cfg, result):
+            v43.verify(data, n, protocol)
+        if cfg.get("mission") != n:
+            raise ValueError("Mission du simulateur incohérente")
     if v3:
         expected = details(n, cfg["seed"], cfg["engine"], protocol)[1]["scene_sha256"]
         if any(data.get("scene_sha256") != expected for data in (cfg, result)):
@@ -550,17 +669,26 @@ def trial(folder: Path, version: Version = "robobench-v1") -> tuple[Setup, Entry
         if k not in {"source_sha256", "metrics", "status"}
     }
     allowed = (
-        grading4.allowed(n)
+        rules.allowed(n)
         if latest and n in v4.MODULES
         else grading32.MEASURES
         if modern and n == 22
         else _allowed(n, v3)
     )
+    if version in ("robobench-v4.2", "robobench-v4.3"):
+        ruleset = grading43 if version == "robobench-v4.3" else grading42
+        allowed = allowed | ruleset.ADDITIONAL.get(n, set())
     metrics = (
-        (grading4 if latest else grading32 if modern else grading).measured(folder, result)
+        (rules if latest else grading32 if modern else grading).measured(folder, result)
         if v3
         else result.get("metrics", {})
     )
+    if version in ("robobench-v4.2", "robobench-v4.3") and result.get("grading") is not None:
+        expected_card = rules.grade(
+            n, result["success"], result["status"], result["collisions"], metrics
+        )
+        if result["grading"] != dict(rubric=rules.RUBRIC, **expected_card):
+            raise ValueError("Note enregistrée incompatible avec les mesures")
     if v3:
         fields["protocol"] = protocol
     entry = (EntryV3 if v3 else Entry)(
@@ -616,6 +744,12 @@ def collect(
 def scores(a: Archive) -> Row:
     from .frozen31 import scores as legacy
 
+    if a.version == "robobench-v4.3":
+        return grading43.scores(a)
+    if a.version == "robobench-v4.2":
+        return grading42.scores(a)
+    if a.version == "robobench-v4.1":
+        return grading41.scores(a)
     if a.version == "robobench-v4":
         return grading4.scores(a)
     if a.version != "robobench-v3.2":

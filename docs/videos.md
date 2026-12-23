@@ -94,3 +94,22 @@ Une sortie absente, altérée ou périmée est reconstruite dans un répertoire
 temporaire du même volume. Elle remplace la précédente après validation
 et nouvelle vérification des sources. Le diaporama et le café conservent
 leur règle de refus d’écrasement. Voir les [mesures CPU, mémoire et fidélité](audit-video.md).
+
+### Nettoyage après interruption
+
+Chaque rendu utilise un dossier privé `.robobench-render-…` dans le
+répertoire de destination. La revue, le café, les diaporamas et les vidéos
+v4 vérifient ces dossiers à l’ouverture et à la fermeture de leur espace
+temporaire. La revue le fait aussi quand un MP4 valide est réutilisé.
+Si tous les processus ont été interrompus, le nettoyage aura donc lieu
+au prochain passage dans ce répertoire.
+
+Le verrou privé protège les fichiers tant que Python ou l’encodeur les
+utilise. Un dossier occupé ou inaccessible est laissé en place pour un
+passage ultérieur. Le nettoyage ne parcourt aucun sous-dossier et ignore
+les liens, les dossiers sans marqueur et les contenus inconnus, notamment
+les anciens dossiers génériques `tmp…`. Les fichiers publiés et les
+verrous communs dans `.robobench/locks` restent intacts.
+
+Après une interruption, relancer la même commande. La revue réencode la
+scène inachevée depuis le début et réutilise les scènes déjà validées.

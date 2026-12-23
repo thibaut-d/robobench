@@ -1,10 +1,60 @@
 # RoboBench · Robotics Playground
 
+[Site RoboBench](https://thibaut-d.github.io/robobench/) · [Missions](https://thibaut-d.github.io/robobench/#missions) · [34 références à ×3](https://thibaut-d.github.io/robobench/#videos/references) · [Résultats et profils](https://thibaut-d.github.io/robobench/#resultats) · [Vidéothèque](https://thibaut-d.github.io/robobench/#videos) · [Méthodologie](https://thibaut-d.github.io/robobench/#methode)
+
+**Nouveaux exercices hors classement** · [31 · Bloc fragile](https://thibaut-d.github.io/robobench/#mission/31) · [32 · Classement par souplesse](https://thibaut-d.github.io/robobench/#mission/32) · [33 · Déballage électronique](https://thibaut-d.github.io/robobench/#mission/33) · [34 · Tri sur convoyeur](https://thibaut-d.github.io/robobench/#mission/34)
+
+Pour consulter la version locale avec les films, après `uv sync --locked`, exécuter
+`uv run --locked python -m robobench.showcase` puis ouvrir
+`reports/site-local/index.html`. Les vidéos disponibles dépendent des fichiers
+locaux. Le [guide de génération](docs/site.md) précise les sources utilisées.
+
 RoboBench mesure ce qu’un modèle multimodal généraliste peut faire aux commandes d’un robot mobile manipulateur. Le modèle choisit les actions, le contrôleur pilote les moteurs et un juge indépendant analyse les trajectoires et les contacts. Le projet cible Windows et Linux. Les essais physiques ont été effectués sous Windows 11.
 
 **MuJoCo est le moteur par défaut.** Le robot utilise un bras UR10e à six axes et une pince Robotiq 2F-85. Isaac Sim 6.2 reste disponible comme second moteur avec la 2F-140. Le [journal de qualification](docs/suivi.md) sépare les essais de physique, les tests de clients et les résultats de modèles.
 
 ## Tester le benchmark sans IA
+
+Le [banc de préhension à effort régulé](docs/prehension.md) teste cinq
+volumes élastiques sur un poste fixe. Il reste hors classement. Pour
+enregistrer un passage, utiliser un dossier neuf avec
+`uv run --locked python -m robobench.softbench.record reports/mon-banc`.
+
+La [mission 30 de désherbage sélectif](docs/desherbage.md) dispose d’une
+[vidéo de référence à trois vues](https://thibaut-d.github.io/robobench/#mission/30).
+Le [parcours de préhension v5.1-dev](docs/parcours-souple.md) ajoute
+le transfert fragile, le classement tactile et le déballage de modules électroniques
+aux positions 31 à 33. Le [convoyeur mixte](docs/tri-souple.md) en position 34
+ajoute trois emballages souples et la régulation de préhension. Le
+[convoyeur rigide](docs/tri.md) reste en position 31 en v5-dev.
+Les cinq missions pilotes restent hors classement.
+
+`uv run --locked robobench reference --version v5.1-dev --mission 31 32 33 --seed 42 --images`
+
+`uv run --locked robobench reference --version v5.1-dev --mission 34 --seed 42 --images`
+
+La [v4.3 standard](docs/v43.md) introduit un croisement dans la chambre
+habitée. Le robot doit voir le visiteur, dégager l’allée et terminer le
+rangement. Le juge contrôle aussi les prises et déposes fruit par fruit en
+27 et la position des cases du mur en 3D en 29. Pour vérifier ces trois
+missions avec le contrôleur de référence après préparation des assets, lancer
+`uv run --locked robobench reference --version v4.3 --mission 24 27 29 --seed 42 --images`.
+La comparaison complète conserve les 29 missions.
+
+La [v4.2 standard](docs/v42.md) reprend les 29 missions et corrige les
+problèmes de mesure de l’[audit](docs/audit-scenarios-v41.md).
+Pour inspecter les consignes, lancer `uv run --locked robobench missions --version v4.2`.
+Après préparation des assets, `uv run --locked robobench reference --version v4.2 --seed 42 --images`
+vérifie neuf parcours MuJoCo avec le contrôleur de référence et produit une
+galerie locale. Le [suivi des priorités](TODO.md) distingue les contrôles
+réalisés, le futur pilote et les variantes facultatives reportées.
+
+La [v4.1](docs/v41.md) ajoute les règles de contact aux consignes des cinq
+missions v4 et revoit l’assemblage de galets. La presse utilise des berceaux
+ouverts et cinq témoins de positionnement et de dégagement. Pour lancer la
+qualification physique sans IA après préparation des assets, utiliser
+`uv run --locked robobench reference --version v4.1 --seed 42 --images`
+puis la graine 43.
 
 La [v4](docs/v4.md) conserve 29 missions et remplace cinq scènes par le
 repiquage en plein champ, le chargement d’un tour, la préparation de colis de

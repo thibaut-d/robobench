@@ -10,7 +10,7 @@ from typing import Any
 
 from robobench.launch import hardware
 from robobench.protocol32 import SCENE
-from robobench.v4.catalog import details
+from robobench.v43.catalog import details
 
 from .catalog import MODULES
 
@@ -22,13 +22,14 @@ def dump(obj: Any) -> str:
 def run(
     number: int, seed: int, out: Path, images: bool = False, version: str = "v3"
 ) -> dict[str, Any]:
-    if version == "v4":
+    if version in ("v4", "v4.1", "v4.2", "v4.3"):
         from robobench.v4 import record
 
         if number in record.MODULES:
-            return record.run(number, seed, out, images)
+            return record.run(number, seed, out, images, version)
     from robobench.cafe import scene
     from robobench.cafe.runtime import Cafe
+    from robobench.v43 import visitor
 
     from .runtime import Rig
 
@@ -59,7 +60,13 @@ def run(
             print(dump(entry), file=log, flush=True)
 
         try:
-            r = Cafe(seed) if task.scene == SCENE else Rig(number, seed)
+            r = (
+                Cafe(seed)
+                if task.scene == SCENE
+                else visitor.for_protocol(version)(number, seed)
+                if version in ("v4.2", "v4.3") and number in (24, 27, 29)
+                else Rig(number, seed)
+            )
             r.action_log = action
             r.hit_log = lambda x: print(dump(x), file=hits)
             r.sample_log = lambda x: print(dump(x), file=trace)
@@ -72,6 +79,10 @@ def run(
                     (out / "22-target.png").write_bytes(base64.b64decode(briefing()["image"]))
             if isinstance(r, Cafe):
                 r.service(list(scene.ITEMS))
+            elif version == "v4.3" and number == 24:
+                assert isinstance(r, visitor.Rig)
+                visitor.reference(r)
+                r.wait(2.15)
             else:
                 r.task.reference(r)
                 r.wait(5.15 if number == 29 else 2.15)
@@ -124,8 +135,14 @@ def preview(r: Any, out: Path, phase: str) -> None:
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--version", choices=("v3", "v3.2", "v4"), default="v3")
-    parser.add_argument("--mission", type=int, choices=list(MODULES), nargs="+", default=None)
+    parser.add_argument(
+        "--version",
+        choices=("v3", "v3.2", "v4", "v4.1", "v4.2", "v4.3", "v5-dev", "v5.1-dev"),
+        default="v3",
+    )
+    parser.add_argument(
+        "--mission", type=int, choices=[*MODULES, 30, 31, 32, 33, 34], nargs="+", default=None
+    )
     parser.add_argument("--seed", type=int, choices=(42, 43), default=42)
     parser.add_argument("--out", type=Path)
     parser.add_argument(
@@ -139,8 +156,30 @@ def launch(args: argparse.Namespace) -> None:
 
     from .report import write
 
+    if args.version == "v5.1-dev":
+        from robobench.softcourse.launch import launch as course
+
+        course(args)
+        return
+    if args.version == "v5-dev":
+        from robobench.sorting.record import run as sorting
+        from robobench.v5.record import run as weeding
+
+        if args.mission not in (None, [30], [31]) or args.mission == [31] and args.seed != 42:
+            raise SystemExit(
+                "Choisir une mission v5-dev, 30 ou 31 (tri avec graine 42 uniquement)."
+            )
+        out = args.out or directory(Path("reports") / args.version)
+        print(out.resolve(), flush=True)
+        pilot = sorting if args.mission == [31] else weeding
+        if not pilot(args.seed, out, args.images)["success"]:
+            raise SystemExit(1)
+        return
+    if {30, 31, 32, 33, 34}.intersection(args.mission or []):
+        raise SystemExit("Choisir --version v5.1-dev ou v5-dev (pilote 30 et 31).")
+
     if args.mission is None:
-        args.mission = list(NEW if args.version == "v4" else MODULES)
+        args.mission = list(NEW if args.version in ("v4", "v4.1") else MODULES)
     out = args.out or directory(Path("reports") / args.version)
     if len(set(args.mission)) != len(args.mission) or (out.exists() and any(out.iterdir())):
         raise SystemExit(

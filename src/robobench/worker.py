@@ -31,6 +31,7 @@ class Trace:
         self.path = folder / "truth.jsonl"
         self.last: float | None = None
         self.moved = False
+        self.before_disturbance: list[float] | None = None
         self.poses: BinaryIO | None = None
         self.last_time = 0.0
         self.indicators: dict[str, list[float]] | None = None
@@ -42,6 +43,8 @@ class Trace:
             return
         sample = sim.snapshot()
         if self.last is None or force or sample["time"] - self.last >= 0.095:
+            if self.before_disturbance is not None:
+                sample["before_disturbance"] = self.before_disturbance
             append(self.path, **sample, moved=self.moved, colors=self.colors)
             self.last = sample["time"]
 
@@ -52,7 +55,10 @@ def create(cfg: Data, trace: Trace) -> Simulator:
         from robobench.mj import Simulator as MuJoCo
         from robobench.protocol32 import SCENE
         from robobench.v3.catalog import SCENES
-        from robobench.v4.catalog import SCENES as V4
+        from robobench.v4.catalog import SCENES as old_cells
+        from robobench.v41.catalog import SCENES as cells
+
+        V4 = old_cells | cells
 
         def save_pose(robot: MuJoCo) -> None:
             if trace.poses:
@@ -87,7 +93,7 @@ def create(cfg: Data, trace: Trace) -> Simulator:
 
             rig: Rig
             if cfg["scene"] in V4:
-                from robobench.v4.runtime import Rig as Workcell
+                from robobench.v42.cells import Rig as Workcell
 
                 class TracedCell(Workcell):
                     def step(self) -> None:
@@ -95,7 +101,10 @@ def create(cfg: Data, trace: Trace) -> Simulator:
                             super().step()
                             save_pose(self)
 
-                rig = TracedCell(V4[cfg["scene"]], cfg["seed"])
+                version = "v4.1" if cfg["scene"] in cells else "v4"
+                if cfg.get("protocol") in ("v4.2", "v4.3") and cfg["scene"] in cells:
+                    version = "v4.2"
+                rig = TracedCell(V4[cfg["scene"]], cfg["seed"], version=version)
             elif cfg["scene"] == SCENE:
                 from robobench.cafe.runtime import Cafe
 
@@ -111,6 +120,24 @@ def create(cfg: Data, trace: Trace) -> Simulator:
                             self.samples.clear()
 
                 rig = TracedCafe(cfg["seed"])
+            elif cfg.get("protocol") in ("v4.2", "v4.3") and SCENES[cfg["scene"]] in (24, 27, 29):
+                from robobench.v42.advanced import Rig as Advanced
+                from robobench.v43.visitor import Rig as Crossing
+
+                class TracedAdvanced(Advanced):
+                    def step(self) -> None:
+                        if not self.failed:
+                            super().step()
+                            save_pose(self)
+
+                class TracedCrossing(Crossing):
+                    def step(self) -> None:
+                        if not self.failed:
+                            super().step()
+                            save_pose(self)
+
+                advanced_type = TracedCrossing if cfg["protocol"] == "v4.3" else TracedAdvanced
+                rig = advanced_type(SCENES[cfg["scene"]], cfg["seed"])
             else:
                 rig = TracedRig(SCENES[cfg["scene"]], cfg["seed"])
             rig.sample_log = lambda sample: append(trace.path, **sample)
@@ -165,16 +192,33 @@ def run(cfg: Data) -> None:
     trace = Trace(folder, cfg)
     sim = create(cfg, trace)
     count = 0
+    progress = 0
+    standard = cfg.get("protocol") in ("v4.2", "v4.3")
+    views = folder / "observations.jsonl"
+    if standard and cfg.get("mission") in (3, 10):
+        views.touch(exist_ok=False)
     tick_start = trace.last_time
 
     def track(name: str, args: Data, response: Data) -> None:
-        nonlocal count
+        nonlocal count, progress
         count += 1
         if trace.poses:
             trace.poses.flush()
             append(folder / "starts.jsonl", index=count, sim_time=tick_start)
         record(folder, count, name, args, response.get("result", response), sim.snapshot()["time"])
-        if cfg.get("disturb_at") == count:
+        if standard:
+            if name == "stop" or "result" not in response:
+                return
+            if name == "observe" and cfg.get("mission") in (3, 10):
+                from robobench.mj import Simulator as MuJoCo
+                from robobench.v42.evidence import observation
+
+                assert isinstance(sim, MuJoCo)
+                append(views, **observation(sim, args["camera"], trace.before_disturbance))
+        progress += 1
+        if cfg.get("disturb_at") == progress:
+            if standard:
+                trace.before_disturbance = sim.snapshot()["objects"]["red1"]
             sim.disturb()
             trace.moved = True
 

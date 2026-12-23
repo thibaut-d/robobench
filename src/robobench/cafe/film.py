@@ -156,7 +156,9 @@ class Studio:
         self.r = r
         r.m.vis.global_.offwidth = W
         r.m.vis.global_.offheight = H
-        self.renderer = mj.Renderer(r.m, height=H, width=W, max_geom=3000)
+        # The crop rows alone can exceed the old fixed scene capacity.
+        capacity = max(3000, r.m.ngeom + r.m.nsite + 512)
+        self.renderer = mj.Renderer(r.m, height=H, width=W, max_geom=capacity)
         try:
             self.renderer._gl_context.make_current()
             self.cam = mj.MjvCamera()

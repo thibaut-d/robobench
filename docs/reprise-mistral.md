@@ -2,6 +2,23 @@
 
 ## Valider le code avant toute campagne
 
+Pour les premiers comparatifs, suivre le [parcours standard](v43.md)
+sur la seule graine 42. Réserver la seconde graine à la qualification physique
+sans IA, sauf demande explicite. Le parcours étendu avec nouvelles variantes
+est reporté et restera facultatif.
+
+La v4.3 est en qualification. Pour l’inspecter sans modèle, utiliser
+`uv run --locked robobench missions --version v4.3` et les vérifications
+du [TODO](../TODO.md). Une fois la version figée et le pilote autorisé,
+indiquer explicitement `--version v4.3` à `bench` ou `native` puis
+`--version robobench-v4.3 --seeds 42` à `archive`. Les valeurs par défaut
+de ces commandes restent historiques. Conserver un répertoire neuf et
+les mêmes budgets entre modèles. Les indications ci-dessous sur les
+versions antérieures servent à reproduire les essais archivés. Pour la
+[v4.2](v42.md), employer `--version v4.2` et `archive --version robobench-v4.2`.
+
+La [v4.1](v41.md) transmet directement les règles de contact et la gamme des galets au client. Pour la qualifier sans IA, lancer `uv run --locked robobench reference --version v4.1 --seed 42 --images` puis la graine 43. Après autorisation, sélectionner `--version v4.1` dans les deux modes et `archive --version robobench-v4.1`. Une campagne complète comporte 29 missions par graine et répétition. Conserver les consignes à l’identique entre modèles.
+
 Pour la [v3](qualification-v3.md), préparer les assets puis exécuter `uv run --locked robobench reference --seed 42 --images` sans fournisseur. La campagne de modèles reste une opération distincte. Après autorisation, passer `--version v3` à `native` ou `bench`, conserver la graine 42 ou 43, utiliser un dossier neuf et couvrir les 29 missions dans l’ordre. La chambre historique porte le numéro 23 et la chambre habitée le 24. Utiliser `archive --version robobench-v3` pour les résultats d’agents. Ne donner à un agent évalué que sa consigne et les canaux robotiques autorisés.
 
 Pour tester le logiciel, utiliser [la qualification locale](extension.md#tester-le-logiciel-sans-ia). La commande `uv run --locked robobench qualify` se passe de fournisseur et de clé. Les exemples d’inférence plus bas concernent la reproduction de la référence historique v1 et nécessitent une autorisation distincte.

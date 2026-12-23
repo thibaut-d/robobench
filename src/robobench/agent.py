@@ -47,6 +47,8 @@ def run(
     actions: int,
     seconds: float,
     requests: int,
+    *,
+    free_stop: bool = False,
 ) -> Data:
     log = folder / "events.jsonl"
     start = time.monotonic()
@@ -64,7 +66,8 @@ def run(
     tools = [*catalog(robot.level), FINISH]
 
     def invoke(name: str, args: Data) -> Data:
-        state["actions"] += 1
+        if not (free_stop and name == "stop"):
+            state["actions"] += 1
         if isinstance(robot.transport, Client):
             robot.transport.timeout = max(0.01, min(45, end - time.monotonic()))
         t = time.monotonic()

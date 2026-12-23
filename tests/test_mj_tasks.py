@@ -9,6 +9,7 @@ from robobench.api import Data, Robot
 from robobench.mj import Simulator
 from robobench.mj.assets import verified
 from robobench.science import evaluate
+from robobench.v42 import early
 
 pytestmark = pytest.mark.mujoco
 
@@ -55,6 +56,9 @@ class Traced(Simulator):
         self.settle()
         verdict = evaluate(mission, {}, dict(self.snapshot(), history=self.samples))
         assert verdict["success"], verdict
+        if mission in (6, 8):
+            standard = early.evaluate(mission, {}, dict(self.snapshot(), history=self.samples))
+            assert standard["success"], standard
         assert self.collisions == 0
 
 

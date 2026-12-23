@@ -11,14 +11,15 @@ import numpy as np
 from robobench.api import Data
 from robobench.launch import hardware
 from robobench.v3.__main__ import dump, preview
+from robobench.v43.catalog import details
+from robobench.v43.cells import Rig
 
-from .catalog import MODULES, details
-from .runtime import Rig
+from .catalog import MODULES
 
 
 class Recorder(Rig):
-    def __init__(self, n: int, seed: int):
-        super().__init__(n, seed)
+    def __init__(self, n: int, seed: int, version: str = "v4"):
+        super().__init__(n, seed, version=version)
         self.lamps = list(getattr(self.task, "LIGHTS", ()))
         self.colors: list[np.ndarray] = []
         self.poses: list[np.ndarray] = []
@@ -48,15 +49,15 @@ def reference(r: Rig) -> None:
     r.wait(2.15)
 
 
-def run(n: int, seed: int, out: Path, images: bool = False) -> Data:
+def run(n: int, seed: int, out: Path, images: bool = False, version: str = "v4") -> Data:
     t = time.monotonic()
-    task, meta = details(n, seed, "mujoco", "v4")
+    task, meta = details(n, seed, "mujoco", version)
     out.mkdir(exist_ok=True, parents=True)
     file = out / f"{n}.json"
     if file.exists() or any(out.glob(f"{n}-*.jsonl")) or (out / f"{n}.npz").exists():
         raise FileExistsError(file)
     with (
-        closing(Recorder(n, seed)) as r,
+        closing(Recorder(n, seed, version)) as r,
         (out / f"{n}-actions.jsonl").open("w", encoding="utf-8") as log,
         (out / f"{n}-hits.jsonl").open("w", encoding="utf-8") as hits,
     ):
@@ -78,6 +79,8 @@ def run(n: int, seed: int, out: Path, images: bool = False) -> Data:
             result = r.verdict()
         except RuntimeError as err:
             result = dict(success=False, error=str(err))
+            if version in ("v4.1", "v4.2", "v4.3"):
+                result.update(r.sensor_log.metrics())
             print("Arrêt", n, r.elapsed, r.last_hit, err, flush=True)
         if images:
             preview(r, out, "end")

@@ -6,8 +6,9 @@ from html import escape
 from pathlib import Path
 
 from robobench.reviewfilm import FIRST, _digest
+from robobench.v43.catalog import details
 
-from .catalog import TITLES, details
+from .catalog import TITLES
 
 STYLE = """
 *{box-sizing:border-box}body{margin:auto;max-width:1380px;background:#0a1a21;color:#f2f7f5;
@@ -33,22 +34,30 @@ for(const player of document.querySelectorAll('video')){
 
 
 def write(dest: Path, sources: dict[int, Path]) -> None:
+    version = ""
     cards = []
     links = []
     for n, folder in sorted(sources.items()):
         path = folder / f"{n}.json"
         meta = json.loads(path.read_bytes())
+        if version and version != meta["protocol"]:
+            raise ValueError("Versions différentes")
+        version = meta["protocol"]
         stamp = json.loads((folder / f"{n}-film.json").read_bytes())
         movie = dest / f"{n}-reference.mp4"
-        task, cfg = details(n, meta["seed"], "mujoco", "v4")
+        task, cfg = details(n, meta["seed"], "mujoco", meta["protocol"])
         if (
             stamp["metadata"] != _digest(path)
             or stamp["poses"] != _digest(folder / f"{n}.npz")
             or stamp["video"] != _digest(movie)
             or cfg["scene_sha256"] != stamp["scene"]
             or meta["scene_sha256"] != stamp["scene"]
+            or (
+                meta["protocol"] in ("v4.2", "v4.3")
+                and meta.get("revision_sha256") != cfg["revision_sha256"]
+            )
             or meta["controller"] != "reference"
-            or meta["protocol"] != "v4"
+            or meta["protocol"] not in ("v4", "v4.1", "v4.2", "v4.3")
             or meta["mission"] != n
             or meta["prompt"] != task.prompt
             or not meta["success"]
@@ -74,8 +83,8 @@ def write(dest: Path, sources: dict[int, Path]) -> None:
 </aside></section><details><summary>Aller à un geste précis</summary>{"".join(buttons)}</details></article>""")
     html = f"""<!doctype html><html lang="fr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RoboBench · Séquences de référence v4</title><style>{STYLE}</style>
-<body id="top"><header><b>ROBOBENCH &nbsp; / &nbsp; V4 &nbsp; / &nbsp; MUJOCO</b>
+<title>RoboBench · Séquences de référence {version}</title><style>{STYLE}</style>
+<body id="top"><header><b>ROBOBENCH &nbsp; / &nbsp; {version.upper()} &nbsp; / &nbsp; MUJOCO</b>
 <h1>Les gestes de référence</h1>
 <p>Vue extérieure, mât et poignet synchronisés. Le contrôleur utilise les positions du simulateur.
 Ces films vérifient la faisabilité physique des missions, sans modèle IA.</p>

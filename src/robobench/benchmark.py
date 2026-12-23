@@ -13,7 +13,7 @@ from .protocol32 import SCENE
 from .providers import Provider
 from .science import evaluate
 from .v3.catalog import MODULES
-from .v4.catalog import details
+from .v43.catalog import details
 
 
 def score(folder: Path, state: Data) -> Data:
@@ -22,13 +22,24 @@ def score(folder: Path, state: Data) -> Data:
         for line in (folder / "truth.jsonl").read_text(encoding="utf-8").splitlines()
     ]
     outcome = _verdict(folder, state, history)
-    if state.get("protocol") in ("v3", "v3.2", "v4"):
+    if state.get("protocol") in ("v3", "v3.2", "v4", "v4.1", "v4.2", "v4.3"):
+        from robobench.v41 import grading as grading41
+        from robobench.v42 import grading as grading42
+        from robobench.v43 import grading as grading43
+
         from .science import grading, grading32
         from .v4 import grading as grading4
 
         run = state | outcome
         metrics = outcome["metrics"]
-        rules = {"v3": grading, "v3.2": grading32, "v4": grading4}[state["protocol"]]
+        rules = {
+            "v3": grading,
+            "v3.2": grading32,
+            "v4": grading4,
+            "v4.1": grading41,
+            "v4.2": grading42,
+            "v4.3": grading43,
+        }[state["protocol"]]
         metrics.update(rules.evidence(run, history))
         outcome["grading"] = dict(
             rubric=rules.RUBRIC,
@@ -46,7 +57,7 @@ def _verdict(folder: Path, state: Data, history: list[Data]) -> Data:
         "collisions": truth["collisions"],
     }
     n = state["mission"]
-    if state.get("protocol") in ("v3", "v3.2", "v4"):
+    if state.get("protocol") in ("v3", "v3.2", "v4", "v4.1", "v4.2", "v4.3"):
         if n in MODULES:
             data = json.loads((folder / "verdict.json").read_text(encoding="utf-8"))
             if any(state[key] != data[key] for key in ("seed", "mission", "scene_sha256")):
@@ -72,6 +83,13 @@ def _verdict(folder: Path, state: Data, history: list[Data]) -> Data:
         if truth.get("safety", {}).get("seed") != state["seed"]:
             return result | dict(success=None, metrics={}, reason="Variante de scène incohérente")
         verdict = evaluate(n, state["answer"] or {}, {**truth, "history": history[:-1]})
+        if state.get("protocol") in ("v4.2", "v4.3") and n == 17 and verdict["success"]:
+            from .v42.evidence import stable_buffer
+
+            if not stable_buffer(history):
+                verdict.update(
+                    success=False, reason="Cube bleu non stabilisé avant la prise du rouge"
+                )
         if state["answer"] is None:
             verdict["success"] = False if state["status"] in ("abandoned", "budget") else None
             verdict["reason"] = state["status"]
@@ -79,6 +97,16 @@ def _verdict(folder: Path, state: Data, history: list[Data]) -> Data:
     if state["answer"] is None:
         failed = state["status"] in ("abandoned", "budget")
         return result | dict(success=False if failed else None, metrics={}, reason=state["status"])
+    if state.get("protocol") in ("v4.2", "v4.3"):
+        from .v42 import early
+
+        observations = folder / "observations.jsonl"
+        extra = {}
+        if observations.exists():
+            extra["views"] = [json.loads(row) for row in observations.read_bytes().splitlines()]
+        return result | early.evaluate(
+            n, state["answer"], {**truth, **extra, "history": history[:-1]}
+        )
     return result | evaluate(state["mission"], state["answer"], {**truth, "history": history[:-1]})
 
 
@@ -111,6 +139,7 @@ def experiment(
         port=0,
         level=level,
         max_seconds=task.max_seconds,
+        mission=mission,
         disturb_at=task.max_actions // 2 if mission == 10 else None,
     )
     save(
@@ -154,10 +183,17 @@ def experiment(
                 active = PhotoModel(model)
             state.update(
                 agent.run(
-                    robot, active, folder, task.prompt, task.max_actions, task.max_seconds, limit
+                    robot,
+                    active,
+                    folder,
+                    task.prompt,
+                    task.max_actions,
+                    task.max_seconds,
+                    limit,
+                    free_stop=version in ("v4.2", "v4.3"),
                 )
             )
-            if task.scene in ("v3-25", "v4-25") and state.get("answer") is not None:
+            if task.scene in ("v3-25", "v4-25", "v4-41-25") and state.get("answer") is not None:
                 save(folder / "answer.json", state["answer"])
         state.update(score(folder, state))
     except Exception as exc:

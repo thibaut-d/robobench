@@ -15,6 +15,7 @@ from robobench.mj import Simulator
 from robobench.mj.assets import verified
 from robobench.mj.constrained import BUFFER, REST, TARGET, positions
 from robobench.science import MISSIONS, evaluate
+from robobench.v42.evidence import stable_buffer
 
 pytestmark = pytest.mark.mujoco
 DOWN = [0, 0, 1, 0]
@@ -110,6 +111,7 @@ def run(s: Fixture, number: int, variation: float) -> None:
     assert not s.contacts and s.collisions == 0
     assert math.dist(end["objects"]["red1"], (*TARGET, REST)) < 0.015
     if number == 17:
+        assert stable_buffer(s.history)
         assert math.dist(end["objects"]["blue1"], (*BUFFER, REST)) < 0.015
     for key, initial in positions(number).items():
         if key.startswith("green"):

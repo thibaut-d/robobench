@@ -1,5 +1,37 @@
 # Contribuer à RoboBench
 
+Pour le [convoyeur mixte](docs/tri-souple.md), utiliser
+`uv run --locked robobench reference --version v5.1-dev --mission 34 --seed 42 --images`
+et `uv run --locked pytest tests/test_flexsort.py tests/test_sorting.py -rs`.
+Conserver le pilote historique à 30 solides dans `sorting/`. Les 33 objets
+de `flexsort/` comprennent trois calages déformables.
+
+Pour les [exercices de préhension](docs/parcours-souple.md), lancer
+`uv run --locked robobench reference --version v5.1-dev --mission 31 32 33 --seed 42 --images`
+puis la mission 32 seule avec la graine 43. Le convoyeur est en position
+34 du nouveau parcours et garde le numéro historique 31 en v5-dev.
+Tester avec `uv run --locked pytest tests/test_softcourse.py tests/test_softbench.py -rs`.
+
+Pour la [v4.3](docs/v43.md), vérifier le croisement, la récolte et le mur avec
+`uv run --locked robobench reference --version v4.3 --mission 24 27 29 --seed 42 --images`
+et `uv run --locked pytest tests/test_v43.py tests/test_v42.py tests/test_v41.py -rs`.
+Un arrêt du visiteur est une mesure, un contact humain impose zéro. Préserver
+les identifiants historiques et vérifier les empreintes des séries antérieures.
+
+Lire le [TODO](TODO.md) et la [v4.2 standard](docs/v42.md) avant de reprendre
+les correctifs de l’audit. Tester sans modèle avec
+`uv run --locked robobench reference --version v4.2 --seed 42 --images`
+puis la graine 43 sur les cinq postes physiques avec `--mission 20 21 25 26 28`.
+Utiliser une seule graine par série standard. Le parcours étendu reste différé.
+Ne pas réétiqueter les archives ni donner les preuves privées de visibilité au client.
+
+Pour la [v4.1](docs/v41.md), vérifier les cinq parcours avec
+`uv run --locked robobench reference --version v4.1 --seed 42 --images`
+puis la graine 43 et lancer `uv run --locked pytest tests/test_v41.py -rs`.
+Conserver les versions séparées et les entrées des empreintes v4 intactes.
+Les instructions de travail et les règles de contact sont communes aux deux
+modes d’agent dans `src/robobench/v41/catalog.py`.
+
 La [v4](docs/v4.md) remplace les missions 20, 21, 25, 26 et 28 de la v3.2.
 Vérifier leurs parcours avec `uv run --locked robobench reference --version v4 --seed 42` puis la graine 43. Conserver les traces, vidéos et galeries sous `reports/`. Réserver les 29 missions d’une même version aux comparaisons complètes.
 

@@ -23,12 +23,17 @@ _DIMENSIONS = (
     "request_limit",
 )
 _MEASURES = {
-    "points": "Note v3.1, v3.2 ou v4 / 100",
+    "points": "Note v3.1, v3.2, v4, v4.1, v4.2 ou v4.3 / 100",
     "actions": "Actions",
     "seconds": "Durée de mission (s)",
     "sim_seconds": "Durée simulée (s)",
     "wall_seconds": "Durée totale (s)",
     "collisions": "Collisions",
+    "minor_contacts": "Contacts mineurs",
+    "heavy_contacts": "Chocs forts",
+    "peak_normal_n": "Pic de force normale (N)",
+    "max_impulse_ns": "Impulsion normale maximale (N·s)",
+    "max_shift_m": "Déplacement maximal en contact (m)",
     "requests": "Requêtes",
     "input_tokens": "Tokens entrants",
     "output_tokens": "Tokens sortants",
@@ -84,20 +89,60 @@ def _read(path: Path) -> Row:
         or (run["success"] is not None and type(run["success"]) is not bool)
     ):
         raise ValueError(f"{path} : résultat non conforme")
-    if run["protocol"] in ("v3", "v3.2", "v4"):
+    if run["protocol"] in ("v3", "v3.2", "v4", "v4.1", "v4.2", "v4.3"):
         from robobench.v4 import grading as grading4
+        from robobench.v41 import grading as grading41
+        from robobench.v42 import grading as grading42
+        from robobench.v43 import catalog as standard
+        from robobench.v43 import grading as grading43
 
         from . import grading, grading32
 
-        rules = {"v3": grading, "v3.2": grading32, "v4": grading4}[run["protocol"]]
+        if run["protocol"] in ("v4.2", "v4.3"):
+            standard.verify(run, run["mission"], run["protocol"])
+            if config.exists():
+                simulator = json.loads(config.read_bytes())["simulator"]
+                standard.verify(simulator, run["mission"], run["protocol"])
+                if any(simulator.get(k) != run[k] for k in ("mission", "seed", "engine", "level")):
+                    raise ValueError(f"{path} : configuration différente du résultat")
+        elif run.get("scene_sha256"):
+            expected = standard.details(
+                run["mission"], run["seed"], run["engine"], run["protocol"]
+            )[1]
+            if run["scene_sha256"] != expected["scene_sha256"]:
+                raise ValueError(f"{path} : révision de scène différente")
+        stored = run.get("grading", {})
+        if stored.get("rubric") not in (
+            None,
+            "v3.1" if run["protocol"] == "v3" else run["protocol"],
+        ):
+            raise ValueError(f"{path} : barème incompatible")
+        rules = {
+            "v3": grading,
+            "v3.2": grading32,
+            "v4": grading4,
+            "v4.1": grading41,
+            "v4.2": grading42,
+            "v4.3": grading43,
+        }[run["protocol"]]
 
-        run["points"] = rules.grade(
+        if run["protocol"] in ("v4.1", "v4.2", "v4.3"):
+            for key in grading41.MEASUREMENTS:
+                run[key] = run.get("metrics", {}).get(key)
+        card = rules.grade(
             run["mission"],
             run["success"],
             run.get("status", "interrupted"),
             run.get("collisions"),
             rules.measured(path.parent, run),
-        )["points"]
+        )
+        run["points"] = card["points"]
+        if (
+            run["protocol"] in ("v4.2", "v4.3")
+            and stored
+            and stored != dict(rubric=run["protocol"], **card)
+        ):
+            raise ValueError(f"{path} : note différente de la note enregistrée")
     for key in _MEASURES:
         value = run.get(key)
         if value is not None and (
@@ -200,7 +245,10 @@ def report(runs: Path, out: Path) -> list[Row]:
     groups: dict[tuple[Any, ...], list[Row]] = defaultdict(list)
     for path in sorted(runs.glob("*/result.json")):
         run = _read(path)
-        groups[tuple(run[name] for name in _DIMENSIONS)].append(run)
+        key = tuple(run[name] for name in _DIMENSIONS)
+        if run["protocol"] in ("v4.2", "v4.3"):
+            key += (run["seed"],)
+        groups[key].append(run)
     if not groups:
         raise ValueError(f"Aucun résultat dans {runs}/*/result.json")
     rows = [_summarize(groups[key]) for key in sorted(groups)]

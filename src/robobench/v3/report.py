@@ -20,6 +20,14 @@ TITLES = {
 
 
 def write(out: Path, reports: list[dict[str, Any]]) -> None:
+    standard = any(r["protocol"] in ("v4.2", "v4.3") for r in reports)
+    if standard:
+        from robobench.v43.catalog import verify
+
+        if len({r["seed"] for r in reports}) != 1:
+            raise ValueError("Graines différentes dans le parcours standard")
+        for r in reports:
+            verify(r, r["mission"], reports[0]["protocol"])
     fields = (
         "protocol",
         "mission",
@@ -30,6 +38,12 @@ def write(out: Path, reports: list[dict[str, Any]]) -> None:
         "collisions",
         "wall_seconds",
         "scene_sha256",
+        *(("revision_sha256",) if standard else ()),
+        *(
+            ("minor_contacts", "heavy_contacts", "peak_normal_n", "max_impulse_ns", "max_shift_m")
+            if reports[0]["protocol"] in ("v4.1", "v4.2", "v4.3")
+            else ()
+        ),
     )
     with (out / "summary.csv").open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
@@ -44,7 +58,11 @@ def write(out: Path, reports: list[dict[str, Any]]) -> None:
         n = int(r["mission"])
         from robobench.v4.catalog import TITLES as V4_TITLES
 
-        title = V4_TITLES.get(n, TITLES[n]) if r["protocol"] == "v4" else TITLES[n]
+        title = (
+            V4_TITLES.get(n, TITLES[n])
+            if r["protocol"] in ("v4", "v4.1", "v4.2", "v4.3")
+            else TITLES[n]
+        )
         label = f"{n} · {title}"
         state = (
             "Erreur"
