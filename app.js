@@ -65,7 +65,7 @@ function home() {
   </div></section>
   <section class="wrap block">
    <div class="heading"><h2>Missions à la une</h2><a href="#missions">Toutes les missions ${line("right")}</a></div>
-   <div class="grid featured">${(missions.length === 34 ? [31, 32, 33, 34] : missions.length > 29 ? [30, 20, 24, 28] : [20, 28, 24, 29]).map((n) => card(missions[n - 1])).join("")}</div>
+   <div class="grid featured">${missions.slice(-4).map(card).join("")}</div>
   </section>
   ${series.length ? `<section class="wrap block lower"><div class="heading"><h2>Derniers essais</h2><a href="#resultats">Tous les résultats ${line("right")}</a></div>
     ${table([...series].reverse().slice(0, 3))}</section>` : ""}`;
@@ -99,7 +99,7 @@ function card(m) {
     v = clips[key];
   return `<article class="card">
    <a href="#mission/${m.n}"><div class="thumb">${v ? `<img loading="lazy" src="${v.cover}" alt="">` : ""}<span class="num">M${pad(m.n)}</span></div>
-   <div class="caption"><div class="category">${esc(m.category)}${m.pilot ? " · Pilote" : ""}</div><h3>${esc(m.title)}</h3></div></a>
+   <div class="caption"><div class="category">${esc(m.category)}</div><h3>${esc(m.title)}</h3></div></a>
    ${v ? `<button class="play" data-film="${key}" aria-label="Voir la scène ${esc(m.title)}">${line("play", 18)}</button>` : ""}</article>`;
 }
 function page(title, desc, body, back = "") {
@@ -177,7 +177,7 @@ function mission(m) {
     `<div class="columns"><div>
  ${v ? `<button class="preview" data-film="${m.ref}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
  ${v ? `<p class="muted">Contrôleur de référence · trois vues synchronisées à ×3 · ${time(v.duration)}</p>` : ""}</div>
- <div class="panel"><div class="category">${m.pilot ? "Pilote · hors classement" : "Consigne"}</div><p>${esc(m.prompt)}</p>
+ <div class="panel"><div class="category">Consigne</div><p>${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
  <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${time(m.seconds)}</b> durée limite</span></div></div></div>
  ${runs.length ? `<div class="heading"><h2>Essais IA</h2></div>${table(runs, m.n)}` : ""}
@@ -231,7 +231,7 @@ function table(rows, n) {
 }
 function results() {
   if (!series.length) return page("Résultats", "Aucune série IA publiée pour le parcours actuel.",
-    `<div class="panel"><h2>Explorer les missions</h2><p>Le contrôleur de référence sert à vérifier la faisabilité des tâches. Ses démonstrations sont hors classement.</p><div class="actions"><a class="btn primary" href="#missions">Voir les missions ${line("right")}</a><a class="btn outline" href="#methode">Comprendre les mesures</a></div></div>`);
+    `<div class="panel"><h2>Explorer les missions</h2><p>Le contrôleur de référence sert à vérifier la faisabilité des tâches. Les vidéos présentent ses démonstrations.</p><div class="actions"><a class="btn primary" href="#missions">Voir les missions ${line("right")}</a><a class="btn outline" href="#methode">Comprendre les mesures</a></div></div>`);
   const select = (name, id, choices) =>
     `<select id="${id}" aria-label="${name}"><option value="">${name}</option>${choices.map(([v, k]) => `<option value="${esc(v)}">${esc(k)}</option>`).join("")}</select>`;
   return page(
@@ -348,7 +348,7 @@ function sensorDemo() {
   <div class="targets" role="group" aria-label="Surface observée">${demo.samples.map((s, i) => `<button data-sample="${i}" aria-pressed="${i === 0}">${esc(s.label)}</button>`).join("")}</div>
   <div class="sensor-pair"><div class="camera"><img src="assets/mast.png" width="640" height="480" alt="Caméra du mât devant trois cubes de couleur sur une table"><span class="reticle" aria-hidden="true"></span></div>
   <div id="measurements" aria-live="polite"></div></div>
-  <small>Capture MuJoCo hors classement · 640 × 480 pixels · robot à l’arrêt</small></section>`;
+  <small>Exemple de capture MuJoCo · 640 × 480 pixels · robot à l’arrêt</small></section>`;
 }
 function showSample(i) {
   const s = DATA.sensors.samples[i];
@@ -384,7 +384,7 @@ function method() {
     "Méthodologie",
     "RoboBench mesure les décisions d’un modèle multimodal aux commandes d’un robot simulé.",
     `<div class="prose"><h2>Qui pilote quoi ?</h2><p>Le modèle choisit ses actions à partir des caméras du mât et du poignet. Les contrôleurs commandent la base à roues, le bras UR10e et la pince Robotiq 2F-85. MuJoCo simule les contacts et les prises. Un juge indépendant mesure le résultat.</p>
- <p>Les films de référence montrent un contrôleur qui connaît la scène. Ils servent à vérifier la faisabilité des missions et restent hors classement.</p>
+ <p>Les films de référence montrent un contrôleur qui connaît la scène. Ils servent à vérifier la faisabilité des missions et ne mesurent pas les performances d’un modèle.</p>
  <h2>Trois niveaux d’assistance</h2>
  <p>Que gagne un modèle quand le robot l’aide à mesurer son environnement ? Pour le savoir, on conserve la mission, les commandes et les critères de réussite. Chaque niveau ajoute des outils au précédent. L’effort de raisonnement du modèle se règle séparément.</p>
  ${sensorDemo()}
@@ -400,7 +400,7 @@ function method() {
  <p>Le LiDAR complète les deux caméras. Il mesure les distances autour du châssis dans un plan horizontal à 32 cm du sol. Le balayage couvre 360° en 180 directions, avec une portée de 8 m.</p>
  ${scanDiagram()}
  <p>À chaque niveau, le modèle reste responsable de la stratégie et du choix des mouvements. Les outils ne lui donnent ni le nom des objets, ni leur centre réel, ni un trajet autonome vers la cible.</p>
- <h2>Lire les résultats</h2><p>Le parcours standard comprend 29 missions. Les cinq exercices suivants restent hors classement pendant leur qualification.</p>
+ <h2>Lire les résultats</h2><p>Le benchmark est en construction. Les ${missions.length} missions font toutes partie du parcours évalué.</p>
  <p>Le verdict strict indique si toutes les exigences sont remplies. La note par mission mesure la progression et les pénalités. Chaque mission contribue à parts égales. Seules les séries complètes donnent lieu à un score global et à un radar.</p>
  <p>Les essais Codex incluent son orchestration. La boucle générique est évaluée séparément. Un essai par mission sur une scène fixe ne mesure ni la variabilité du modèle ni sa généralisation.</p>
  <h2>Revoir un essai</h2><p>À gauche, la vue extérieure montre le robot dans la scène. À droite, les caméras du mât et du poignet montrent le même instant. Seules les deux caméras embarquées sont accessibles aux agents.</p>
