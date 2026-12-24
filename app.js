@@ -176,7 +176,8 @@ function mission(m) {
     esc(m.goal),
     `<div class="columns"><div>
  ${v ? `<button class="preview" data-film="${m.ref}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
- ${v ? `<p class="muted">Contrôleur de référence · trois vues synchronisées à ×3 · ${time(v.duration)}</p>` : ""}</div>
+ ${v ? `<p class="muted">Contrôleur de référence · trois vues synchronisées à ×3 · ${time(v.duration)}</p>` : ""}
+ ${v && m.n === 35 ? "<p>Le robot suit un plan prédéterminé de 20 pierres. L’IA reste libre de choisir les pierres, leur ordre et leur emplacement.</p>" : ""}</div>
  <div class="panel"><div class="category">Consigne</div><p>${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
  <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${time(m.seconds)}</b> durée limite</span></div></div></div>
