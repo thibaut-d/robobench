@@ -1,5 +1,11 @@
 # Contribuer à RoboBench
 
+**Développement uniquement.** Pour reprendre un sujet, lire [la carte des vérifications](docs/reprise-developpement.md)
+puis la rubrique concernée du [TODO](TODO.md). Vérifier le catalogue de la version étudiée.
+Les listes de commandes ci-dessous couvrent des sous-ensembles précis.
+Pour une revue de mission, suivre [auditer-mission](.agents/skills/auditer-mission/SKILL.md).
+Ne jamais transmettre ces consignes ni les données de développement à l’agent évalué.
+
 Pour le [convoyeur mixte](docs/tri-souple.md), utiliser
 `uv run --locked robobench reference --version v5.1-dev --mission 34 --seed 42 --images`
 et `uv run --locked pytest tests/test_flexsort.py tests/test_sorting.py -rs`.
