@@ -50,7 +50,7 @@ function home() {
   return `<section class="hero"><div class="wrap stage">
   <div class="intro"><div class="kicker"><i></i> Benchmark open source</div>
   <h1>RoboBench<span>.</span></h1>
-  <p>Les modèles d’IA à l’épreuve de la robotique. <br>Découvrez les missions et observez le robot en simulation.</p>
+  <p>Une IA peut-elle ranger une chambre, récolter des fruits ou bâtir un mur à partir de ce que voit un robot ?</p>
   <div class="actions"><a class="btn primary" href="#missions">Explorer les missions ${line("right")}</a>
   <a class="btn outline" href="#videos/references">${line("play")} Voir les vidéos</a></div>
   <div class="stats">${homeStats.map(([v, u, k]) => `<span>${line(k, 19)}<b>${v}</b> ${u}</span>`).join("")}</div></div>
@@ -64,8 +64,9 @@ function home() {
   }</div>
   </div></section>
   <section class="wrap block">
-   <div class="heading"><h2>Missions à la une</h2><a href="#missions">Toutes les missions ${line("right")}</a></div>
-   <div class="grid featured">${missions.slice(-4).map(card).join("")}</div>
+   <div class="heading"><h2>Situations de terrain</h2><a href="#missions">Toutes les missions ${line("right")}</a></div>
+   <p class="muted">Les démonstrations sont pilotées par un programme qui connaît la scène. Elles montrent ce que le robot peut faire en simulation.</p>
+   <div class="grid featured">${missions.filter(m => m.field).map(card).join("")}</div>
   </section>
   ${series.length ? `<section class="wrap block lower"><div class="heading"><h2>Derniers essais</h2><a href="#resultats">Tous les résultats ${line("right")}</a></div>
     ${table([...series].reverse().slice(0, 3))}</section>` : ""}`;
@@ -99,7 +100,7 @@ function card(m) {
     v = clips[key];
   return `<article class="card">
    <a href="#mission/${m.n}"><div class="thumb">${v ? `<img loading="lazy" src="${v.cover}" alt="">` : ""}<span class="num">M${pad(m.n)}</span></div>
-   <div class="caption"><div class="category">${esc(m.category)}</div><h3>${esc(m.title)}</h3></div></a>
+   <div class="caption"><div class="category">${esc(m.category)}</div><h3>${esc(m.title)}</h3>${m.field ? `<p class="question">${esc(m.field[0])}</p>` : ""}</div></a>
    ${v ? `<button class="play" data-film="${key}" aria-label="Voir la scène ${esc(m.title)}">${line("play", 18)}</button>` : ""}</article>`;
 }
 function page(title, desc, body, back = "") {
@@ -110,12 +111,16 @@ function catalog() {
   return page(
     "Les missions",
     fullSet
-      ? `Chaque mission est filmée en trois vues synchronisées à vitesse ×3. ${referenceLink}`
+      ? `Sept chapitres, des premiers repérages aux constructions en équilibre. Films de référence en trois vues à ×3. ${referenceLink}`
       : "Parcourez les missions par catégorie ou recherchez un exercice.",
     `<div class="filters"><label>${line("search")}<input id="search" type="search" aria-label="Rechercher une mission" placeholder="Rechercher une mission"></label>
  <select id="category" aria-label="Catégorie">${cats.map((c) => `<option value="${c}">${c === "Toutes" ? "Toutes les catégories" : c}</option>`).join("")}</select>
- <span id="count" aria-live="polite"></span></div><div class="grid" id="list"></div>`,
+ <select id="chapter" aria-label="Chapitre"><option value="">Tous les chapitres</option>${chapters().map(([n, name]) => `<option value="${n}">${n} · ${esc(name)}</option>`).join("")}</select>
+ <span id="count" aria-live="polite"></span></div><div id="list"></div>`,
   );
+}
+function chapters() {
+  return [...new Map(missions.map(m => [m.chapter, m.chapterTitle]))].sort(([a],[b]) => a-b);
 }
 function filter() {
   const fold = (s) =>
@@ -124,15 +129,19 @@ function filter() {
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
   const q = fold(document.querySelector("#search").value),
-    c = document.querySelector("#category").value;
+    c = document.querySelector("#category").value,
+    chapter = document.querySelector("#chapter").value;
   const found = missions.filter(
     (m) =>
-      (c === "Toutes" || c === m.category) &&
-      fold("M" + pad(m.n) + " " + m.title + " " + m.goal + " " + m.category).includes(q),
+      (!chapter || String(m.chapter) === chapter) && (c === "Toutes" || c === m.category) &&
+      fold("M" + pad(m.n) + " " + m.title + " " + m.goal + " " + m.category + " " + m.chapterTitle + " " + m.equipment + " " + (m.field?.[0] || "")).includes(q),
   );
   document.querySelector("#count").textContent = found.length + " / " + missions.length;
   document.querySelector("#list").innerHTML =
-    found.map(card).join("") || '<p class="empty">Aucune mission trouvée.</p>';
+    chapters().map(([n, title]) => {
+      const group = found.filter(m => m.chapter === n);
+      return group.length ? `<section class="chapter"><h2><span>${pad(n)}</span>${esc(title)}</h2><div class="grid">${group.map(card).join("")}</div></section>` : "";
+    }).join("") || '<p class="empty">Aucune mission trouvée.</p>';
 }
 function library() {
   return page(
@@ -166,7 +175,16 @@ function film(key) {
   });
   dialog.showModal();
 }
+function fieldNote(m) {
+  if (!m.field) return "";
+  const [question, proof, limit, source, url] = m.field;
+  return `<aside class="field-note"><h3>${esc(question)}</h3><p>${esc(proof)}</p>
+    <p><b>Limite de la simulation</b> · ${esc(limit)}</p>
+    <a class="link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Cas de terrain · ${esc(source)} ↗</a></aside>`;
+}
 function mission(m) {
+  const index = missions.indexOf(m);
+  const previous = missions[index - 1], next = missions[index + 1];
   const v = clips[m.ref];
   const runs = series.filter((s) =>
     s.trials.some((t) => t.n === m.n && (!t.title || t.title === m.title)),
@@ -174,17 +192,17 @@ function mission(m) {
   return page(
     esc(m.title),
     esc(m.goal),
-    `<div class="columns"><div>
+    `<p class="equipment">${esc(m.equipment)}</p><div class="columns"><div>
  ${v ? `<button class="preview" data-film="${m.ref}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
- ${v ? `<p class="muted">Contrôleur de référence · trois vues synchronisées à ×3 · ${time(v.duration)}</p>` : ""}
- ${v && m.n === 35 ? "<p>Le robot suit un plan prédéterminé de 20 pierres. L’IA reste libre de choisir les pierres, leur ordre et leur emplacement.</p>" : ""}</div>
- <div class="panel"><div class="category">Consigne</div><p>${esc(m.prompt)}</p>
+ ${v ? `<p class="muted">Référence scriptée · scène connue · trois vues à ×3 · ${time(v.duration)}</p>` : ""}
+ ${v && m.n === 35 ? "<p>Le robot suit un plan prédéterminé de 20 pierres. L’IA reste libre de choisir les pierres, leur ordre et leur emplacement.</p>" : ""}${[36, 37, 38].includes(m.n) ? "<p>Le septième axe permet de déplacer le coude sans déplacer la pince. Le juge contrôle aussi le retour. Les marges mesurées dépendent des formes de collision du simulateur.</p>" : ""}${m.n >= 39 && m.n <= 42 ? "<p>Le juge vérifie les contacts des deux doigts et la sortie de toute la pièce. La vue extérieure du film rend certaines parois transparentes. Le pilote dispose des images originales du mât et du poignet.</p>" : ""}${m.n === 42 ? "<p>Le bloc simulé reste rigide. La limite d’effort est un seuil expérimental.</p>" : ""}${[43,44,45].includes(m.n) ? "<p>La coque simulée reste rigide. Le juge détecte un dommage si un doigt dépasse 10 N pendant 20 ms de suite ou si la vitesse normale d’impact dépasse 0,8 m/s. Ces seuils expérimentaux ne prédisent pas la rupture d’une coquille réelle.</p>" : ""}${fieldNote(m)}</div>
+ <div class="panel"><div class="category">Consigne reçue par l’agent</div><p class="brief">${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
  <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${time(m.seconds)}</b> durée limite</span></div></div></div>
  ${runs.length ? `<div class="heading"><h2>Essais IA</h2></div>${table(runs, m.n)}` : ""}
- <div class="heading">${m.n > 1 ? `<a href="#mission/${m.n - 1}">${line("back")} Mission précédente</a>` : "<span></span>"}
- ${m.n < missions.length ? `<a href="#mission/${m.n + 1}">Mission suivante ${line("right")}</a>` : ""}</div>`,
-    `<a class="back" href="#missions">${line("back")} Missions</a><div class="category">M${pad(m.n)} · ${m.category}</div>`,
+ <div class="heading">${previous ? `<a href="#mission/${previous.n}">${line("back")} Mission précédente</a>` : "<span></span>"}
+ ${next ? `<a href="#mission/${next.n}">Mission suivante ${line("right")}</a>` : ""}</div>`,
+    `<a class="back" href="#missions">${line("back")} Missions</a><div class="category">M${pad(m.n)} · ${esc(m.category)} · ${esc(m.chapterTitle)}</div>`,
   );
 }
 function badge(t) {
@@ -197,7 +215,7 @@ function badge(t) {
 function movieLink(t, compact = false) {
   const clip = clips[t.video];
   if (!clip?.src) return "";
-  const title = esc(t.title || missions[t.n - 1].title);
+  const title = esc(t.title || missions.find(m => m.n === t.n)?.title);
   const caption = compact ? "Voir le film" : `M${pad(t.n)} · ${title}`;
   return `<a class="movie-link" href="${clip.src}" data-film="${t.video}" aria-label="Lire la vidéo de l’essai · ${title}">${line("play", 15)}<span>${caption}</span>${compact ? "" : badge(t)}</a>`;
 }
@@ -223,7 +241,7 @@ function table(rows, n) {
    .map((s) =>
      n
        ? s.trials
-           .filter((t) => t.n === n && (!t.title || t.title === missions[n - 1].title))
+           .filter((t) => t.n === n && (!t.title || t.title === missions.find(m => m.n === n)?.title))
            .map((t) => row(s, t))
            .join("")
        : row(s) + movieRow(s),
@@ -299,7 +317,7 @@ function radar(axes) {
 }
 function trial(t) {
   const v = clips[t.video],
-    title = esc(t.title || missions[t.n - 1].title);
+    title = esc(t.title || missions.find(m => m.n === t.n)?.title);
   const info = [
     ["Actions", fmt(t.actions)],
     ["Temps réel", time(t.wall)],
@@ -384,7 +402,7 @@ function method() {
   return page(
     "Méthodologie",
     "RoboBench mesure les décisions d’un modèle multimodal aux commandes d’un robot simulé.",
-    `<div class="prose"><h2>Qui pilote quoi ?</h2><p>Le modèle choisit ses actions à partir des caméras du mât et du poignet. Les contrôleurs commandent la base à roues, le bras UR10e et la pince Robotiq 2F-85. MuJoCo simule les contacts et les prises. Un juge indépendant mesure le résultat.</p>
+    `<div class="prose"><h2>Qui pilote quoi ?</h2><p>Le modèle choisit ses actions à partir des caméras du mât et du poignet. Les missions 36 à 45 utilisent le Franka FR3 à sept axes avec la pince Franka Hand. Le modèle peut décaler le coude tout en maintenant la pince au même point. Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30 et la 48. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince expérimentale à effort régulé et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises. Un juge indépendant mesure le résultat.</p>
  <p>Les films de référence montrent un contrôleur qui connaît la scène. Ils servent à vérifier la faisabilité des missions et ne mesurent pas les performances d’un modèle.</p>
  <h2>Trois niveaux d’assistance</h2>
  <p>Que gagne un modèle quand le robot l’aide à mesurer son environnement ? Pour le savoir, on conserve la mission, les commandes et les critères de réussite. Chaque niveau ajoute des outils au précédent. L’effort de raisonnement du modèle se règle séparément.</p>
@@ -401,8 +419,8 @@ function method() {
  <p>Le LiDAR complète les deux caméras. Il mesure les distances autour du châssis dans un plan horizontal à 32 cm du sol. Le balayage couvre 360° en 180 directions, avec une portée de 8 m.</p>
  ${scanDiagram()}
  <p>À chaque niveau, le modèle reste responsable de la stratégie et du choix des mouvements. Les outils ne lui donnent ni le nom des objets, ni leur centre réel, ni un trajet autonome vers la cible.</p>
- <h2>Lire les résultats</h2><p>Le benchmark est en construction. Les ${missions.length} missions font toutes partie du parcours évalué.</p>
- <p>Le verdict strict indique si toutes les exigences sont remplies. La note par mission mesure la progression et les pénalités. Chaque mission contribue à parts égales. Seules les séries complètes donnent lieu à un score global et à un radar.</p>
+ <h2>Lire les résultats</h2><p>Le catalogue réunit ${missions.length} missions. Les missions 10, 24 et 28 ont été raccourcies. Leurs anciens scores ne sont pas comparables. Sur ces trois missions, une réussite rapporte 100 points et une réalisation incomplète en rapporte au plus 95. Les résultats des anciennes versions restent séparés du parcours actuel.</p>
+ <p>Le verdict strict indique si toutes les exigences sont remplies. La note par mission mesure la progression et les pénalités. Le temps, le nombre de commandes et le coût disponible sont présentés séparément. Seules les séries complètes donnent lieu à un score global et à un radar.</p>
  <p>Les essais Codex incluent son orchestration. La boucle générique est évaluée séparément. Un essai par mission sur une scène fixe ne mesure ni la variabilité du modèle ni sa généralisation.</p>
  <h2>Revoir un essai</h2><p>À gauche, la vue extérieure montre le robot dans la scène. À droite, les caméras du mât et du poignet montrent le même instant. Seules les deux caméras embarquées sont accessibles aux agents.</p>
  ${fullSet ? `<p>${referenceLink} couvrent le parcours complet, graine 42. Chaque seconde de mouvement à l’écran représente trois secondes de simulation. Le compteur affiche le temps simulé. Une courte pause au début et à la fin permet de lire la consigne et le résultat.</p>` : ""}
@@ -425,7 +443,10 @@ function route() {
     resultats: results,
     methode: method,
     videos: library,
-    mission: () => (missions[+key - 1] ? mission(missions[+key - 1]) : catalog()),
+    mission: () => {
+      const current = missions.find(m => m.n === +key);
+      return current ? mission(current) : catalog();
+    },
     modele: () => modelPage(key, id),
   };
   app.innerHTML = Object.hasOwn(pages, tab) ? pages[tab]() : home();
@@ -442,6 +463,7 @@ function route() {
   if (document.querySelector("#list")) {
     document.querySelector("#search").oninput = filter;
     document.querySelector("#category").onchange = filter;
+    document.querySelector("#chapter").onchange = filter;
     filter();
   }
   if (document.querySelector("#results")) {
