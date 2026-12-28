@@ -144,15 +144,55 @@ function filter() {
     }).join("") || '<p class="empty">Aucune mission trouvée.</p>';
 }
 function library() {
+  const extra = DATA.circuit ? `<a class="agility-link" href="#videos/agilite">
+    <span><b>Le parcours des sept œufs</b> · FR3 mobile · Hors classement</span>
+    <strong>${line("play")} Voir le film</strong></a>` : "";
   return page(
     stills ? "Galerie" : "Vidéos de référence",
     "Le contrôleur de référence connaît la scène. Suivez chaque mission en vue extérieure, depuis le mât et au poignet. Les mouvements sont accélérés ×3.",
-    `<div class="grid" id="movies">${missions.filter(m => clips[m.ref]).map(m => {
+    `${extra}<div class="grid" id="movies">${missions.filter(m => clips[m.ref]).map(m => {
       const v = clips[m.ref];
       return `<button class="card" data-film="${m.ref}"><div class="thumb"><img loading="lazy" src="${v.cover}" alt=""><span class="num">M${pad(m.n)}</span><span class="play">${line("play",18)}</span></div>
       <div class="caption"><div class="category">${esc(m.category)}${v.src ? " · " + time(v.duration) : ""}</div><h3>${esc(m.title)}</h3></div></button>`;
     }).join("")}</div>`,
   );
+}
+function circuitPage() {
+  const {src, duration, chapters} = DATA.circuit;
+  const marks = chapters.map(([at, name]) =>
+    `<button data-seek="${at}"><span>${Math.floor(at / 60)}:${pad(Math.floor(at % 60))}</span>${esc(name)}</button>`
+  ).join("");
+  return page(
+    "Le parcours des sept œufs",
+    "Un Franka FR3 mobile rapporte chaque œuf sur le support de sa couleur. Les sept allers-retours se déroulent dans la même simulation, sans remise à zéro.",
+    `<div class="agility-view">
+      <div class="agility-film">
+        <video aria-label="Circuit complet des sept œufs" controls playsinline muted preload="metadata" src="${esc(src)}"></video>
+        <div class="filmbar"><span aria-live="polite">${time(duration)} · Vitesse variable</span>
+          <a download href="${esc(src)}">${line("download")} MP4</a></div>
+      </div>
+      <div class="agility-list" role="group" aria-label="Accès aux sept épreuves">${marks}</div>
+    </div>
+    <p class="desc">Le contrôleur de référence connaît la scène. Les vues en coupe masquent certaines parois pour la caméra. Elles restent solides dans MuJoCo. La simulation contrôle les contacts et les déposes avec des œufs rigides. Les seuils de fragilité restent expérimentaux.</p>`,
+    `<a class="back" href="#videos/references">${line("back")} Vidéothèque</a><div class="category">Démonstration hors classement · FR3 mobile · v14</div>`
+  );
+}
+function bindCircuit(video) {
+  const marks = [...app.querySelectorAll("[data-seek]")];
+  const status = app.querySelector(".filmbar span");
+  const update = () => {
+    const active = marks.filter(b => Number(b.dataset.seek) <= video.currentTime + 0.001).pop();
+    marks.forEach(b => b.setAttribute("aria-current", String(b === active)));
+  };
+  const failed = () => { status.textContent = "Lecture interrompue. Ouvrez le fichier MP4."; };
+  video.addEventListener("error", failed);
+  video.addEventListener("timeupdate", update);
+  video.addEventListener("seeked", update);
+  marks.forEach(b => b.onclick = () => {
+    video.currentTime = Number(b.dataset.seek);
+    video.play().catch(e => { if (e.name !== "AbortError") failed(); });
+  });
+  update();
 }
 function filmTitle(key) {
   const m = missions.find(m => m.ref === key);
@@ -442,7 +482,7 @@ function route() {
     missions: catalog,
     resultats: results,
     methode: method,
-    videos: library,
+    videos: key === "agilite" && DATA.circuit ? circuitPage : library,
     mission: () => {
       const current = missions.find(m => m.n === +key);
       return current ? mission(current) : catalog();
@@ -450,6 +490,8 @@ function route() {
     modele: () => modelPage(key, id),
   };
   app.innerHTML = Object.hasOwn(pages, tab) ? pages[tab]() : home();
+  const circuit = app.querySelector(".agility-film video");
+  if (circuit) bindCircuit(circuit);
   if (document.querySelector("#measurements")) {
     showSample(0);
     document
