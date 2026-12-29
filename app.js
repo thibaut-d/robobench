@@ -111,7 +111,7 @@ function catalog() {
   return page(
     "Les missions",
     fullSet
-      ? `Sept chapitres, des premiers repérages aux constructions en équilibre. Films de référence en trois vues à ×3. ${referenceLink}`
+      ? `Sept chapitres, des premiers repérages aux constructions en équilibre. Films à ×3 ou à vitesse variable pour le circuit mobile. ${referenceLink}`
       : "Parcourez les missions par catégorie ou recherchez un exercice.",
     `<div class="filters"><label>${line("search")}<input id="search" type="search" aria-label="Rechercher une mission" placeholder="Rechercher une mission"></label>
  <select id="category" aria-label="Catégorie">${cats.map((c) => `<option value="${c}">${c === "Toutes" ? "Toutes les catégories" : c}</option>`).join("")}</select>
@@ -144,13 +144,10 @@ function filter() {
     }).join("") || '<p class="empty">Aucune mission trouvée.</p>';
 }
 function library() {
-  const extra = DATA.circuit ? `<a class="agility-link" href="#videos/agilite">
-    <span><b>Le parcours des sept œufs</b> · FR3 mobile · Hors classement</span>
-    <strong>${line("play")} Voir le film</strong></a>` : "";
   return page(
     stills ? "Galerie" : "Vidéos de référence",
-    "Le contrôleur de référence connaît la scène. Suivez chaque mission en vue extérieure, depuis le mât et au poignet. Les mouvements sont accélérés ×3.",
-    `${extra}<div class="grid" id="movies">${missions.filter(m => clips[m.ref]).map(m => {
+    "Le contrôleur de référence connaît la scène. Le circuit des sept œufs se regarde en sept chapitres à vitesse variable. Les autres films synchronisent trois vues à ×3.",
+    `<div class="grid" id="movies">${missions.filter(m => clips[m.ref]).map(m => {
       const v = clips[m.ref];
       return `<button class="card" data-film="${m.ref}"><div class="thumb"><img loading="lazy" src="${v.cover}" alt=""><span class="num">M${pad(m.n)}</span><span class="play">${line("play",18)}</span></div>
       <div class="caption"><div class="category">${esc(m.category)}${v.src ? " · " + time(v.duration) : ""}</div><h3>${esc(m.title)}</h3></div></button>`;
@@ -158,7 +155,7 @@ function library() {
   );
 }
 function circuitPage() {
-  const {src, duration, chapters} = DATA.circuit;
+  const {src, duration, chapters} = clips["ref5-50"];
   const marks = chapters.map(([at, name]) =>
     `<button data-seek="${at}"><span>${Math.floor(at / 60)}:${pad(Math.floor(at % 60))}</span>${esc(name)}</button>`
   ).join("");
@@ -174,7 +171,7 @@ function circuitPage() {
       <div class="agility-list" role="group" aria-label="Accès aux sept épreuves">${marks}</div>
     </div>
     <p class="desc">Le contrôleur de référence connaît la scène. Les vues en coupe masquent certaines parois pour la caméra. Elles restent solides dans MuJoCo. La simulation contrôle les contacts et les déposes avec des œufs rigides. Les seuils de fragilité restent expérimentaux.</p>`,
-    `<a class="back" href="#videos/references">${line("back")} Vidéothèque</a><div class="category">Démonstration hors classement · FR3 mobile · v14</div>`
+    `<a class="back" href="#videos/references">${line("back")} Vidéothèque</a><div class="category"><a href="#mission/50">Mission 50 · FR3 mobile · Référence v15</a></div>`
   );
 }
 function bindCircuit(video) {
@@ -201,6 +198,10 @@ function filmTitle(key) {
 function film(key) {
   const v = clips[key];
   if (!v) return;
+  if (key === "ref5-50" && v.src) {
+    location.hash = "videos/agilite";
+    return;
+  }
   document.querySelector("#film-title").innerHTML = filmTitle(key);
   if (!v.src) {
     player.innerHTML = `<img style="display:block;width:100%;max-height:75vh;object-fit:contain" src="${v.cover}" alt="Aperçu de la simulation">`;
@@ -234,11 +235,11 @@ function mission(m) {
     esc(m.goal),
     `<p class="equipment">${esc(m.equipment)}</p><div class="columns"><div>
  ${v ? `<button class="preview" data-film="${m.ref}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
- ${v ? `<p class="muted">Référence scriptée · scène connue · trois vues à ×3 · ${time(v.duration)}</p>` : ""}
- ${v && m.n === 35 ? "<p>Le robot suit un plan prédéterminé de 20 pierres. L’IA reste libre de choisir les pierres, leur ordre et leur emplacement.</p>" : ""}${[36, 37, 38].includes(m.n) ? "<p>Le septième axe permet de déplacer le coude sans déplacer la pince. Le juge contrôle aussi le retour. Les marges mesurées dépendent des formes de collision du simulateur.</p>" : ""}${m.n >= 39 && m.n <= 42 ? "<p>Le juge vérifie les contacts des deux doigts et la sortie de toute la pièce. La vue extérieure du film rend certaines parois transparentes. Le pilote dispose des images originales du mât et du poignet.</p>" : ""}${m.n === 42 ? "<p>Le bloc simulé reste rigide. La limite d’effort est un seuil expérimental.</p>" : ""}${[43,44,45].includes(m.n) ? "<p>La coque simulée reste rigide. Le juge détecte un dommage si un doigt dépasse 10 N pendant 20 ms de suite ou si la vitesse normale d’impact dépasse 0,8 m/s. Ces seuils expérimentaux ne prédisent pas la rupture d’une coquille réelle.</p>" : ""}${fieldNote(m)}</div>
+ ${v ? `<p class="muted">Référence scriptée · scène connue · ${m.n === 50 ? "v15 · 7 chapitres · vitesse variable" : "trois vues à ×3"} · ${time(v.duration)}</p>` : ""}
+ ${v && m.n === 35 ? "<p>Le robot suit un plan prédéterminé de 20 pierres. L’IA reste libre de choisir les pierres, leur ordre et leur emplacement.</p>" : ""}${[36, 37, 38].includes(m.n) ? "<p>Le septième axe permet de déplacer le coude sans déplacer la pince. Le juge contrôle aussi le retour. Les marges mesurées dépendent des formes de collision du simulateur.</p>" : ""}${m.n >= 39 && m.n <= 42 ? "<p>Le juge vérifie les contacts des deux doigts et la sortie de toute la pièce. La vue extérieure du film rend certaines parois transparentes. Le pilote dispose des images originales du mât et du poignet.</p>" : ""}${m.n === 42 ? "<p>Le bloc simulé reste rigide. La limite d’effort est un seuil expérimental.</p>" : ""}${[43,44,45].includes(m.n) ? "<p>La coque simulée reste rigide. Le juge détecte un dommage si un doigt dépasse 10 N pendant 20 ms de suite ou si la vitesse normale d’impact dépasse 0,8 m/s. Ces seuils expérimentaux ne prédisent pas la rupture d’une coquille réelle.</p>" : ""}${m.n === 50 ? "<h2>Barème sur 100</h2><p>Chaque dépose valide rapporte 14 points. Réunir les sept œufs ajoute 2 points. Le robot dispose de 45 minutes simulées. Les seuils de fragilité sont expérimentaux.</p>" : ""}${fieldNote(m)}</div>
  <div class="panel"><div class="category">Consigne reçue par l’agent</div><p class="brief">${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
- <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${time(m.seconds)}</b> durée limite</span></div></div></div>
+ <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${m.n === 50 ? "12 h" : time(m.seconds)}</b> durée limite</span></div></div></div>
  ${runs.length ? `<div class="heading"><h2>Essais IA</h2></div>${table(runs, m.n)}` : ""}
  <div class="heading">${previous ? `<a href="#mission/${previous.n}">${line("back")} Mission précédente</a>` : "<span></span>"}
  ${next ? `<a href="#mission/${next.n}">Mission suivante ${line("right")}</a>` : ""}</div>`,
@@ -442,7 +443,7 @@ function method() {
   return page(
     "Méthodologie",
     "RoboBench mesure les décisions d’un modèle multimodal aux commandes d’un robot simulé.",
-    `<div class="prose"><h2>Qui pilote quoi ?</h2><p>Le modèle choisit ses actions à partir des caméras du mât et du poignet. Les missions 36 à 45 utilisent le Franka FR3 à sept axes avec la pince Franka Hand. Le modèle peut décaler le coude tout en maintenant la pince au même point. Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30 et la 48. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince expérimentale à effort régulé et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises. Un juge indépendant mesure le résultat.</p>
+    `<div class="prose"><h2>Qui pilote quoi ?</h2><p>Le modèle choisit ses actions à partir des caméras du mât et du poignet. Les missions 36 à 45 utilisent le Franka FR3 à sept axes avec la pince Franka Hand. Le modèle peut décaler le coude tout en maintenant la pince au même point. La mission 50 associe le FR3 à une base mobile. Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30 et la 48. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince expérimentale à effort régulé et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises. Un juge indépendant mesure le résultat.</p>
  <p>Les films de référence montrent un contrôleur qui connaît la scène. Ils servent à vérifier la faisabilité des missions et ne mesurent pas les performances d’un modèle.</p>
  <h2>Trois niveaux d’assistance</h2>
  <p>Que gagne un modèle quand le robot l’aide à mesurer son environnement ? Pour le savoir, on conserve la mission, les commandes et les critères de réussite. Chaque niveau ajoute des outils au précédent. L’effort de raisonnement du modèle se règle séparément.</p>
@@ -482,7 +483,7 @@ function route() {
     missions: catalog,
     resultats: results,
     methode: method,
-    videos: key === "agilite" && DATA.circuit ? circuitPage : library,
+    videos: key === "agilite" && clips["ref5-50"]?.src ? circuitPage : library,
     mission: () => {
       const current = missions.find(m => m.n === +key);
       return current ? mission(current) : catalog();
