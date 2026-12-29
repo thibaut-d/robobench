@@ -146,7 +146,7 @@ function filter() {
 function library() {
   return page(
     stills ? "Galerie" : "Vidéos de référence",
-    "Le contrôleur de référence connaît la scène. Le circuit des sept œufs se regarde en sept chapitres à vitesse variable. Les autres films synchronisent trois vues à ×3.",
+    "Le contrôleur de référence connaît la scène. Les trois vues sont synchronisées. Le circuit des sept œufs comporte sept chapitres à vitesse variable. Les autres films sont accélérés ×3.",
     `<div class="grid" id="movies">${missions.filter(m => clips[m.ref]).map(m => {
       const v = clips[m.ref];
       return `<button class="card" data-film="${m.ref}"><div class="thumb"><img loading="lazy" src="${v.cover}" alt=""><span class="num">M${pad(m.n)}</span><span class="play">${line("play",18)}</span></div>
@@ -170,7 +170,7 @@ function circuitPage() {
       </div>
       <div class="agility-list" role="group" aria-label="Accès aux sept épreuves">${marks}</div>
     </div>
-    <p class="desc">Le contrôleur de référence connaît la scène. Les vues en coupe masquent certaines parois pour la caméra. Elles restent solides dans MuJoCo. La simulation contrôle les contacts et les déposes avec des œufs rigides. Les seuils de fragilité restent expérimentaux.</p>`,
+    <p class="desc">Le contrôleur de référence connaît la scène. À droite, les caméras avant et du poignet montrent ce que le robot peut observer. Seule la vue extérieure à gauche masque parfois des parois. Elles restent solides dans MuJoCo. La simulation contrôle les contacts et les déposes avec des œufs rigides. Les seuils de fragilité restent expérimentaux.</p>`,
     `<a class="back" href="#videos/references">${line("back")} Vidéothèque</a><div class="category"><a href="#mission/50">Mission 50 · FR3 mobile · Référence v15</a></div>`
   );
 }
@@ -235,7 +235,7 @@ function mission(m) {
     esc(m.goal),
     `<p class="equipment">${esc(m.equipment)}</p><div class="columns"><div>
  ${v ? `<button class="preview" data-film="${m.ref}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
- ${v ? `<p class="muted">Référence scriptée · scène connue · ${m.n === 50 ? "v15 · 7 chapitres · vitesse variable" : "trois vues à ×3"} · ${time(v.duration)}</p>` : ""}
+ ${v ? `<p class="muted">Référence scriptée · scène connue · ${m.n === 50 ? "v15 · 3 vues · 7 chapitres · vitesse variable" : "trois vues à ×3"} · ${time(v.duration)}</p>` : ""}
  ${v && m.n === 35 ? "<p>Le robot suit un plan prédéterminé de 20 pierres. L’IA reste libre de choisir les pierres, leur ordre et leur emplacement.</p>" : ""}${[36, 37, 38].includes(m.n) ? "<p>Le septième axe permet de déplacer le coude sans déplacer la pince. Le juge contrôle aussi le retour. Les marges mesurées dépendent des formes de collision du simulateur.</p>" : ""}${m.n >= 39 && m.n <= 42 ? "<p>Le juge vérifie les contacts des deux doigts et la sortie de toute la pièce. La vue extérieure du film rend certaines parois transparentes. Le pilote dispose des images originales du mât et du poignet.</p>" : ""}${m.n === 42 ? "<p>Le bloc simulé reste rigide. La limite d’effort est un seuil expérimental.</p>" : ""}${[43,44,45].includes(m.n) ? "<p>La coque simulée reste rigide. Le juge détecte un dommage si un doigt dépasse 10 N pendant 20 ms de suite ou si la vitesse normale d’impact dépasse 0,8 m/s. Ces seuils expérimentaux ne prédisent pas la rupture d’une coquille réelle.</p>" : ""}${m.n === 50 ? "<h2>Barème sur 100</h2><p>Chaque dépose valide rapporte 14 points. Réunir les sept œufs ajoute 2 points. Le robot dispose de 45 minutes simulées. Les seuils de fragilité sont expérimentaux.</p>" : ""}${fieldNote(m)}</div>
  <div class="panel"><div class="category">Consigne reçue par l’agent</div><p class="brief">${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}

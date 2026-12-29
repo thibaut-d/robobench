@@ -1077,7 +1077,7 @@ video {
   align-self: center;
 }
 .agility-film video {
-  aspect-ratio: 48 / 31;
+  aspect-ratio: 16 / 9;
   object-fit: contain;
 }
 .agility-list {
