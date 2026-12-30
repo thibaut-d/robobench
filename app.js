@@ -157,13 +157,13 @@ function library() {
 function circuitPage(tunnel = false) {
   const number = tunnel ? 51 : 50;
   const {src, duration, chapters, cover} = clips[`ref5-${number}`];
-  const title = tunnel ? "La grille du tunnel · V3" : "Le parcours des sept œufs";
+  const title = tunnel ? "La grille du tunnel · V4" : "Le parcours des sept œufs";
   const marks = chapters.map(([at, name]) =>
     `<button data-seek="${at}"><span>${Math.floor(at / 60)}:${pad(Math.floor(at % 60))}</span>${esc(name)}</button>`
   ).join("");
   return page(
     title,
-    tunnel ? "Le FR3 replie son bras dans deux virages à 90°, puis passe sa pince entre les barreaux pour ranger treize cubes dans sa poche." : "Un Franka FR3 mobile rapporte chaque œuf sur le support de sa couleur. Les sept allers-retours se déroulent dans la même simulation, sans remise à zéro.",
+    tunnel ? "Après deux virages à 90°, le FR3 saisit un cube au sol à droite. Il en récupère treize autres derrière la grille et range les quatorze dans sa poche." : "Un Franka FR3 mobile rapporte chaque œuf sur le support de sa couleur. Les sept allers-retours se déroulent dans la même simulation, sans remise à zéro.",
     `<div class="agility-view${tunnel ? " tunnel-view" : ""}">
       <div class="agility-film">
         <video aria-label="${title}" poster="${esc(cover)}" controls playsinline muted preload="metadata" src="${esc(src)}"></video>
@@ -172,8 +172,8 @@ function circuitPage(tunnel = false) {
       </div>
       <div class="agility-list" role="group" aria-label="Chapitres de la mission">${marks}</div>
     </div>
-    <p class="desc">${tunnel ? "Le repère turquoise suit le coude. Pour saisir le cube du haut, le FR3 décale son coude de 18 cm sur le côté sous le renfort rouge. La coupe masque une partie du tunnel à l’image. Les parois restent solides dans la simulation MuJoCo." : "Le contrôleur de référence connaît la scène. À droite, les caméras avant et du poignet montrent ce que le robot peut observer. Seule la vue extérieure à gauche masque parfois des parois. Elles restent solides dans MuJoCo. La simulation contrôle les contacts et les déposes avec des œufs rigides. Les seuils de fragilité restent expérimentaux."}</p>`,
-    `<a class="back" href="#videos/references">${line("back")} Vidéothèque</a><div class="category"><a href="#mission/${number}">Mission ${number} · FR3 mobile · Référence ${tunnel ? "V3" : "v15"}</a></div>`
+    <p class="desc">${tunnel ? "Le repère turquoise suit le coude. Pour la prise au sol, le FR3 décale son coude de 28 cm vers la droite. La caméra de la pince montre le cube entre les doigts. Pour saisir le cube du haut, il déporte son coude de 18 cm vers la gauche sous le renfort rouge. La coupe masque une partie du tunnel à l’image. Les parois restent solides dans la simulation MuJoCo." : "Le contrôleur de référence connaît la scène. À droite, les caméras avant et du poignet montrent ce que le robot peut observer. Seule la vue extérieure à gauche masque parfois des parois. Elles restent solides dans MuJoCo. La simulation contrôle les contacts et les déposes avec des œufs rigides. Les seuils de fragilité restent expérimentaux."}</p>`,
+    `<a class="back" href="#videos/references">${line("back")} Vidéothèque</a><div class="category"><a href="#mission/${number}">Mission ${number} · FR3 mobile · Référence ${tunnel ? "V4" : "v15"}</a></div>`
   );
 }
 function bindCircuit(video) {
@@ -247,7 +247,7 @@ function mission(m) {
     esc(m.goal),
     `<p class="equipment">${esc(m.equipment)}</p><div class="columns"><div>
  ${v ? `<button class="preview" data-film="${m.ref}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
- ${v ? `<p class="muted">Référence scriptée · scène connue · ${m.n === 50 ? "v15 · 3 vues · 7 chapitres · vitesse variable" : m.n === 51 ? "V3 · vue en coupe · 18 chapitres · temps réel" : "trois vues à ×3"} · ${time(v.duration)}</p>` : ""}
+ ${v ? `<p class="muted">Référence scriptée · scène connue · ${m.n === 50 ? "v15 · 3 vues · 7 chapitres · vitesse variable" : m.n === 51 ? "V4 · vue en coupe · 19 chapitres · temps réel" : "trois vues à ×3"} · ${time(v.duration)}</p>` : ""}
  ${v && m.n === 35 ? "<p>Le robot suit un plan prédéterminé de 20 pierres. L’IA reste libre de choisir les pierres, leur ordre et leur emplacement.</p>" : ""}${[36, 37, 38].includes(m.n) ? "<p>Le septième axe permet de déplacer le coude sans déplacer la pince. Le juge contrôle aussi le retour. Les marges mesurées dépendent des formes de collision du simulateur.</p>" : ""}${m.n >= 39 && m.n <= 42 ? "<p>Le juge vérifie les contacts des deux doigts et la sortie de toute la pièce. La vue extérieure du film rend certaines parois transparentes. Le pilote dispose des images originales du mât et du poignet.</p>" : ""}${m.n === 42 ? "<p>Le bloc simulé reste rigide. La limite d’effort est un seuil expérimental.</p>" : ""}${[43,44,45].includes(m.n) ? "<p>La coque simulée reste rigide. Le juge détecte un dommage si un doigt dépasse 10 N pendant 20 ms de suite ou si la vitesse normale d’impact dépasse 0,8 m/s. Ces seuils expérimentaux ne prédisent pas la rupture d’une coquille réelle.</p>" : ""}${m.n === 50 ? "<h2>Barème sur 100</h2><p>Chaque dépose valide rapporte 14 points. Réunir les sept œufs ajoute 2 points. Le robot dispose de 45 minutes simulées. Les seuils de fragilité sont expérimentaux.</p>" : ""}${fieldNote(m)}</div>
  <div class="panel"><div class="category">Consigne reçue par l’agent</div><p class="brief">${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
