@@ -111,7 +111,7 @@ function catalog() {
   return page(
     "Les missions",
     fullSet
-      ? `Sept chapitres, des premiers repérages aux constructions en équilibre. Films à ×3 ou à vitesse variable pour le circuit mobile. ${referenceLink}`
+      ? `Sept chapitres, des premiers repérages aux constructions en équilibre. Le tunnel est filmé en temps réel, le circuit mobile à vitesse variable et les autres missions à ×3. ${referenceLink}`
       : "Parcourez les missions par catégorie ou recherchez un exercice.",
     `<div class="filters"><label>${line("search")}<input id="search" type="search" aria-label="Rechercher une mission" placeholder="Rechercher une mission"></label>
  <select id="category" aria-label="Catégorie">${cats.map((c) => `<option value="${c}">${c === "Toutes" ? "Toutes les catégories" : c}</option>`).join("")}</select>
@@ -146,7 +146,7 @@ function filter() {
 function library() {
   return page(
     stills ? "Galerie" : "Vidéos de référence",
-    "Le contrôleur de référence connaît la scène. Les trois vues sont synchronisées. Le circuit des sept œufs comporte sept chapitres à vitesse variable. Les autres films sont accélérés ×3.",
+    "Le contrôleur de référence connaît la scène. La vue en coupe du tunnel suit le coude en temps réel. Le circuit des sept œufs se déroule à vitesse variable. Les autres films sont accélérés ×3.",
     `<div class="grid" id="movies">${missions.filter(m => clips[m.ref]).map(m => {
       const v = clips[m.ref];
       return `<button class="card" data-film="${m.ref}"><div class="thumb"><img loading="lazy" src="${v.cover}" alt=""><span class="num">M${pad(m.n)}</span><span class="play">${line("play",18)}</span></div>
@@ -154,24 +154,26 @@ function library() {
     }).join("")}</div>`,
   );
 }
-function circuitPage() {
-  const {src, duration, chapters} = clips["ref5-50"];
+function circuitPage(tunnel = false) {
+  const number = tunnel ? 51 : 50;
+  const {src, duration, chapters, cover} = clips[`ref5-${number}`];
+  const title = tunnel ? "La grille du tunnel · V3" : "Le parcours des sept œufs";
   const marks = chapters.map(([at, name]) =>
     `<button data-seek="${at}"><span>${Math.floor(at / 60)}:${pad(Math.floor(at % 60))}</span>${esc(name)}</button>`
   ).join("");
   return page(
-    "Le parcours des sept œufs",
-    "Un Franka FR3 mobile rapporte chaque œuf sur le support de sa couleur. Les sept allers-retours se déroulent dans la même simulation, sans remise à zéro.",
-    `<div class="agility-view">
+    title,
+    tunnel ? "Le FR3 replie son bras dans deux virages à 90°, puis passe sa pince entre les barreaux pour ranger treize cubes dans sa poche." : "Un Franka FR3 mobile rapporte chaque œuf sur le support de sa couleur. Les sept allers-retours se déroulent dans la même simulation, sans remise à zéro.",
+    `<div class="agility-view${tunnel ? " tunnel-view" : ""}">
       <div class="agility-film">
-        <video aria-label="Circuit complet des sept œufs" controls playsinline muted preload="metadata" src="${esc(src)}"></video>
-        <div class="filmbar"><span aria-live="polite">${time(duration)} · Vitesse variable</span>
+        <video aria-label="${title}" poster="${esc(cover)}" controls playsinline muted preload="metadata" src="${esc(src)}"></video>
+        <div class="filmbar"><span aria-live="polite">${time(duration)} · ${tunnel ? "Temps réel" : "Vitesse variable"}</span>
           <a download href="${esc(src)}">${line("download")} MP4</a></div>
       </div>
-      <div class="agility-list" role="group" aria-label="Accès aux sept épreuves">${marks}</div>
+      <div class="agility-list" role="group" aria-label="Chapitres de la mission">${marks}</div>
     </div>
-    <p class="desc">Le contrôleur de référence connaît la scène. À droite, les caméras avant et du poignet montrent ce que le robot peut observer. Seule la vue extérieure à gauche masque parfois des parois. Elles restent solides dans MuJoCo. La simulation contrôle les contacts et les déposes avec des œufs rigides. Les seuils de fragilité restent expérimentaux.</p>`,
-    `<a class="back" href="#videos/references">${line("back")} Vidéothèque</a><div class="category"><a href="#mission/50">Mission 50 · FR3 mobile · Référence v15</a></div>`
+    <p class="desc">${tunnel ? "Le repère turquoise suit le coude. Pour saisir le cube du haut, le FR3 décale son coude de 18 cm sur le côté sous le renfort rouge. La coupe masque une partie du tunnel à l’image. Les parois restent solides dans la simulation MuJoCo." : "Le contrôleur de référence connaît la scène. À droite, les caméras avant et du poignet montrent ce que le robot peut observer. Seule la vue extérieure à gauche masque parfois des parois. Elles restent solides dans MuJoCo. La simulation contrôle les contacts et les déposes avec des œufs rigides. Les seuils de fragilité restent expérimentaux."}</p>`,
+    `<a class="back" href="#videos/references">${line("back")} Vidéothèque</a><div class="category"><a href="#mission/${number}">Mission ${number} · FR3 mobile · Référence ${tunnel ? "V3" : "v15"}</a></div>`
   );
 }
 function bindCircuit(video) {
@@ -179,6 +181,12 @@ function bindCircuit(video) {
   const status = app.querySelector(".filmbar span");
   const update = () => {
     const active = marks.filter(b => Number(b.dataset.seek) <= video.currentTime + 0.001).pop();
+    if (active && active.getAttribute("aria-current") !== "true") {
+      const list = active.parentElement;
+      const top = active.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      if (top < 0 || top + active.offsetHeight > list.clientHeight)
+        list.scrollTop += top - (list.clientHeight - active.offsetHeight) / 2;
+    }
     marks.forEach(b => b.setAttribute("aria-current", String(b === active)));
   };
   const failed = () => { status.textContent = "Lecture interrompue. Ouvrez le fichier MP4."; };
@@ -198,6 +206,10 @@ function filmTitle(key) {
 function film(key) {
   const v = clips[key];
   if (!v) return;
+  if (key === "ref5-51" && v.src) {
+    location.hash = "videos/tunnel";
+    return;
+  }
   if (key === "ref5-50" && v.src) {
     location.hash = "videos/agilite";
     return;
@@ -235,11 +247,11 @@ function mission(m) {
     esc(m.goal),
     `<p class="equipment">${esc(m.equipment)}</p><div class="columns"><div>
  ${v ? `<button class="preview" data-film="${m.ref}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
- ${v ? `<p class="muted">Référence scriptée · scène connue · ${m.n === 50 ? "v15 · 3 vues · 7 chapitres · vitesse variable" : "trois vues à ×3"} · ${time(v.duration)}</p>` : ""}
+ ${v ? `<p class="muted">Référence scriptée · scène connue · ${m.n === 50 ? "v15 · 3 vues · 7 chapitres · vitesse variable" : m.n === 51 ? "V3 · vue en coupe · 18 chapitres · temps réel" : "trois vues à ×3"} · ${time(v.duration)}</p>` : ""}
  ${v && m.n === 35 ? "<p>Le robot suit un plan prédéterminé de 20 pierres. L’IA reste libre de choisir les pierres, leur ordre et leur emplacement.</p>" : ""}${[36, 37, 38].includes(m.n) ? "<p>Le septième axe permet de déplacer le coude sans déplacer la pince. Le juge contrôle aussi le retour. Les marges mesurées dépendent des formes de collision du simulateur.</p>" : ""}${m.n >= 39 && m.n <= 42 ? "<p>Le juge vérifie les contacts des deux doigts et la sortie de toute la pièce. La vue extérieure du film rend certaines parois transparentes. Le pilote dispose des images originales du mât et du poignet.</p>" : ""}${m.n === 42 ? "<p>Le bloc simulé reste rigide. La limite d’effort est un seuil expérimental.</p>" : ""}${[43,44,45].includes(m.n) ? "<p>La coque simulée reste rigide. Le juge détecte un dommage si un doigt dépasse 10 N pendant 20 ms de suite ou si la vitesse normale d’impact dépasse 0,8 m/s. Ces seuils expérimentaux ne prédisent pas la rupture d’une coquille réelle.</p>" : ""}${m.n === 50 ? "<h2>Barème sur 100</h2><p>Chaque dépose valide rapporte 14 points. Réunir les sept œufs ajoute 2 points. Le robot dispose de 45 minutes simulées. Les seuils de fragilité sont expérimentaux.</p>" : ""}${fieldNote(m)}</div>
  <div class="panel"><div class="category">Consigne reçue par l’agent</div><p class="brief">${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
- <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${m.n === 50 ? "12 h" : time(m.seconds)}</b> durée limite</span></div></div></div>
+ <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${m.n === 50 ? "12 h" : m.n === 51 ? "3 h" : time(m.seconds)}</b> durée limite</span></div></div></div>
  ${runs.length ? `<div class="heading"><h2>Essais IA</h2></div>${table(runs, m.n)}` : ""}
  <div class="heading">${previous ? `<a href="#mission/${previous.n}">${line("back")} Mission précédente</a>` : "<span></span>"}
  ${next ? `<a href="#mission/${next.n}">Mission suivante ${line("right")}</a>` : ""}</div>`,
@@ -443,7 +455,7 @@ function method() {
   return page(
     "Méthodologie",
     "RoboBench mesure les décisions d’un modèle multimodal aux commandes d’un robot simulé.",
-    `<div class="prose"><h2>Qui pilote quoi ?</h2><p>Le modèle choisit ses actions à partir des caméras du mât et du poignet. Les missions 36 à 45 utilisent le Franka FR3 à sept axes avec la pince Franka Hand. Le modèle peut décaler le coude tout en maintenant la pince au même point. La mission 50 associe le FR3 à une base mobile. Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30 et la 48. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince expérimentale à effort régulé et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises. Un juge indépendant mesure le résultat.</p>
+    `<div class="prose"><h2>Qui pilote quoi ?</h2><p>Le modèle choisit ses actions à partir des caméras du mât et du poignet. Les missions 36 à 45 utilisent le Franka FR3 à sept axes avec la pince Franka Hand. Le modèle peut décaler le coude tout en maintenant la pince au même point. Les missions 50 et 51 associent le FR3 à une base mobile. Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30 et la 48. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince expérimentale à effort régulé et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises. Un juge indépendant mesure le résultat.</p>
  <p>Les films de référence montrent un contrôleur qui connaît la scène. Ils servent à vérifier la faisabilité des missions et ne mesurent pas les performances d’un modèle.</p>
  <h2>Trois niveaux d’assistance</h2>
  <p>Que gagne un modèle quand le robot l’aide à mesurer son environnement ? Pour le savoir, on conserve la mission, les commandes et les critères de réussite. Chaque niveau ajoute des outils au précédent. L’effort de raisonnement du modèle se règle séparément.</p>
@@ -464,7 +476,7 @@ function method() {
  <p>Le verdict strict indique si toutes les exigences sont remplies. La note par mission mesure la progression et les pénalités. Le temps, le nombre de commandes et le coût disponible sont présentés séparément. Seules les séries complètes donnent lieu à un score global et à un radar.</p>
  <p>Les essais Codex incluent son orchestration. La boucle générique est évaluée séparément. Un essai par mission sur une scène fixe ne mesure ni la variabilité du modèle ni sa généralisation.</p>
  <h2>Revoir un essai</h2><p>À gauche, la vue extérieure montre le robot dans la scène. À droite, les caméras du mât et du poignet montrent le même instant. Seules les deux caméras embarquées sont accessibles aux agents.</p>
- ${fullSet ? `<p>${referenceLink} couvrent le parcours complet, graine 42. Chaque seconde de mouvement à l’écran représente trois secondes de simulation. Le compteur affiche le temps simulé. Une courte pause au début et à la fin permet de lire la consigne et le résultat.</p>` : ""}
+ ${fullSet ? `<p>${referenceLink} couvrent le parcours complet, graine 42. Le tunnel se déroule en temps réel et le circuit des sept œufs à vitesse variable. Pour les autres films, une seconde de mouvement à l’écran représente trois secondes de simulation. Le compteur affiche le temps simulé. Une courte pause au début et à la fin permet de lire la consigne et le résultat.</p>` : ""}
 </div>`,
   );
 }
@@ -483,7 +495,8 @@ function route() {
     missions: catalog,
     resultats: results,
     methode: method,
-    videos: key === "agilite" && clips["ref5-50"]?.src ? circuitPage : library,
+    videos: key === "tunnel" && clips["ref5-51"]?.src ? () => circuitPage(true)
+      : key === "agilite" && clips["ref5-50"]?.src ? circuitPage : library,
     mission: () => {
       const current = missions.find(m => m.n === +key);
       return current ? mission(current) : catalog();
