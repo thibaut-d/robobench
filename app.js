@@ -48,22 +48,22 @@ const agent = (s) =>
 const pair = (s) => encodeURIComponent(s.model + "~" + s.effort);
 function home() {
   const overview = hasFilms
-    ? "Dans les vidéos, un programme qui connaît déjà la scène pilote le robot. Ces démonstrations montrent que les missions sont réalisables."
+    ? "Pour chaque test, l’IA doit décider quoi faire avec les informations qu’on lui donne. Dans les vidéos, un programme qui connaît déjà la scène montre une façon de réussir."
     : "Chaque fiche présente la tâche du robot et la consigne envoyée à l’IA.";
   const results = series.some(s => s.trials.length)
     ? "Les résultats publiés sont accessibles sur les fiches des missions concernées."
     : "Aucun résultat d’IA n’est encore publié.";
   return `<section class="hero"><div class="wrap stage">
-  <div class="intro"><div class="kicker"><i></i> Benchmark open source</div>
+  <div class="intro"><div class="kicker"><i></i> Robotique en simulation</div>
   <h1>${missions.length} missions pour tester une IA aux commandes d’un robot simulé</h1>
   <p>Une IA peut-elle ranger une chambre, cueillir un fruit ou transporter un œuf sans le casser ? ${overview} ${results}</p></div>
   <div class="studio"><div class="ground"></div><div class="ring"></div><div class="ring outer"></div>
   ${
     DATA.robot
       ? `<img id="robot" src="assets/robot-0.webp" draggable="false" alt="Robot mobile avec bras UR10e tenant un cube rouge" tabindex="0" aria-label="Tourner le robot avec les flèches gauche et droite">
-  <div class="callout one">UR10e</div><div class="callout two">Robotiq 2F-85</div>
+  <div class="callout one">Bras UR10e</div><div class="callout two">Pince Robotiq 2F-85</div>
   <button class="rotate" aria-label="Faire pivoter le robot de 15 degrés">${line("orbit", 22)} 360°</button>`
-      : '<div class="empty">UR10e · Robotiq 2F-85</div>'
+      : '<div class="empty">Bras UR10e · Pince Robotiq 2F-85</div>'
   }</div>
   </div></section>
   <div class="wrap block catalog">${catalog()}</div>`;
@@ -94,8 +94,8 @@ function turn() {
 }
 function card(m) {
   const v = clips[m.ref];
-  const title = esc(m.n === 1 ? "Compter les meubles" : m.title);
-  const preview = v ? `<button class="thumb" data-film="${m.ref}" aria-label="${v.src ? "Lire la vidéo de référence" : "Voir l’aperçu"} · ${title}">
+  const title = esc(m.title);
+  const preview = v ? `<button class="thumb" data-film="${m.ref}" aria-label="${v.src ? "Voir la démonstration" : "Voir l’aperçu"} · ${title}">
     <img loading="lazy" src="${esc(v.cover)}" alt=""><span class="num">M${pad(m.n)}</span>
     ${v.src ? `<span class="duration">${Math.floor(Math.round(v.duration) / 60)}:${pad(Math.round(v.duration) % 60)}</span>` : ""}
     <span class="play">${line("play", 18)}</span></button>` : "";
@@ -144,13 +144,13 @@ function filter() {
 function circuitPage(tunnel = false) {
   const number = tunnel ? 51 : 50;
   const {src, duration, chapters, cover} = clips[`ref5-${number}`];
-  const title = tunnel ? "La grille du tunnel · V4" : "Le parcours des sept œufs";
+  const title = tunnel ? "La grille du tunnel" : "Le parcours des sept œufs";
   const marks = chapters.map(([at, name]) =>
     `<button data-seek="${at}"><span>${Math.floor(at / 60)}:${pad(Math.floor(at % 60))}</span>${esc(name)}</button>`
   ).join("");
   return page(
     title,
-    tunnel ? "Après deux virages à 90°, le FR3 saisit un cube au sol à droite. Il en récupère treize autres derrière la grille et range les quatorze dans sa poche." : "Un Franka FR3 mobile rapporte chaque œuf sur le support de sa couleur. Les sept allers-retours se déroulent dans la même simulation, sans remise à zéro.",
+    tunnel ? "Après deux virages à angle droit, le robot saisit un cube au sol à droite. Il en récupère treize autres derrière la grille et range les quatorze dans sa poche." : "Le robot rapporte chaque œuf sur le support de sa couleur. Les sept allers-retours se déroulent dans la même simulation, sans remise à zéro.",
     `<div class="agility-view${tunnel ? " tunnel-view" : ""}">
       <div class="agility-film">
         <video aria-label="${title}" poster="${esc(cover)}" controls playsinline muted preload="metadata" src="${esc(src)}"></video>
@@ -159,7 +159,7 @@ function circuitPage(tunnel = false) {
       </div>
       <div class="agility-list" role="group" aria-label="Chapitres de la mission">${marks}</div>
     </div>
-    <p class="desc">${tunnel ? "Le repère turquoise suit le coude. Pour la prise au sol, le FR3 décale son coude de 28 cm vers la droite. La caméra de la pince montre le cube entre les doigts. Pour saisir le cube du haut, il déporte son coude de 18 cm vers la gauche sous le renfort rouge. La coupe masque une partie du tunnel à l’image. Les parois restent solides dans la simulation MuJoCo." : "Le programme qui pilote le robot connaît déjà la scène. À droite, les caméras avant et du poignet montrent ce que le robot peut observer. Seule la vue extérieure à gauche masque parfois des parois. Elles restent solides dans MuJoCo. La simulation contrôle les contacts et les déposes avec des œufs rigides. Les seuils de fragilité restent expérimentaux."}</p>`,
+    ${watchGuide(missions.find(m => m.n === number))}`,
     `<a class="back" href="#missions">${line("back")} Toutes les missions</a><div class="category"><a href="#mission/${number}">Mission ${number} · FR3 mobile · Démonstration programmée ${tunnel ? "V4" : "v15"}</a></div>`
   );
 }
@@ -188,7 +188,7 @@ function bindCircuit(video) {
 }
 function filmTitle(key) {
   const m = missions.find(m => m.ref === key);
-  if (!m) return "Essai du modèle";
+  if (!m) return "Essai d’une IA";
   return `M${pad(m.n)} · ${esc(m.title)} · ${esc(clips[key].label)}`;
 }
 function film(key) {
@@ -208,27 +208,77 @@ function film(key) {
     dialog.showModal();
     return;
   }
-  const kind = missions.some(m => m.ref === key) ? "Démonstration programmée" : "Essai du modèle";
+  const m = missions.find(m => m.ref === key);
+  const kind = m ? "Démonstration programmée" : "Essai d’une IA";
   player.innerHTML = `<video controls autoplay muted playsinline preload="metadata" poster="${v.cover}" src="${v.src}"></video>
- <div class="filmbar"><span>${kind} · ${durationLabel(v.duration)}</span><a download href="${v.src}">${line("download")} MP4</a></div>`;
+ <div class="filmbar"><span>${kind} · ${durationLabel(v.duration)}</span><a download href="${v.src}">${line("download")} MP4</a></div>
+ ${m ? watchGuide(m) : ""}`;
   player.querySelector("video").addEventListener("error", () => {
     const status = player.querySelector(".filmbar span");
     if (status) status.textContent = "Lecture interrompue. Ouvrez le fichier MP4.";
   });
   dialog.showModal();
 }
+function cameraNote(n) {
+  if ([52, 53, 54].includes(n)) return "Les deux vues sont réservées au public. Avec les horaires d’arrivée inscrits sur sa fiche, l’IA prépare toutes les prises avant le départ du tapis.";
+  if ([46, 47, 49].includes(n)) return "L’IA peut demander la vue de dessus, en haut à droite. La grande vue et le gros plan de la pince sont réservés au public.";
+  if (n === 51) return "L’IA peut regarder devant le robot et demander une image de la caméra près de la pince. La coupe du tunnel et le dessin de la grille sont des aides pour le public. Les parois restent solides.";
+  if (n === 50) return "L’IA peut demander les deux vues de droite, à l’avant du robot et près de la pince. La vue extérieure de gauche masque parfois des parois pour vous laisser voir le geste.";
+  const extra = n === 48 ? " L’IA dispose aussi d’une caméra de côté." :
+    n >= 39 && n <= 42 ? " Seule la vue du public rend certaines parois transparentes." : "";
+  return "À gauche, la vue extérieure est réservée au public. À droite, l’IA peut demander des photos des deux caméras. Celle du mât est en hauteur, celle du poignet près de la pince." + extra;
+}
+function watchGuide(m) {
+  return `<section class="watch-guide">
+    <h2>Que faut-il regarder dans la vidéo ?</h2>
+    <p>${esc(m.watch)}</p>
+    <p class="camera-note"><b>Ce que voit l’IA</b> · ${cameraNote(m.n)}</p>
+  </section>`;
+}
+function equipment(m) {
+  const [sim, arm, tool, ...extra] = m.equipment.split(" · ");
+  const gripper = tool.replace(/^Pince expérimentale à effort régulé$/, "à force réglable")
+    .replace(/^Pince expérimentale de 120 mm$/, "expérimentale, ouverture de 12 cm");
+  return `<dl class="equipment">
+    <div><dt>Simulateur</dt><dd>${esc(sim)}</dd></div>
+    <div><dt>Bras robotisé</dt><dd>${esc(arm)}${extra.includes("Base mobile") ? " sur roues" : ""}</dd></div>
+    <div><dt>Pince</dt><dd>${esc(gripper)}</dd></div>
+  </dl>`;
+}
+function rollerDiagram() {
+  return `<figure class="roller">
+    <svg viewBox="0 0 360 150" role="img" aria-label="Galet turquoise assemblé. Un roulement gris se trouve à chaque extrémité du rouleau.">
+      <defs>
+        <linearGradient id="turquoise" x2="0" y2="1"><stop stop-color="#128780"/><stop offset=".34" stop-color="#54efe2"/><stop offset="1" stop-color="#006462"/></linearGradient>
+        <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#536975"/><stop offset=".36" stop-color="#e7f2f5"/><stop offset="1" stop-color="#3b5565"/></linearGradient>
+      </defs>
+      <path d="M66 51H278a15 28 0 0 1 0 56H66Z" fill="url(#steel)"/>
+      <path d="M96 42H242a18 37 0 0 1 0 74H96Z" fill="url(#turquoise)"/>
+      <ellipse cx="96" cy="79" rx="18" ry="37" fill="#087770"/>
+      <path d="M66 51H98a14 28 0 0 1 0 56H66Z" fill="url(#steel)"/>
+      <ellipse cx="66" cy="79" rx="14" ry="28" fill="#253b48" stroke="#79919d" stroke-width="4"/>
+      <ellipse cx="66" cy="79" rx="7" ry="16" stroke="#c7dade" stroke-width="4" fill="#0c1e28"/>
+      <path d="M124 42a18 37 0 0 0 0 74M156 42a18 37 0 0 0 0 74M188 42a18 37 0 0 0 0 74M220 42a18 37 0 0 0 0 74" stroke="#104b52" stroke-width="3" fill="none"/>
+      <path d="M179 26v14M76 110v12M277 110v12" fill="none" stroke="#456273" stroke-width="2"/>
+      <g text-anchor="middle" fill="#173541" font-size="16" font-weight="600">
+        <text x="179" y="19">Corps du galet</text><text x="76" y="141">Roulement</text><text x="277" y="141">Roulement</text>
+      </g>
+    </svg>
+    <figcaption>Galet A assemblé, vu de côté. Les deux roulements permettent au rouleau de tourner. Le modèle B est violet.</figcaption>
+  </figure>`;
+}
 function conveyorNote(m) {
-  if (![52, 53].includes(m.n)) return "";
-  const selection = m.n === 52;
-  const explanation = selection
-    ? "Les lettres A et B du bandeau indiquent de quelle file vient chaque étui."
-    : "Les traits turquoise marquent les positions à atteindre après 16 secondes. Le premier étui est le plus à droite.";
+  if (![52, 53, 54].includes(m.n)) return "";
+  const selection = m.n !== 53;
+  const other = m.n === 52 ? 54 : 52;
   const rubric = selection
     ? "Une paire stable vaut 33 points, deux valent 66 et trois valent 100. L’ordre des déposes sur le tapis de sortie est libre."
-    : "Chaque étui centré à 5 mm au plus de son repère rapporte 12,5 points. Le total est arrondi à l’entier inférieur. Cinq étuis centrés donnent 62 points.";
+    : "À 16 secondes, chaque étui stable dont le centre est à 5 mm au plus de son repère turquoise rapporte 12,5 points. Le total est arrondi à l’entier inférieur. Cinq étuis centrés donnent 62 points.";
   return `<div class="lot-note"><h2>Barème sur 100</h2><p>${rubric}</p>
-    ${clips[m.ref]?.src ? `<p>${explanation} Les deux vues du film sont réservées au public.</p>` : ""}
-    <a class="link" href="#mission/${selection ? 53 : 52}">Même lot, autre objectif · ${selection ? "Synchroniser le Delta" : "Choisir les prises de l’UR10e"} →</a></div>`;
+    <p>Une chute, une collision interdite, la prise d’un étui non prévu ou un arrêt de sécurité annule tous les points.</p>
+    ${m.n === 53 ? "<p>Pour les mêmes étuis, le bras de la mission 52 met 2,5 secondes par geste. Avec 1,6 seconde par geste ici, les huit prises prennent 12,8 secondes. L’IA peut utiliser le temps restant pour espacer les groupes.</p>" : ""}${selection && missions.some(row => row.n === other) ? `<p>L’IA choisit un ordre de prise pour chaque robot. Les deux missions ont le même lot et le même barème, chacune avec sa propre note.</p>
+    <a class="link" href="#mission/${other}">Même commande avec ${other === 54 ? "le Delta RL4" : "l’UR10e"} →</a>` :
+    `<a class="link" href="#mission/${selection ? 53 : 52}">Même lot, autre objectif · ${selection ? "Espacer les huit étuis" : "Choisir six étuis pour former trois paires"} →</a>`}</div>`;
 }
 function fieldNote(m) {
   if (!m.field) return "";
@@ -238,50 +288,67 @@ function fieldNote(m) {
     <a class="link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Cas de terrain · ${esc(source)} ↗</a></aside>`;
 }
 function demonstration(m, v) {
-  if (!v) return "";
-  let description = "Les trois vues montrent le même mouvement, accéléré trois fois.";
-  if (m.n === 50) description = "Le film montre sept trajets à vitesse variable, sous trois angles.";
-  if (m.n === 51) description = "Le film montre le tunnel en coupe, en temps réel. Les 19 chapitres permettent de retrouver chaque prise.";
-  if ([52, 53].includes(m.n)) description = "Les deux vues montrent les 16 secondes du lot en temps réel, puis le bilan pendant 2 secondes.";
-  const caption = v.src
-    ? `<strong>Démonstration programmée · ${durationLabel(v.duration)}</strong>
-       <p>Le programme connaît déjà ${m.n === 1 ? "la pièce" : "la scène"}. ${description} Cette vidéo montre que la mission est réalisable en simulation.</p>`
-    : "Aperçu de la simulation";
+  const pace = m.n === 50 ? "Sept trajets à vitesse variable" :
+    m.n === 51 ? "En temps réel, en 19 chapitres" :
+    [52, 53, 54].includes(m.n) ? "16 secondes en temps réel, puis 2 secondes de bilan" : "Vidéo accélérée 3 fois";
   return `<button class="preview" data-film="${m.ref}">
       <img src="${esc(v.cover)}" alt="${v.src ? "Lire la démonstration programmée" : "Agrandir l’aperçu"}">
       <span class="play">${line("play", 26)}</span>
-    </button><div class="demo-caption">${caption}</div>`;
+    </button><div class="demo-caption">${v.src
+      ? `<strong>Démonstration programmée · ${durationLabel(v.duration)} · ${pace}</strong>
+         Le programme qui pilote le robot dans cette vidéo connaît déjà la scène.`
+      : "Aperçu de la simulation"}</div>${v.src ? watchGuide(m) : ""}`;
 }
 function missionLimits(m) {
-  const lot = [52, 53].includes(m.n);
+  const lot = [52, 53, 54].includes(m.n);
   const limit = durationLabel(m.seconds);
   const simulation = m.n === 50 ? "45 min" : m.n === 51 ? "20 min" : null;
   const real = `${limit} de temps réel`;
   if (lot) return `<h2>${m.actions} consultations de la fiche au maximum · ${real}</h2>
     <p>La première consultation compte. L’IA peut ensuite relire la fiche ${m.actions === 4 ? "trois" : m.actions - 1} fois. Elle transmet en une seule fois le programme de toutes les prises. Le robot exécute ensuite ce programme en 16 secondes de simulation.</p>`;
   if (simulation) return `<h2>${simulation} de simulation · ${real} au maximum</h2>
-    <p>Le temps simulé s’arrête entre les commandes. Pendant que l’IA réfléchit, seul le temps réel continue de passer.${m.n === 50 && clips[m.ref]?.src ? ` La vidéo de ${durationLabel(clips[m.ref].duration)} montre les sept trajets à vitesse variable.` : ""}</p>
-    <p>Le nombre d’actions est limité à ${fmt(m.actions)}, observations comprises.</p>`;
+    <p>La simulation se met en pause entre deux commandes. Le chronomètre de l’IA continue de tourner pendant qu’elle réfléchit.${m.n === 50 && clips[m.ref]?.src ? ` La durée du film correspond aux sept trajets à vitesse variable.` : ""}</p>
+    <p>Le nombre d’actions est limité à ${fmt(m.actions)}, images et mesures comprises.</p>`;
   return `<h2>Limites de la mission</h2><div class="facts">
     <span><b>${fmt(m.actions)}</b> actions au maximum</span>
     <span><b>${limit}</b> de temps réel au maximum</span>
-  </div>`;
+  </div>
+  <p>${m.n <= 4 ? "Demander une image ou faire tourner le robot coûte une action." : "Demander une image ou commander un mouvement coûte une action."} La première image compte aussi.${m.n === 35 ? " L’IA doit garder une action pour demander la vérification finale." : ""}</p>
+  <p>Le chronomètre tourne pendant que l’IA réfléchit et que le robot exécute ses commandes.${clips[m.ref]?.src ? " La vidéo montre un programme qui a déjà prévu les gestes du robot." : ""}</p>`;
+}
+function missionRules(n) {
+  if (n === 2) return "<p>La première image du robot ne montre qu’une table. L’IA peut le faire pivoter et demander une nouvelle image avant de donner un seul total pour toutes les tables.</p>";
+  if (n === 28) return rollerDiagram();
+  if (n === 35) return "<p>La démonstration suit un plan de 20 pierres. L’IA choisit elle-même les pierres, leur ordre et leur emplacement.</p>";
+  if (n >= 36 && n <= 38) return "<p>Posez la main sur une table et décalez le coude sans bouger la main. Le bras du robot peut faire un geste comparable grâce à ses sept articulations. Un contact interdit ou un détour qui évite l’ouverture annule la note.</p><p>Le simulateur utilise des formes simplifiées pour repérer les collisions. L’espace libre peut donc différer un peu de ce que vous voyez.</p>";
+  if (n >= 39 && n <= 42) return `<p>Les deux doigts doivent tenir la pièce jusqu’à la sortie complète. Si le robot la déplace trop tôt, la lâche en chemin, l’abîme ou heurte un obstacle, il perd tous les points.</p>
+    ${n === 42 ? "<p>Ici, la limite choisie est de 10 newtons par doigt. Si un doigt la dépasse pendant 20 millisecondes de suite, le bloc est considéré comme abîmé.</p>" : ""}`;
+  if ([43, 44, 45].includes(n)) return `<p>La coquille reste intacte à l’écran. Pourtant, si le robot serre trop fort, pose l’œuf trop brutalement ou le laisse échapper, il perd les points de cet œuf. Un contact interdit du robot annule toute la note.</p>
+    <details class="equipment-list"><summary>Comment la simulation détecte-t-elle un choc ou un serrage excessif ?</summary>
+      <p>Le simulateur signale un dommage si un doigt dépasse 10 newtons pendant 20 millisecondes de suite ou si la vitesse de l’œuf perpendiculairement au support dépasse 0,8 mètre par seconde au moment du choc. Ces limites ne prédisent pas la rupture d’une vraie coquille.</p></details>`;
+  if ([46, 47, 49].includes(n)) return `<p>Chaque étui bien placé et stable vaut 50 points. Une chute, une prise non prévue, une collision interdite ou un arrêt de sécurité annule tous les points.${n === 47 ? " Le robot n’a que 12 secondes de mouvement et d’attente sur le tapis. Pendant que l’IA réfléchit, le tapis reste en pause." : (n === 49 ? " Prendre le second étui avant que le bleu soit validé ou déranger les étuis déjà rangés annule aussi la note." : " Déplacer un étui déjà rangé de plus de 2 mm ou le tourner de plus de 5° annule aussi la note.")}</p>`;
+  if (n === 50) return `<h2>Faut-il tenter le septième trajet ?</h2>
+    <p>Chaque œuf bien déposé vaut 14 points. Les sept ensemble ajoutent 2 points. Après six dépôts réussis, l’IA peut s’arrêter et demander la vérification pour conserver 84 points si la pince est libre et les objets stables.</p>
+    <p>Si elle continue et serre trop fort le dernier œuf, elle perd aussi les points des six premiers. Une collision interdite, un œuf lâché en chemin ou mal déposé, des objets instables à la fin ou un résultat non transmis annulent aussi la note. Les seuils de fragilité sont propres à cette simulation.</p>`;
+  if (n === 51) return "<p>Chaque cube stable dans la poche vaut un quatorzième des 100 points. L’IA peut s’arrêter et transmettre un résultat partiel, pince libre et objets au repos. Une collision interdite, des objets instables à la fin ou un résultat non transmis annulent la note.</p>";
+  return "";
 }
 function missionPanel(m, v) {
-  const sheet = v && [52, 53].includes(m.n);
+  const sheet = v && [52, 53, 54].includes(m.n);
   return `<div class="panel mission-panel">
     ${missionLimits(m)}
-    ${m.n === 2 ? "<p>L’IA doit donner un seul nombre pour toutes les tables. La commande « finish » sert à transmettre sa réponse et à terminer l’essai.</p>" : ""}
-    ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
+    ${missionRules(m.n)}
+    ${m.equipment.includes("inerties estimées") ? "<p>L’inertie des pièces mobiles est estimée. Le simulateur utilise donc une approximation de l’effort nécessaire pour les mettre en mouvement ou les arrêter.</p>" : ""}
+    ${m.n === 22 && DATA.coffee ? '<figure class="coffee-target"><figcaption>La table que le robot doit reproduire</figcaption><img class="coffee" alt="Disposition cible du café" src="assets/coffee.png"></figure>' : ""}
     ${sheet && m.n === 53 ? `<figure class="lot-sheet">
       <figcaption>Delta RL4 / Lot de huit étuis rouges</figcaption>
       <div><img src="assets/lot-53.png" alt="Heures de passage et positions visées pour les huit étuis"></div>
-    </figure>` : ""}
+    </figure><p>La deuxième ligne indique que l’étui arrive après 1,45 seconde. L’IA choisit quand envoyer la pince le chercher. À 16 secondes, son centre doit être sur le deuxième trait en partant de la droite, à 5 mm près.</p>` : ""}
     <details class="instructions">
       <summary>Voir la consigne exacte envoyée à l’IA</summary>
       <p class="brief">${esc(m.prompt)}</p>
       ${sheet ? `<a class="link" href="assets/lot-${m.n}.png" target="_blank" rel="noopener">Agrandir la fiche originale reçue par l’IA ↗</a>
-        ${m.n === 53 ? "<p>Sur cette fiche, le mot « cartons » désigne les étuis.</p>" : '<img class="original-sheet" src="assets/lot-52.png" alt="File, couleur et heure de passage de chaque étui">'}` : ""}
+        ${m.n === 53 ? "<p>Sur cette fiche, le mot « cartons » désigne les étuis.</p>" : `<img class="original-sheet" src="assets/lot-${m.n}.png" alt="File, couleur et heure de passage de chaque étui">`}` : ""}
     </details>
   </div>`;
 }
@@ -295,21 +362,15 @@ function mission(m) {
   return page(
     esc(m.title),
     esc(m.goal),
-    `<p class="equipment">${esc(m.equipment)}</p><div class="columns">
+    `${equipment(m)}<div class="columns">
     ${v ? `<div class="mission-media">${demonstration(m, v)}
-      ${m.n === 35 ? "<p>Le programme suit un plan de 20 pierres. L’IA reste libre de choisir les pierres, leur ordre et leur emplacement.</p>" : ""}
-      ${[36, 37, 38].includes(m.n) ? "<p>Le septième axe permet de déplacer le coude sans déplacer la pince. Le simulateur vérifie aussi le retour. Les marges mesurées dépendent des formes utilisées pour détecter les collisions.</p>" : ""}
-      ${m.n >= 39 && m.n <= 42 ? "<p>Le simulateur vérifie que les deux doigts tiennent la pièce et qu’elle sort entièrement. Dans la vue extérieure du film, certaines parois sont transparentes. L’IA reçoit les images originales des caméras du mât et du poignet.</p>" : ""}
-      ${m.n === 42 ? "<p>Le bloc simulé reste rigide. La limite d’effort est un seuil expérimental.</p>" : ""}
-      ${[43,44,45].includes(m.n) ? "<p>La coque simulée reste rigide. Le simulateur signale un dommage si un doigt dépasse 10 N pendant 20 ms de suite ou si la vitesse d’impact perpendiculaire au support dépasse 0,8 m/s. Ces seuils expérimentaux ne prédisent pas la rupture d’une coquille réelle.</p>" : ""}
-      ${m.n === 50 ? '<div class="lot-note"><h2>Barème sur 100</h2><p>Chaque œuf correctement déposé rapporte 14 points. Réunir les sept œufs ajoute 2 points. Les seuils de fragilité sont expérimentaux.</p></div>' : ""}
       ${conveyorNote(m)}${fieldNote(m)}
     </div>` : ""}
     ${missionPanel(m, v)}
     ${v ? "" : `<div>${conveyorNote(m)}${fieldNote(m)}</div>`}
     </div>
- <div class="heading"><h2>Résultats des modèles</h2></div>
- ${runs.length ? table(runs, m.n) : '<p class="muted">Aucun essai IA publié pour cette mission.</p>'}
+ <div class="heading"><h2>Résultats des modèles d’IA</h2></div>
+ ${runs.length ? table(runs, m.n) : '<p class="muted">Aucun essai d’IA publié pour cette mission.</p>'}
  <div class="heading">${previous ? `<a href="#mission/${previous.n}">${line("back")} Mission précédente</a>` : "<span></span>"}
  ${next ? `<a href="#mission/${next.n}">Mission suivante ${line("right")}</a>` : ""}</div>`,
     `<a class="back" href="#missions">${line("back")} Missions</a><div class="category">M${pad(m.n)} · ${esc(m.category)} · ${esc(m.chapterTitle)}</div>`,
@@ -367,13 +428,13 @@ function results() {
   const title = "Benchmarks par modèle";
   if (!benchmarks.length) return page(title, "Aucun benchmark complet publié pour ce parcours.",
     `<div class="panel"><h2>Comment lire les résultats ?</h2>
-    <p>Chaque bilan porte sur un modèle et un niveau de raisonnement. Il regroupe les résultats des ${missions.length} missions à conditions identiques. Les essais partiels restent consultables sur les fiches des missions dès leur publication.</p>
+    <p>Chaque bilan porte sur un modèle d’IA et un niveau de raisonnement. Il regroupe les résultats des ${missions.length} missions à conditions identiques. Les essais partiels restent consultables sur les fiches des missions dès leur publication.</p>
     <div class="actions"><a class="btn primary" href="#missions">Parcourir les missions ${line("right")}</a><a class="btn outline" href="#methode">Méthodologie</a></div></div>`);
   const select = (name, id, label) => {
     const values = [...new Set(benchmarks.map(s => s[id]))];
     return `<select id="${id}" aria-label="${name}"><option value="">${name}</option>${values.map(v => `<option value="${esc(v)}">${label(v)}</option>`).join("")}</select>`;
   };
-  return page(title, "Sélectionnez un modèle et son niveau de raisonnement. Comparez les séries à barème, assistance et orchestration identiques.",
+  return page(title, "Sélectionnez une IA et son niveau de raisonnement. Comparez les séries avec le même barème, les mêmes outils et la même façon de transmettre les commandes.",
     `<div class="filters">${select("Tous les modèles", "model", esc)}
     ${select("Tous les niveaux de raisonnement", "effort", effort)}
     ${select("Toutes les assistances", "level", v => "Aide " + esc(v))}
@@ -478,21 +539,42 @@ function sensorReadout(sample) {
   const label = sample.label.toLowerCase();
   const surface = label === "table" ? "la table" : "le " + label;
   const cube = label.startsWith("cube");
-  return `<div class="reading"><strong>A</strong><div><b>Image du mât</b><span>Pixel choisi · u = ${sample.u}, v = ${sample.v}</span></div></div>
-  <div class="reading"><strong>B</strong><div><b>Profondeur dans l’axe de la caméra</b><span>${meters(sample.depth)}</span></div></div>
+  return `<div class="reading"><strong>A</strong><div><b>Photo prise en hauteur</b><p>Le viseur indique le point choisi sur ${esc(surface)}.</p></div></div>
+  <div class="reading"><strong>B</strong><div><b>Profondeur dans la direction de la caméra</b><p>${meters(sample.depth)}</p></div></div>
   <div class="reading"><strong>C</strong><div><b>Où se trouve le point visé sur ${esc(surface)} ?</b>
     <p>Le point est à ${cm(x)} devant le robot, à ${cm(y)} sur sa ${y < 0 ? "droite" : "gauche"} et à ${cm(z)} du sol.${cube ? " Il se trouve sur la face visible du cube. Pour centrer la pince, l’IA doit encore estimer où se trouve le milieu du cube." : ""}</p>
-    <span>x = ${meters(x)} · y = ${meters(y)} · z = ${meters(z)}</span></div></div>`;
+    <details class="equipment-list"><summary>Coordonnées du point</summary>
+      <span>Image · u = ${sample.u}, v = ${sample.v}</span>
+      <span>Robot · x = ${meters(x)} · y = ${meters(y)} · z = ${meters(z)}</span></details></div></div>`;
 }
 function sensorDemo() {
   const demo = DATA.sensors;
   if (!demo) return "";
-  return `<section class="demo"><h3>Où est le cube rouge par rapport au robot ?</h3>
-  <p>Au niveau A, l’IA voit le cube sur la photo. Au niveau B, elle peut mesurer la profondeur du point visé dans l’axe de la caméra. Au niveau C, elle peut aussi situer ce point par rapport au robot. Le viseur et les noms sont ajoutés pour le public.</p>
+  return `<section class="demo"><h3>Où se trouve le point visé ?</h3>
+  <p>Choisissez un cube, la table ou le mur. Comparez les informations disponibles à chaque niveau pour le même point. Les noms et le viseur sont ajoutés pour vous.</p>
   <div class="targets" role="group" aria-label="Surface observée">${demo.samples.map((s, i) => `<button data-sample="${i}" aria-pressed="${i === 0}">${esc(s.label)}</button>`).join("")}</div>
   <div class="sensor-pair"><div class="camera"><img src="assets/mast.png" width="640" height="480" alt="Caméra du mât devant trois cubes de couleur sur une table"><span class="reticle" aria-hidden="true"></span></div>
   <div id="measurements" aria-live="polite"></div></div>
-  <small>Exemple de capture MuJoCo · 640 × 480 pixels · robot à l’arrêt</small></section>`;
+  <small>Exemple de capture MuJoCo · 640 × 480 pixels · robot à l’arrêt</small></section>
+  <div class="depth-example">
+    <svg viewBox="0 0 360 207" role="img" aria-label="Vue de côté. La flèche oblique mesure la profondeur depuis la caméra. La flèche horizontale part du robot.">
+      <path d="M25 181H335" stroke="#90a5ab" stroke-width="2"/>
+      <rect x="30" y="145" width="79" height="27" rx="4" fill="#315565"/>
+      <path d="M69 145V39" stroke="#315565" stroke-width="9"/>
+      <g fill="#152f3b"><circle cx="45" cy="172" r="10"/><circle cx="93" cy="172" r="10"/><rect x="55" y="27" width="35" height="19" rx="4" transform="rotate(12 72 36)"/></g>
+      <path d="M180 110H333M200 110V180M319 110V180" stroke="#99704d" stroke-width="8"/>
+      <rect x="252" y="74" width="33" height="32" fill="#c63737" rx="3"/>
+      <path d="M252 92L253.4 75M252 92V195M69 183V195" stroke="#586974" stroke-dasharray="4 3" fill="none"/>
+      <circle cx="252" cy="92" r="4" fill="#132f3d" stroke="#fff"/>
+      <g fill="#006956" stroke="#006956" transform="translate(89 40) rotate(12)"><path d="M0 0H159" stroke-width="3"/><path d="M168 0L157 -5V5Z"/></g>
+      <path d="M69 191H247" stroke="#23599a" stroke-width="3"/><path d="M252 191L241 186V196Z" fill="#23599a"/>
+      <g font-size="15" font-weight="600"><text x="30" y="16" fill="#173541">Caméra</text><text x="139" y="37" fill="#006956">B · ${meters(demo.samples[0].depth)}</text>
+      <text x="236" y="63" fill="#8d3035">Cube rouge</text><text x="114" y="171" fill="#23599a">C · ${Math.round(demo.samples[0].point[0] * 100)} cm</text></g>
+    </svg>
+    <div><h3>Pourquoi deux distances pour le cube rouge ?</h3>
+    <p>La caméra est en hauteur et regarde la table en biais. La flèche verte montre la profondeur dans la direction de la caméra. La flèche bleue mesure la distance horizontale entre le robot et ce même point, vers l’avant.</p>
+    <small>Vue de côté simplifiée, sans échelle.</small></div>
+  </div>`;
 }
 function showSample(i) {
   const s = DATA.sensors.samples[i];
@@ -527,35 +609,50 @@ function method() {
   return page(
     "Méthodologie",
     "RoboOnTask évalue les décisions d’une IA qui pilote un robot en simulation.",
-    `<div class="prose"><h2>Comment l’IA pilote-t-elle le robot ?</h2>
- <p>L’IA reçoit une consigne. Pour ranger une chambre, elle peut demander une image puis choisir où déplacer le robot. Pour les missions 52 et 53, elle reçoit la liste des arrivées et programme les prises avant le départ du tapis. Le simulateur exécute ses commandes. Un autre programme vérifie le résultat.</p>
+    `<div class="prose"><h2>Qui fait quoi ?</h2>
+ <p>Dans la <a href="#mission/23">mission 23</a>, l’IA reçoit pour seule consigne « Range la chambre. » Comment savoir où poser un jouet si on ne sait même pas où sont les bacs ?</p>
+ <ol class="roles">
+   <li><b>L’IA</b> demande une image, cherche les étiquettes et choisit où se déplacer.</li>
+   <li><b>Le robot</b> exécute ses commandes. Il roule, déplace son bras et ouvre ou ferme sa pince.</li>
+   <li><b>Le simulateur</b> reproduit la pièce et ce qui arrive aux objets. Un jouet mal saisi peut glisser.</li>
+   <li><b>Le programme de vérification</b> contrôle que les huit objets sont intacts et dans les bons bacs.</li>
+ </ol>
  <h2>Quelles images l’IA reçoit-elle ?</h2>
- <p>Les angles de vue dépendent de la mission. Dans les vidéos 46, 47 et 49, l’IA peut observer la scène de dessus. Le gros plan sur la pince aide le public à suivre le geste. Pour les missions 52 et 53, les deux vues sont réservées au public.</p>
- <p>Le programme des démonstrations connaît déjà la scène. Les films permettent de vérifier qu’une mission est réalisable en simulation. Pour savoir si une IA la réussit, il faut lui confier les commandes et vérifier le résultat de son propre essai.</p>
- ${hasFilms ? `<p>Le tunnel et les deux convoyeurs sont filmés en temps réel, le circuit des sept œufs à vitesse variable. Dans les autres films, une seconde de mouvement à l’écran représente trois secondes de simulation. Le compteur affiche le temps simulé. ${referenceLink}</p>` : ""}
- <h2>Trois niveaux d’assistance</h2>
- <p>Sur les missions qui permettent de comparer ces trois niveaux, on garde la même tâche et les mêmes critères de réussite. Chaque niveau ajoute des outils au précédent. L’effort de raisonnement de l’IA se règle séparément.</p>
+ <p>Dans la <a href="#mission/2">mission 2</a>, vous voyez une tasse rouge à gauche avant qu’elle apparaisse sur les images du robot. L’IA doit penser à regarder l’autre table. Elle peut demander une photo en hauteur, depuis le mât, ou près de la pince, depuis le poignet.</p>
+ <p>Les images disponibles changent selon la mission. Dans les missions 46, 47 et 49, l’IA dispose de la vue de dessus. Dans les missions ${missions.some(m => m.n === 54) ? "52 à 54" : "52 et 53"}, elle reçoit les horaires d’arrivée des étuis et programme les prises avant le départ du tapis.</p>
+ ${hasFilms ? `<p>Le programme de démonstration connaît déjà la scène. Sa vidéo montre qu’on peut réussir la mission. Pour connaître le résultat d’une IA, il faut lui confier les commandes et vérifier son propre essai. ${referenceLink}</p>
+ <details class="equipment-list"><summary>Pourquoi la durée du film diffère-t-elle du temps accordé à l’IA ?</summary>
+ <p>Le temps réel comprend le temps de réflexion de l’IA. Le compteur du film indique le temps qui passe dans la simulation. Une seconde de mouvement à l’écran en représente généralement trois dans la simulation. Le tunnel et les tapis des missions de conditionnement sont filmés en temps réel. La vidéo des sept œufs change de vitesse pendant le parcours.</p></details>` : ""}
+ <h2>Quelles aides peut-on donner à l’IA ?</h2>
+ <p>Quand on compare les trois niveaux, la tâche et les règles de réussite restent les mêmes. À chaque niveau, l’IA conserve les outils du précédent.</p>
+ <dl class="levels">
+   <div><dt>A · Voir</dt><dd>L’IA regarde une photo et estime les distances elle-même.</dd></div>
+   <div><dt>B · Mesurer</dt><dd>Elle peut aussi choisir un point de la photo et demander sa profondeur.</dd></div>
+   <div><dt>C · Se repérer</dt><dd>Elle peut situer le point par rapport au robot et détecter des obstacles autour de lui.</dd></div>
+ </dl>
  ${sensorDemo()}
+ <details class="equipment-list technical"><summary>Comment fonctionnent les caméras et le capteur de distance ?</summary>
  <h3>A · Vision couleur</h3>
- <p>Le modèle choisit quand consulter la caméra du mât pour situer les objets ou celle du poignet pour vérifier une prise. Il connaît l’état du bras et de la pince. L’odométrie estime le déplacement de la base à partir de la rotation des roues.</p>
- <p>Pour saisir le cube rouge, il peut comparer sa taille apparente à celle de la pince et changer de point de vue. Il doit estimer la distance et la hauteur à partir de ces indices. Un pixel donne une direction de visée, sans fournir la profondeur.</p>
+ <p>L’IA choisit quand consulter la caméra du mât pour situer les objets ou celle du poignet pour vérifier une prise. Elle connaît l’état du bras et de la pince. L’odométrie estime le déplacement de la base à partir de la rotation des roues.</p>
+ <p>Pour saisir le cube rouge, elle peut comparer sa taille apparente à celle de la pince et changer de point de vue. Elle doit estimer la distance et la hauteur à partir de ces indices. Un pixel donne une direction de visée, sans fournir la profondeur.</p>
  <h3>B · Profondeur à la demande</h3>
- <p>Après une observation, le modèle choisit une colonne <b>u</b> et une ligne <b>v</b> dans la dernière image de cette caméra. L’origine est en haut à gauche. L’outil <code>get_depth_at_pixel</code> lui donne la profondeur de la première surface visible à ce pixel, en mètres le long de l’axe optique.</p>
- <p>En visant le cube puis la table, il obtient deux mesures. Leur différence ne donne pas directement la hauteur du cube, car la caméra regarde la table en biais. Après un mouvement, il faut reprendre une image pour actualiser les mesures.</p>
+ <p>Après une observation, l’IA choisit une colonne <b>u</b> et une ligne <b>v</b> dans la dernière image de cette caméra. L’origine est en haut à gauche. L’outil <code>get_depth_at_pixel</code> lui donne la profondeur de la première surface visible à ce pixel, en mètres le long de l’axe optique.</p>
+ <p>En visant le cube puis la table, elle obtient deux mesures. Leur différence ne donne pas directement la hauteur du cube, car la caméra regarde la table en biais. Après un mouvement, il faut reprendre une image pour actualiser les mesures.</p>
  <h3>C · Géométrie et LiDAR</h3>
  <p>Avec <code>get_point_in_robot_frame</code>, le robot combine le pixel, sa profondeur et la pose de la caméra au moment de la capture. Il renvoie trois coordonnées en mètres. L’axe <b>x</b> pointe vers l’avant du robot, <b>y</b> vers sa gauche et <b>z</b> vers le haut. Un y négatif situe le point à droite.</p>
- <p>Le point mesuré se trouve sur la face visible. Pour centrer la pince, le modèle doit encore estimer le centre de l’objet, choisir l’orientation des doigts et éviter les obstacles pendant l’approche.</p>
- <p>Le LiDAR complète les deux caméras. Il mesure les distances autour du châssis dans un plan horizontal à 32 cm du sol. Le balayage couvre 360° en 180 directions, avec une portée de 8 m.</p>
+ <p>Le point mesuré se trouve sur la face visible. Pour centrer la pince, l’IA doit encore estimer le centre de l’objet, choisir l’orientation des doigts et éviter les obstacles pendant l’approche.</p>
+ <p>Le LiDAR est un capteur de distance qui complète les deux caméras. Il mesure les distances autour du châssis dans un plan horizontal à 32 cm du sol. Le balayage couvre 360° en 180 directions, avec une portée de 8 m.</p>
  ${scanDiagram()}
- <p>À chaque niveau, le modèle reste responsable de la stratégie et du choix des mouvements. Les outils ne lui donnent ni le nom des objets, ni leur centre réel, ni un trajet autonome vers la cible.</p>
+ <p>À chaque niveau, l’IA reste responsable de la stratégie et du choix des mouvements. Les outils ne lui donnent ni le nom des objets, ni leur centre réel, ni un trajet autonome vers la cible.</p></details>
  <h2>Peut-on gagner des points sans réussir ?</h2>
  <p>Oui. Dans la mission 10, l’IA doit localiser le cube avant puis après son déplacement. Si seule la première position est correcte et justifiée par une image, elle peut obtenir 50 points sur 100. Pour réussir, il faut les deux.</p>
+ <details class="equipment-list"><summary>Comment comparer les résultats de plusieurs IA ?</summary>
  <p>Le verdict indique si toutes les exigences sont remplies. Quand une note est disponible, elle tient compte des étapes franchies et des pénalités. Le site indique séparément la durée, le nombre de commandes et le coût lorsqu’il est connu. Seules les séries complètes donnent lieu à un score global et à un graphique par compétence.</p>
  <p>Les missions 10, 24 et 28 ont été raccourcies. Leurs anciens scores ne sont pas comparables. Sur ces trois missions, une réussite rapporte 100 points et une réalisation incomplète en rapporte au plus 95.</p>
- <p>Les essais avec Codex incluent la façon dont il organise les commandes. Ils sont présentés séparément des essais avec le pilote générique. Un seul essai par mission sur une scène fixe ne permet pas de savoir si le modèle réussirait une deuxième fois ou dans une autre scène.</p>
+ <p>Le niveau de réflexion demandé à l’IA se règle séparément des aides A, B et C. Les essais où Codex organise lui-même les commandes sont présentés séparément des essais où un programme commun aux IA s’en charge. Une seule tentative dans une pièce donnée ne suffit pas pour savoir si l’IA réussirait une deuxième fois ou dans une autre pièce.</p></details>
  <details class="equipment-list"><summary>Quels robots et quelles pinces sont utilisés ?</summary>
  <p>Les missions 36 à 45 utilisent un Franka FR3 à sept axes avec une pince Franka Hand. Le bras peut décaler son coude tout en gardant la pince au même point. Les missions 50 et 51 associent ce bras à une base mobile.</p>
- <p>Les missions 46, 47, 49 et 53 utilisent un Delta autonox RL4 avec une pince SCHUNK EGK 25.</p>
+ <p>Les missions 46, 47, 49 et 53 utilisent un Delta autonox RL4 avec une pince SCHUNK EGK 25.${missions.some(m => m.n === 54) ? " La mission 54 utilise le même Delta pour reprendre la commande de la mission 52." : ""}</p>
  <p>Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30, 48 et 52. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince dont on peut régler la force de serrage et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises.</p></details>
 </div>`,
   );
