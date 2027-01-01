@@ -571,7 +571,9 @@ footer b {
   padding: 52px 0 76px;
 }
 .page h1 {
-  font-size: clamp(38px, 4.2vw, 58px);
+  font-size: clamp(30px, 5vw, 54px);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .desc {
   color: var(--muted);
@@ -701,7 +703,74 @@ td a {
   padding: 30px;
 }
 .panel .brief {
-  white-space: pre-line;
+  white-space: pre-wrap;
+}
+.mission-panel h2 {
+  text-wrap: balance;
+  font-size: 22px;
+  line-height: 1.3;
+}
+.mission-panel .facts {
+  margin-top: 12px;
+  padding-top: 0;
+  border-top: 0;
+}
+.mission-panel .facts b {
+  font-size: 20px;
+}
+.instructions, .equipment-list {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+}
+.instructions summary, .equipment-list summary {
+  grid-template-columns: minmax(0, 1fr) auto;
+  color: #006e5b;
+  font-weight: 650;
+  padding-bottom: 4px;
+  min-height: 44px;
+}
+.instructions summary:focus-visible, .equipment-list summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.demo-caption {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.demo-caption strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.mission-media > p {
+  margin-top: 12px;
+}
+.lot-sheet {
+  margin: 20px 0 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.lot-sheet figcaption {
+  background: #102f46;
+  color: white;
+  padding: 9px 14px;
+  font-weight: 600;
+}
+.lot-sheet div {
+  overflow: hidden;
+}
+.original-sheet, .lot-sheet img {
+  display: block;
+  width: 100%;
+}
+.original-sheet {
+  margin-top: 12px;
+}
+/* Only replace the 80 px header of the reviewed 960 px wide sheet in this preview. */
+.lot-sheet img {
+  margin-top: calc(-100% * 80 / 960);
 }
 
 .panel p,
@@ -1523,13 +1592,20 @@ video {
 
 .hero .stage { grid-template-columns: 67% 33%; }
 .hero .intro { padding: 38px 0; }
-.hero .intro h1 { font-size: clamp(36px, 4vw, 56px); letter-spacing: -.045em; }
+.hero .intro h1 {
+  font-size: clamp(34px, 3.45vw, 49px);
+  letter-spacing: -.042em;
+  text-wrap: balance;
+}
 .hero .intro p { font-size: 17px; max-width: 610px; }
 .hero .studio { max-width: 350px; width: 100%; justify-self: end; }
 .hero .callout { display: none; }
 .hero .rotate { bottom: 12%; right: 0; }
 .catalog { padding: 30px 0 52px; }
 .catalog .filters label { flex: 1 1 230px; }
+.catalog .filters { margin-bottom: 12px; }
+.catalog-help { color: var(--muted); font-size: 15px; }
+.caption h3 { overflow-wrap: anywhere; }
 .catalog input { width: 100%; }
 .catalog .filters select { flex: 0 1 26%; min-width: 0; }
 .catalog .chapter { margin: 30px 0 44px; }
@@ -1570,7 +1646,8 @@ video {
   .catalog .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
   .catalog .filters label { grid-column: 1/-1; }
   .catalog .filters select { width: 100%; padding: 0 6px; font-size: 13px; }
-  .catalog .chapter { margin-top: 12px; }
+  .catalog-help { margin-top: 10px; font-size: 14px; }
+  .catalog .chapter { margin-top: 16px; }
   #count { grid-column: 1/-1; font-size: 12px; }
 }
 @media (max-width: 390px) {
