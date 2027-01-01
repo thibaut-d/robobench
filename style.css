@@ -182,7 +182,8 @@ main {
   text-transform: uppercase;
 }
 .kicker,
-.intro h1 span,
+.intro h1 em,
+.brand em,
 .stats svg {
   color: var(--accent);
 }
@@ -206,8 +207,11 @@ h3 {
   line-height: 1.11;
   letter-spacing: -0.043em;
 }
+.brand em, .intro h1 em {
+  font-style: normal;
+}
 .intro h1 {
-  font-size: clamp(68px, 7vw, 100px);
+  font-size: clamp(60px, 7.5vw, 104px);
   letter-spacing: -0.055em;
   margin: 12px 0 16px;
 }
@@ -1308,7 +1312,7 @@ video {
     padding: 35px 0 2px;
   }
   .intro h1 {
-    font-size: clamp(46px, 14vw, 68px);
+    font-size: clamp(40px, 15vw, 76px);
     margin: 12px 0;
   }
   .intro p {
@@ -1504,4 +1508,42 @@ video {
   nav a {
     font-size: 11px;
   }
+}
+.columns > * {
+  min-width: 0;
+}
+.lot-note h2 {
+  margin: 22px 0 8px;
+  font-size: 24px;
+}
+.lot-note p {
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+
+.spotlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 465px), 1fr));
+  gap: 20px;
+}
+.spotlights article {
+  display: grid;
+  grid-template-columns: 39% 1fr;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.spotlights article > div { padding: 22px; }
+.spotlights button { position: relative; background: #10232c; padding: 0; border: 0; }
+.spotlights img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.spotlights .play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.spotlights .category { font-size: 11px; letter-spacing: 1px; color: var(--deep); }
+.spotlights h3 { margin: 9px 0; font-size: 23px; }
+.spotlights a:hover { color: var(--deep); }
+.spotlights p { color: var(--muted); font-size: 15px; }
+@media (max-width: 550px) {
+  .spotlights article { grid-template-columns: 1fr; }
+  .spotlights button { aspect-ratio: 2.4; }
+  .intro .kicker { font-size: clamp(9px, 2.6vw, 12px); letter-spacing: 1px; }
 }

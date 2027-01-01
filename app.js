@@ -43,13 +43,26 @@ const agent = (s) =>
 const pair = (s) => encodeURIComponent(s.model + "~" + s.effort);
 const homeStats = [
   [missions.length, "missions", "box"],
-  [3, "vues synchronisées", "chip"],
+  [new Set(missions.map(m => m.chapter)).size, "chapitres", "chip"],
   [Object.keys(clips).length, stills ? "aperçus" : "vidéos", "film"],
 ];
+function highlights() {
+  const films = missions.filter(m => clips[m.ref]?.chapters?.length && clips[m.ref].src);
+  if (!films.length) return "";
+  return `<section class="wrap block">
+    <div class="heading"><h2>Parcours en vidéo</h2><a href="#videos/references">Toutes les vidéos ${line("right")}</a></div>
+    <div class="spotlights">${films.reverse().map(m => {
+      const v = clips[m.ref];
+      return `<article><button data-film="${m.ref}" aria-label="Voir le film · ${esc(m.title)}">
+        <img src="${esc(v.cover)}" alt=""><span class="play">${line("play", 20)}</span></button>
+        <div><div class="category">M${pad(m.n)} · ${v.chapters.length} chapitres · ${time(v.duration)}</div>
+        <h3><a href="#mission/${m.n}">${esc(m.title)} ${line("right", 17)}</a></h3><p>${esc(m.goal)}</p></div></article>`;
+    }).join("")}</div></section>`;
+}
 function home() {
   return `<section class="hero"><div class="wrap stage">
-  <div class="intro"><div class="kicker"><i></i> Benchmark open source</div>
-  <h1>RoboBench<span>.</span></h1>
+  <div class="intro"><div class="kicker"><i></i> Benchmark de robotique · Open source</div>
+  <h1>Robo<em>On</em>Task</h1>
   <p>Une IA peut-elle ranger une chambre, récolter des fruits ou bâtir un mur à partir de ce que voit un robot ?</p>
   <div class="actions"><a class="btn primary" href="#missions">Explorer les missions ${line("right")}</a>
   <a class="btn outline" href="#videos/references">${line("play")} Voir les vidéos</a></div>
@@ -63,6 +76,7 @@ function home() {
       : '<div class="empty">UR10e · Robotiq 2F-85</div>'
   }</div>
   </div></section>
+  ${highlights()}
   <section class="wrap block">
    <div class="heading"><h2>Situations de terrain</h2><a href="#missions">Toutes les missions ${line("right")}</a></div>
    <p class="muted">Les démonstrations sont pilotées par un programme qui connaît la scène. Elles montrent ce que le robot peut faire en simulation.</p>
@@ -201,7 +215,7 @@ function bindCircuit(video) {
 }
 function filmTitle(key) {
   const m = missions.find(m => m.ref === key);
-  return `M${pad(m.n)} · ${esc(m.title)} · ×3`;
+  return `M${pad(m.n)} · ${esc(m.title)} · ${esc(clips[key].label)}`;
 }
 function film(key) {
   const v = clips[key];
@@ -454,7 +468,7 @@ function scanDiagram() {
 function method() {
   return page(
     "Méthodologie",
-    "RoboBench mesure les décisions d’un modèle multimodal aux commandes d’un robot simulé.",
+    "RoboOnTask mesure les décisions d’un modèle multimodal aux commandes d’un robot simulé.",
     `<div class="prose"><h2>Qui pilote quoi ?</h2><p>Le modèle choisit ses actions à partir des caméras du mât et du poignet. Les missions 36 à 45 utilisent le Franka FR3 à sept axes avec la pince Franka Hand. Le modèle peut décaler le coude tout en maintenant la pince au même point. Les missions 50 et 51 associent le FR3 à une base mobile. Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30 et la 48. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince expérimentale à effort régulé et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises. Un juge indépendant mesure le résultat.</p>
  <p>Les films de référence montrent un contrôleur qui connaît la scène. Ils servent à vérifier la faisabilité des missions et ne mesurent pas les performances d’un modèle.</p>
  <h2>Trois niveaux d’assistance</h2>
@@ -514,7 +528,7 @@ function route() {
   }
   document.title =
     app.querySelector("h1").textContent.replace(/\.$/, "") +
-    (current === "accueil" ? " · Robotique expérimentale" : " · RoboBench");
+    (current === "accueil" ? " · Robotique expérimentale" : " · RoboOnTask");
   turn();
   if (document.querySelector("#list")) {
     document.querySelector("#search").oninput = filter;
