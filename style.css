@@ -1787,3 +1787,180 @@ video {
 @media (max-width: 390px) {
   nav a { font-size: 11px; }
 }
+
+/* Guided introduction and mission reading order */
+.hero .intro p + p { margin-top: 12px; }
+.hero .intro .notice { font-size: 15px; color: #b7d6d5; }
+.discovery { margin: 0 0 30px; }
+.discovery h2 { font-size: 23px; margin: 0 0 14px; }
+.discovery ol {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  gap: 12px;
+}
+.discovery a {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-content: start;
+  align-items: center;
+  height: 100%;
+  gap: 6px 8px;
+  padding: 15px;
+  border: 1px solid #cfe0e0;
+  background: white;
+  border-radius: 12px;
+  line-height: 1.35;
+}
+.discovery a:hover, .discovery a:focus-visible { background: #e8f5f2; border-color: #1c9380; }
+.discovery span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: #005b4e;
+  background: #d3f5ec;
+  border-radius: 50%;
+  font-weight: 700;
+}
+.discovery small { grid-column: 1/-1; color: #465f6a; font-size: 14px; }
+.step-nav, .jump-links, .playback-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+}
+.step-nav {
+  justify-content: space-between;
+  background: #e1f4ef;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  color: #164b46;
+}
+.step-nav a, .compare-belts a, .guide-link, .jump-links a, .coffee-target a {
+  color: #006453;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guide-link, .jump-links { margin-top: 10px; }
+.guide-link { display: inline-block; }
+.page .goal-label { font-size: 18px; margin: 20px 0 6px; }
+.goal-label + .desc { margin-top: 0; }
+.difficulty { border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.difficulty p { color: #2a4856; }
+.mission-panel > h2:not(:first-child) { margin-top: 24px; }
+.mission-nav { flex-wrap: wrap; gap: 14px; }
+.compare-belts ul { padding-left: 20px; }
+.compare-belts li { margin-bottom: 10px; }
+.score-note { font-size: 15px; line-height: 1.5; margin-top: 16px; }
+.agility-view { margin-top: 20px; }
+.playback-tools { justify-content: space-between; padding: 12px 18px 0; }
+.playback-tools button {
+  min-height: 40px;
+  background: #19333e;
+  font-size: 14px;
+  font-weight: 600;
+  color: #edf6f6;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.playback-tools button:hover { color: var(--accent); }
+.playback-tools button[aria-pressed=true], .playback-tools .ready {
+  background: var(--accent);
+  color: #08222d;
+}
+.rate { display: flex; gap: 5px; }
+.replay svg { margin-right: 4px; }
+.film-content.with-aid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(275px, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.film-content.with-aid > :last-child:not(:first-child) {
+  padding: 12px 16px 16px;
+  margin: 0 14px 14px 0;
+  background: #f4f9fa;
+  color: var(--ink);
+  border-radius: 10px;
+}
+#player .watch-guide { padding-bottom: 14px; }
+#player .watch-guide .camera-note { margin-top: 6px; padding-top: 6px; }
+#player .guide-link, #player .jump-links a { color: var(--accent); }
+#player .score-note { margin: 0; padding: 0 22px 18px; color: #dcf1ef; }
+#player:has(.watch-guide) video { max-height: clamp(185px, 100dvh - 370px, 65vh); }
+.film-media { min-width: 0; }
+.labels, .orders, .coffee-target { margin: 18px 0; }
+.labels figcaption, .coffee-target figcaption, .orders h3 { font-weight: 650; color: #193642; }
+.labels span { color: #445963; font-size: 14px; }
+.label-zoom {
+  aspect-ratio: 216 / 100;
+  overflow: hidden;
+  border-radius: 8px;
+  margin: 8px 0;
+  background: #172f39;
+}
+/* Only the two reviewed 1280 × 720 frames use the fixed mast-camera crop. */
+.label-zoom img {
+  width: calc(1280 / 216 * 100%);
+  max-width: none;
+  display: block;
+  transform: translate(-74.375%, -25%);
+}
+.coffee-target img { display: block; margin: 8px 0; border-radius: 8px; }
+.orders caption { text-align: left; padding-bottom: 6px; font-weight: 600; }
+.orders p { font-size: 15px; line-height: 1.5; margin: 8px 0; }
+.orders table { width: 100%; table-layout: auto; min-width: 0; font-size: 14px; }
+.orders th, .orders td {
+  display: table-cell;
+  color: #213e4a;
+  border-bottom: 1px solid #cedfde;
+  padding: 5px 3px;
+  white-space: normal;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  font: inherit;
+}
+.orders thead th { background: #e2f4ef; font-weight: 650; }
+.orders tr { background: transparent; display: table-row; }
+.orders thead {
+  display: table-header-group;
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  overflow: visible;
+}
+.orders tbody { display: table-row-group; }
+.orders td:before { display: none; }
+.orders :is(th, td):last-child { text-align: center; }
+@media (max-width: 1050px) {
+  .discovery ol { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 800px) {
+  .discovery h2 { font-size: 20px; }
+  .discovery ol { grid-template-columns: 1fr; gap: 6px; }
+  .discovery a { padding: 10px 12px; gap: 1px 10px; }
+  .discovery small { grid-column: 2; font-size: 13px; }
+  .discovery span { grid-row: span 2; }
+  .film-content.with-aid { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .film-content.with-aid > :last-child:not(:first-child) { margin: 0 12px 16px; }
+  .playback-tools { padding: 10px 12px 0; gap: 8px; }
+  .playback-tools button { font-size: 13px; }
+  #player .watch-guide { padding: 0 14px 14px; }
+  #player .watch-guide h2 { font-size: 16px; }
+  .orders table { font-size: 13px; }
+  .step-nav { display: flex; gap: 8px; }
+}
+@media (max-width: 520px) {
+  .rate, .replay { flex: 1 1 100%; }
+  .rate button { flex: 1; padding-inline: 5px; }
+  .rate { order: -1; }
+  .discovery { margin-bottom: 20px; }
+  .orders table { display: table; }
+}

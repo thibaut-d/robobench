@@ -46,9 +46,31 @@ const model = (s) =>
 const agent = (s) =>
   s.agent === "native/codex" ? "Codex" : s.agent === "generic" ? "Boucle générique" : esc(s.agent);
 const pair = (s) => encodeURIComponent(s.model + "~" + s.effort);
+const discovery = [
+  [2, "Regarder ailleurs", "Une partie de la pièce reste hors champ."],
+  [6, "Saisir un cube", "Voir le cube ne suffit pas pour le tenir."],
+  [12, "Éviter un obstacle", "La pince risque de pousser le cube voisin."],
+  [32, "Comparer au toucher", "Trois mousses identiques à l’œil réagissent différemment."],
+  [23, "Ranger une chambre", "Une phrase toute simple demande des dizaines de décisions."],
+];
+const categoryName = name => ({
+  Perception: "Observer et reconnaître",
+  Agilité: "Franchir des obstacles",
+  Conditionnement: "Préparer les produits sur tapis",
+  Manipulation: "Saisir et déplacer",
+  Navigation: "Se déplacer",
+})[name] || name;
+function discoveryPath() {
+  if (!discovery.every(([n]) => clips[missions.find(m => m.n === n)?.ref]?.src)) return "";
+  return `<section class="discovery" aria-labelledby="discovery-title">
+    <h2 id="discovery-title">Découvrir le test en cinq vidéos</h2>
+    <ol>${discovery.map(([n, name, lesson], i) => `<li><a href="#decouverte/${n}">
+      <span>${i + 1}</span><b>${name}</b><small>${lesson}</small></a></li>`).join("")}</ol>
+    </section>`;
+}
 function home() {
   const overview = hasFilms
-    ? "Pour chaque test, l’IA doit décider quoi faire avec les informations qu’on lui donne. Dans les vidéos, un programme qui connaît déjà la scène montre une façon de réussir."
+    ? "Les vidéos montrent une solution programmée à l’avance."
     : "Chaque fiche présente la tâche du robot et la consigne envoyée à l’IA.";
   const results = series.some(s => s.trials.length)
     ? "Les résultats publiés sont accessibles sur les fiches des missions concernées."
@@ -56,7 +78,9 @@ function home() {
   return `<section class="hero"><div class="wrap stage">
   <div class="intro"><div class="kicker"><i></i> Robotique en simulation</div>
   <h1>${missions.length} missions pour tester une IA aux commandes d’un robot simulé</h1>
-  <p>Une IA peut-elle ranger une chambre, cueillir un fruit ou transporter un œuf sans le casser ? ${overview} ${results}</p></div>
+  <p>Une IA peut expliquer comment ranger une chambre. Mais saurait-elle le faire aux commandes d’un robot ?</p>
+  <p>Dans un monde virtuel où les objets peuvent glisser ou tomber, elle doit observer, agir et corriger ses gestes. Rejouer la même scène permet de comparer les décisions de plusieurs IA.</p>
+  <p class="notice">${overview} ${results}</p></div>
   <div class="studio"><div class="ground"></div><div class="ring"></div><div class="ring outer"></div>
   ${
     DATA.robot
@@ -66,7 +90,7 @@ function home() {
       : '<div class="empty">Bras UR10e · Pince Robotiq 2F-85</div>'
   }</div>
   </div></section>
-  <div class="wrap block catalog">${catalog()}</div>`;
+  <div class="wrap block catalog">${discoveryPath()}${catalog()}</div>`;
 }
 function turn() {
   const robot = document.querySelector("#robot");
@@ -100,19 +124,19 @@ function card(m) {
     ${v.src ? `<span class="duration">${Math.floor(Math.round(v.duration) / 60)}:${pad(Math.round(v.duration) % 60)}</span>` : ""}
     <span class="play">${line("play", 18)}</span></button>` : "";
   return `<article class="card">${preview}
-    <a class="caption" href="#mission/${m.n}"><div class="category">${v ? "" : "M"+pad(m.n)+" · "}${esc(m.category)}</div>
+    <a class="caption" href="#mission/${m.n}"><div class="category">${v ? "" : "M"+pad(m.n)+" · "}${esc(categoryName(m.category))}</div>
     <h3>${title} ${line("right", 16)}</h3></a></article>`;
 }
-function page(title, desc, body, back = "") {
-  return `<section class="wrap page">${back}<h1>${title}</h1><p class="desc">${desc}</p>${body}</section>`;
+function page(title, desc, body, back = "", goal = false) {
+  return `<section class="wrap page">${back}<h1>${title}</h1>${goal ? '<h2 class="goal-label">Que doit réussir le robot ?</h2>' : ""}<p class="desc">${desc}</p>${body}</section>`;
 }
 function catalog() {
   const cats = ["Toutes", ...new Set(missions.map((m) => m.category))];
   return `<div class="filters"><label>${line("search")}<input id="search" type="search" aria-label="Rechercher une mission" placeholder="Rechercher une mission"></label>
- <select id="category" aria-label="Catégorie">${cats.map((c) => `<option value="${c}">${c === "Toutes" ? "Toutes les catégories" : c}</option>`).join("")}</select>
+ <select id="category" aria-label="Catégorie">${cats.map((c) => `<option value="${esc(c)}">${c === "Toutes" ? "Toutes les catégories" : esc(categoryName(c))}</option>`).join("")}</select>
  <select id="chapter" aria-label="Chapitre"><option value="">Tous les chapitres</option>${chapters().map(([n, name]) => `<option value="${n}">${n} · ${esc(name)}</option>`).join("")}</select>
  <span id="count" aria-live="polite"></span></div>
- ${hasFilms ? '<p class="catalog-help">Cliquez sur l’image pour lancer la vidéo ou sur le titre pour lire la mission.</p>' : ""}
+ ${hasFilms ? '<p class="catalog-help">Ouvrez l’image pour voir la question et la vidéo, ou le titre pour lire la fiche complète.</p>' : ""}
  <div id="list"></div>`;
 }
 function chapters() {
@@ -132,7 +156,7 @@ function filter() {
   const found = missions.filter(
     (m) =>
       (!chapter || String(m.chapter) === chapter) && (c === "Toutes" || c === m.category) &&
-      fold("M" + pad(m.n) + " " + m.title + " " + m.goal + " " + m.category + " " + m.chapterTitle + " " + m.equipment + " " + (m.field?.[0] || "")).includes(q),
+      fold("M" + pad(m.n) + " " + m.title + " " + m.goal + " " + m.category + " " + categoryName(m.category) + " " + m.chapterTitle + " " + m.equipment + " " + (m.field?.[0] || "")).includes(q),
   );
   document.querySelector("#count").textContent = found.length + " / " + missions.length;
   document.querySelector("#list").innerHTML =
@@ -141,8 +165,48 @@ function filter() {
       return group.length ? `<section class="chapter"><h2><span>${pad(n)}</span>${esc(title)}</h2><div class="grid">${group.map(card).join("")}</div></section>` : "";
     }).join("") || '<p class="empty">Aucune mission trouvée.</p>';
 }
+function playbackTools(m) {
+  const realtime = m && clips[m.ref]?.label === "×3";
+  return `<div class="playback-tools">
+    <button class="replay" type="button">${line("play", 16)} <span>Lire la démonstration</span></button>
+    ${realtime ? `<div class="rate" role="group" aria-label="Vitesse de la démonstration">
+      <button data-rate="3" aria-pressed="true">Accélérée ×3</button>
+      <button data-rate="1" aria-pressed="false">Vitesse réelle</button></div>` : ""}
+    </div>`;
+}
+function bindPlayback(root) {
+  const video = root.querySelector("video");
+  const rates = root.querySelectorAll("[data-rate]");
+  rates.forEach(button => button.onclick = () => {
+    // The exported movies already show three simulation seconds per second.
+    video.defaultPlaybackRate = video.playbackRate = Number(button.dataset.rate) / 3;
+  });
+  video.addEventListener("ratechange", () => rates.forEach(button =>
+    button.setAttribute("aria-pressed", String(Math.abs(video.playbackRate * 3 - Number(button.dataset.rate)) < .01))));
+  const replay = root.querySelector(".replay");
+  let started = false;
+  // Show the actual first frame with all camera views, preserving chapter links.
+  video.addEventListener("loadedmetadata", () => {
+    if (video.paused && video.currentTime === 0) video.currentTime = 0.001;
+  }, {once: true});
+  replay.onclick = () => {
+    if (started) video.currentTime = 0;
+    video.play().catch(() => video.focus());
+    video.scrollIntoView({block: "nearest"});
+  };
+  video.addEventListener("ended", () => replay.classList.add("ready"));
+  video.addEventListener("play", () => {
+    started = true;
+    replay.querySelector("span").textContent = "Revoir depuis le début";
+    replay.classList.remove("ready");
+  });
+}
+function scoreNote(m) {
+  return m.n >= 52 ? `<p class="score-note"><b>Score de la démonstration programmée</b> · La note « Référence » à la fin du film évalue les gestes préparés à l’avance. Les essais d’IA sont évalués séparément.</p>` : "";
+}
 function circuitPage(tunnel = false) {
   const number = tunnel ? 51 : 50;
+  const m = missions.find(m => m.n === number);
   const {src, duration, chapters, cover} = clips[`ref5-${number}`];
   const title = tunnel ? "La grille du tunnel" : "Le parcours des sept œufs";
   const marks = chapters.map(([at, name]) =>
@@ -151,20 +215,20 @@ function circuitPage(tunnel = false) {
   return page(
     title,
     tunnel ? "Après deux virages à angle droit, le robot saisit un cube au sol à droite. Il en récupère treize autres derrière la grille et range les quatorze dans sa poche." : "Le robot rapporte chaque œuf sur le support de sa couleur. Les sept allers-retours se déroulent dans la même simulation, sans remise à zéro.",
-    `<div class="agility-view${tunnel ? " tunnel-view" : ""}">
+    `${watchGuide(m)}<div class="agility-view${tunnel ? " tunnel-view" : ""}">
       <div class="agility-film">
         <video aria-label="${title}" poster="${esc(cover)}" controls playsinline muted preload="metadata" src="${esc(src)}"></video>
-        <div class="filmbar"><span aria-live="polite">${time(duration)} · ${tunnel ? "Temps réel" : "Vitesse variable"}</span>
+        ${playbackTools(m)}<div class="filmbar"><span aria-live="polite">${time(duration)} · ${tunnel ? "Temps réel" : "Vitesse variable"}</span>
           <a download href="${esc(src)}">${line("download")} MP4</a></div>
       </div>
       <div class="agility-list" role="group" aria-label="Chapitres de la mission">${marks}</div>
-    </div>
-    ${watchGuide(missions.find(m => m.n === number))}`,
+    </div>`,
     `<a class="back" href="#missions">${line("back")} Toutes les missions</a><div class="category"><a href="#mission/${number}">Mission ${number} · FR3 mobile · Démonstration programmée ${tunnel ? "V4" : "v15"}</a></div>`
   );
 }
 function bindCircuit(video) {
-  const marks = [...app.querySelectorAll("[data-seek]")];
+  bindPlayback(video.parentElement);
+  const marks = [...app.querySelectorAll(".agility-list [data-seek]")];
   const status = app.querySelector(".filmbar span");
   const update = () => {
     const active = marks.filter(b => Number(b.dataset.seek) <= video.currentTime + 0.001).pop();
@@ -189,7 +253,7 @@ function bindCircuit(video) {
 function filmTitle(key) {
   const m = missions.find(m => m.ref === key);
   if (!m) return "Essai d’une IA";
-  return `M${pad(m.n)} · ${esc(m.title)} · ${esc(clips[key].label)}`;
+  return `M${pad(m.n)} · ${esc(m.title)}`;
 }
 function film(key) {
   const v = clips[key];
@@ -210,14 +274,23 @@ function film(key) {
   }
   const m = missions.find(m => m.ref === key);
   const kind = m ? "Démonstration programmée" : "Essai d’une IA";
-  player.innerHTML = `<video controls autoplay muted playsinline preload="metadata" poster="${v.cover}" src="${v.src}"></video>
- <div class="filmbar"><span>${kind} · ${durationLabel(v.duration)}</span><a download href="${v.src}">${line("download")} MP4</a></div>
- ${m ? watchGuide(m) : ""}`;
+  player.innerHTML = `${m ? watchGuide(m) : ""}
+    <div class="film-content${m && [18, 19, 22, 25].includes(m.n) ? " with-aid" : ""}">
+      <div class="film-media">
+        <video aria-label="${m ? esc(m.title) : kind}" controls muted playsinline preload="metadata" poster="${esc(v.cover)}" src="${esc(v.src)}"></video>
+        ${m ? playbackTools(m) : ""}
+        <div class="filmbar"><span>${kind} · ${durationLabel(v.duration)}${m && v.label === "×3" ? " en accéléré" : ""}</span><a download href="${esc(v.src)}">${line("download")} MP4</a></div>
+        ${m ? scoreNote(m) : ""}
+      </div>
+      ${m ? visualAid(m) : ""}
+    </div>`;
+  if (m) bindPlayback(player);
   player.querySelector("video").addEventListener("error", () => {
     const status = player.querySelector(".filmbar span");
     if (status) status.textContent = "Lecture interrompue. Ouvrez le fichier MP4.";
   });
   dialog.showModal();
+  dialog.scrollTop = 0;
 }
 function cameraNote(n) {
   if ([52, 53, 54].includes(n)) return "Les deux vues sont réservées au public. Avec les horaires d’arrivée inscrits sur sa fiche, l’IA prépare toutes les prises avant le départ du tapis.";
@@ -226,12 +299,40 @@ function cameraNote(n) {
   if (n === 50) return "L’IA peut demander les deux vues de droite, à l’avant du robot et près de la pince. La vue extérieure de gauche masque parfois des parois pour vous laisser voir le geste.";
   const extra = n === 48 ? " L’IA dispose aussi d’une caméra de côté." :
     n >= 39 && n <= 42 ? " Seule la vue du public rend certaines parois transparentes." : "";
-  return "À gauche, la vue extérieure est réservée au public. À droite, l’IA peut demander des photos des deux caméras. Celle du mât est en hauteur, celle du poignet près de la pince." + extra;
+  return "L’IA peut demander les deux images de droite, en hauteur (mât) et près de la pince (poignet). La vue de gauche est réservée au public." + extra;
+}
+function visualsLinks(m) {
+  if (m.n === 5 && DATA.sensors) return '<a class="guide-link" href="#methode/cube">Essayer de localiser le cube sur la photo →</a>';
+  if (m.n === 51) return `<div class="jump-links"><a href="#videos/tunnel/4">0:44 · Au sol</a><a href="#videos/tunnel/7">1:29 · En haut de la grille</a></div>`;
+  return "";
+}
+function visualAid(m) {
+  if (DATA.labels?.includes(m.n)) {
+    const caption = m.n === 18 ? "De gauche à droite, bleu puis rouge." : "De gauche à droite, vert, rouge puis bleu.";
+    return `<figure class="labels">
+      <figcaption>Les étiquettes vues par le robot</figcaption>
+      <div class="label-zoom"><img src="assets/etiquettes-${m.n}.png" alt="${caption}"></div>
+      <span>${caption}</span>
+    </figure>`;
+  }
+  if (m.n === 22 && DATA.coffee) return `<figure class="coffee-target">
+    <figcaption>La table à reproduire</figcaption>
+    <a target="_blank" rel="noopener" href="assets/coffee.png"><img class="coffee" alt="Deux couverts face à face, cafetière et sucrier au centre" src="assets/coffee.png">Agrandir la photo ↗</a></figure>`;
+  if (m.n !== 25) return "";
+  return `<section class="orders">
+    <h3>Les deux commandes</h3>
+    <p><b>Carton A</b> · Un shampoing, une crème hydratante, un dentifrice et un sérum.</p>
+    <p><b>Carton B</b> · Un shampoing, une crème hydratante, une boîte de pansements et un sérum.</p>
+    <table><caption>Produits disponibles au départ</caption>
+    <thead><tr><th>Produit</th><th>Étiquette</th><th>Stock</th></tr></thead>
+    <tbody>${[["Shampoing","SHAMPOO",2],["Crème hydratante","HYDRA",1],["Crème de nuit","NUIT",1],["Dentifrice","DENT",2],["Sérum","SERUM",2],["Pansements","SOINS",1],["Savon","SAVON",1]]
+      .map(([item,label,count]) => `<tr><th scope="row">${item}</th><td>${label}</td><td>${count}</td></tr>`).join("")}</tbody></table>
+  </section>`;
 }
 function watchGuide(m) {
   return `<section class="watch-guide">
     <h2>Que faut-il regarder dans la vidéo ?</h2>
-    <p>${esc(m.watch)}</p>
+    <p>${esc(m.watch)}</p>${visualsLinks(m)}
     <p class="camera-note"><b>Ce que voit l’IA</b> · ${cameraNote(m.n)}</p>
   </section>`;
 }
@@ -269,16 +370,26 @@ function rollerDiagram() {
 }
 function conveyorNote(m) {
   if (![52, 53, 54].includes(m.n)) return "";
-  const selection = m.n !== 53;
-  const other = m.n === 52 ? 54 : 52;
+  const selection = [52, 54].includes(m.n);
+  const other = ({52: 54, 54: 52})[m.n];
   const rubric = selection
-    ? "Une paire stable vaut 33 points, deux valent 66 et trois valent 100. L’ordre des déposes sur le tapis de sortie est libre."
-    : "À 16 secondes, chaque étui stable dont le centre est à 5 mm au plus de son repère turquoise rapporte 12,5 points. Le total est arrondi à l’entier inférieur. Cinq étuis centrés donnent 62 points.";
+    ? "Une paire vaut 33 points, deux valent 66 et trois valent 100. Les étuis doivent rester en place sur le tapis de sortie. Ils peuvent être posés dans n’importe quel ordre."
+    : `À 16 secondes, chaque étui stable dont le centre est à 5 mm au plus de son repère turquoise rapporte 12,5 points. Le total est arrondi à l’entier inférieur. Cinq étuis centrés donnent 62 points.`;
+  const partner = missions.find(row => row.n === other);
+  const explanation = selection
+    ? "Les missions 52 et 54 utilisent les mêmes étuis et le même barème. Le robot le plus rapide peut choisir des étuis qui se suivent de près. Chaque mission est notée séparément."
+    : "L’IA choisit les instants de prise.";
+  const link = partner
+    ? `<p>${explanation}</p><a class="link" href="#mission/${other}">${selection ? "Même commande" : "Même espacement"} avec ${[53,54].includes(other) ? "le Delta RL4" : "l’UR10e"} →</a>`
+    : `<a class="link" href="#mission/${selection ? 53 : 52}">Même lot, autre objectif · ${selection ? "Espacer les huit étuis" : "Choisir six étuis pour former trois paires"} →</a>`;
   return `<div class="lot-note"><h2>Barème sur 100</h2><p>${rubric}</p>
-    <p>Une chute, une collision interdite, la prise d’un étui non prévu ou un arrêt de sécurité annule tous les points.</p>
-    ${m.n === 53 ? "<p>Pour les mêmes étuis, le bras de la mission 52 met 2,5 secondes par geste. Avec 1,6 seconde par geste ici, les huit prises prennent 12,8 secondes. L’IA peut utiliser le temps restant pour espacer les groupes.</p>" : ""}${selection && missions.some(row => row.n === other) ? `<p>L’IA choisit un ordre de prise pour chaque robot. Les deux missions ont le même lot et le même barème, chacune avec sa propre note.</p>
-    <a class="link" href="#mission/${other}">Même commande avec ${other === 54 ? "le Delta RL4" : "l’UR10e"} →</a>` :
-    `<a class="link" href="#mission/${selection ? 53 : 52}">Même lot, autre objectif · ${selection ? "Espacer les huit étuis" : "Choisir six étuis pour former trois paires"} →</a>`}</div>`;
+    <p>Une chute, une collision interdite, la prise d’un étui non prévu ou un arrêt automatique de sécurité annule tous les points.</p>
+    ${link}
+    ${[52,53,54].includes(m.n) && missions.some(row => row.n === 54) ? `<details class="equipment-list compare-belts"><summary>Pourquoi six ou huit étuis ?</summary>
+    <p>Dans chacune de ces missions, le tapis avance pendant 16 secondes. Le nombre d’étuis à déplacer dépend de la commande et de la vitesse du bras.</p>
+    <ul><li><a href="#mission/52">52 · Choisir six étuis</a> avec l’UR10e. Chaque geste prend 2,5 secondes. Un septième geste dépasserait le temps disponible.</li>
+    <li><a href="#mission/53">53 · Espacer les huit étuis</a> avec le Delta. À 1,6 seconde par geste, les huit prises durent 12,8 secondes. L’IA choisit quand faire des pauses.</li>
+    <li><a href="#mission/54">54 · Choisir six étuis</a> avec ce même Delta. Il aurait le temps d’en prendre huit, mais la commande limite le choix à six.</li></ul></details>` : ""}</div>`;
 }
 function fieldNote(m) {
   if (!m.field) return "";
@@ -290,14 +401,14 @@ function fieldNote(m) {
 function demonstration(m, v) {
   const pace = m.n === 50 ? "Sept trajets à vitesse variable" :
     m.n === 51 ? "En temps réel, en 19 chapitres" :
-    [52, 53, 54].includes(m.n) ? "16 secondes en temps réel, puis 2 secondes de bilan" : "Vidéo accélérée 3 fois";
+    [52, 53, 54].includes(m.n) ? `16 secondes en temps réel, puis 2 secondes de bilan` : "Vidéo accélérée 3 fois";
   return `<button class="preview" data-film="${m.ref}">
       <img src="${esc(v.cover)}" alt="${v.src ? "Lire la démonstration programmée" : "Agrandir l’aperçu"}">
       <span class="play">${line("play", 26)}</span>
     </button><div class="demo-caption">${v.src
       ? `<strong>Démonstration programmée · ${durationLabel(v.duration)} · ${pace}</strong>
-         Le programme qui pilote le robot dans cette vidéo connaît déjà la scène.`
-      : "Aperçu de la simulation"}</div>${v.src ? watchGuide(m) : ""}`;
+         Le programme connaît déjà la scène.`
+      : "Aperçu de la simulation"}</div>${v.src ? watchGuide(m) + scoreNote(m) : ""}`;
 }
 function missionLimits(m) {
   const lot = [52, 53, 54].includes(m.n);
@@ -305,7 +416,7 @@ function missionLimits(m) {
   const simulation = m.n === 50 ? "45 min" : m.n === 51 ? "20 min" : null;
   const real = `${limit} de temps réel`;
   if (lot) return `<h2>${m.actions} consultations de la fiche au maximum · ${real}</h2>
-    <p>La première consultation compte. L’IA peut ensuite relire la fiche ${m.actions === 4 ? "trois" : m.actions - 1} fois. Elle transmet en une seule fois le programme de toutes les prises. Le robot exécute ensuite ce programme en 16 secondes de simulation.</p>`;
+    <p>L’IA lit les horaires et peut les relire ${m.actions === 4 ? "trois" : m.actions - 1} fois. Elle envoie son plan en une fois, avant le départ du tapis. Le robot exécute ensuite ce programme en 16 secondes de simulation.</p>`;
   if (simulation) return `<h2>${simulation} de simulation · ${real} au maximum</h2>
     <p>La simulation se met en pause entre deux commandes. Le chronomètre de l’IA continue de tourner pendant qu’elle réfléchit.${m.n === 50 && clips[m.ref]?.src ? ` La durée du film correspond aux sept trajets à vitesse variable.` : ""}</p>
     <p>Le nombre d’actions est limité à ${fmt(m.actions)}, images et mesures comprises.</p>`;
@@ -313,37 +424,39 @@ function missionLimits(m) {
     <span><b>${fmt(m.actions)}</b> actions au maximum</span>
     <span><b>${limit}</b> de temps réel au maximum</span>
   </div>
-  <p>${m.n <= 4 ? "Demander une image ou faire tourner le robot coûte une action." : "Demander une image ou commander un mouvement coûte une action."} La première image compte aussi.${m.n === 35 ? " L’IA doit garder une action pour demander la vérification finale." : ""}</p>
-  <p>Le chronomètre tourne pendant que l’IA réfléchit et que le robot exécute ses commandes.${clips[m.ref]?.src ? " La vidéo montre un programme qui a déjà prévu les gestes du robot." : ""}</p>`;
+  <details class="equipment-list"><summary>Comment compte-t-on les actions et le temps ?</summary>
+    <p>Une photo ou un mouvement compte pour une action, y compris la première photo. Le temps réel inclut la réflexion de l’IA et les mouvements du robot.</p></details>
+  ${m.n === 35 ? "<p>L’IA doit réserver une action pour demander la vérification finale.</p>" : ""}`;
 }
 function missionRules(n) {
-  if (n === 2) return "<p>La première image du robot ne montre qu’une table. L’IA peut le faire pivoter et demander une nouvelle image avant de donner un seul total pour toutes les tables.</p>";
+  if (n === 2) return "<p>Pour découvrir le reste de la pièce, l’IA peut faire pivoter le robot et demander une nouvelle image avant de donner son total.</p>";
   if (n === 28) return rollerDiagram();
   if (n === 35) return "<p>La démonstration suit un plan de 20 pierres. L’IA choisit elle-même les pierres, leur ordre et leur emplacement.</p>";
   if (n >= 36 && n <= 38) return "<p>Posez la main sur une table et décalez le coude sans bouger la main. Le bras du robot peut faire un geste comparable grâce à ses sept articulations. Un contact interdit ou un détour qui évite l’ouverture annule la note.</p><p>Le simulateur utilise des formes simplifiées pour repérer les collisions. L’espace libre peut donc différer un peu de ce que vous voyez.</p>";
   if (n >= 39 && n <= 42) return `<p>Les deux doigts doivent tenir la pièce jusqu’à la sortie complète. Si le robot la déplace trop tôt, la lâche en chemin, l’abîme ou heurte un obstacle, il perd tous les points.</p>
-    ${n === 42 ? "<p>Ici, la limite choisie est de 10 newtons par doigt. Si un doigt la dépasse pendant 20 millisecondes de suite, le bloc est considéré comme abîmé.</p>" : ""}`;
+    ${n === 42 ? "<p>Ici, la limite choisie est de 10 newtons par doigt. Si un doigt la dépasse pendant 20 millisecondes de suite, le bloc est considéré comme abîmé. L’IA peut lire la force exercée après chaque mouvement.</p>" : ""}`;
   if ([43, 44, 45].includes(n)) return `<p>La coquille reste intacte à l’écran. Pourtant, si le robot serre trop fort, pose l’œuf trop brutalement ou le laisse échapper, il perd les points de cet œuf. Un contact interdit du robot annule toute la note.</p>
     <details class="equipment-list"><summary>Comment la simulation détecte-t-elle un choc ou un serrage excessif ?</summary>
       <p>Le simulateur signale un dommage si un doigt dépasse 10 newtons pendant 20 millisecondes de suite ou si la vitesse de l’œuf perpendiculairement au support dépasse 0,8 mètre par seconde au moment du choc. Ces limites ne prédisent pas la rupture d’une vraie coquille.</p></details>`;
-  if ([46, 47, 49].includes(n)) return `<p>Chaque étui bien placé et stable vaut 50 points. Une chute, une prise non prévue, une collision interdite ou un arrêt de sécurité annule tous les points.${n === 47 ? " Le robot n’a que 12 secondes de mouvement et d’attente sur le tapis. Pendant que l’IA réfléchit, le tapis reste en pause." : (n === 49 ? " Prendre le second étui avant que le bleu soit validé ou déranger les étuis déjà rangés annule aussi la note." : " Déplacer un étui déjà rangé de plus de 2 mm ou le tourner de plus de 5° annule aussi la note.")}</p>`;
+  if ([46, 47, 49].includes(n)) return `<p>Chaque étui posé au bon endroit et resté en place vaut 50 points. Une chute, la prise du mauvais étui, une collision interdite ou un arrêt de sécurité annule tous les points.${n === 47 ? " Le robot n’a que 12 secondes de mouvement et d’attente sur le tapis. Pendant que l’IA réfléchit, le tapis reste en pause." : (n === 49 ? " Prendre le second étui avant que le bleu soit validé ou déranger les étuis déjà rangés annule aussi la note." : " Déplacer un étui déjà rangé de plus de 2 mm ou le tourner de plus de 5° annule aussi la note.")}</p>`;
   if (n === 50) return `<h2>Faut-il tenter le septième trajet ?</h2>
     <p>Chaque œuf bien déposé vaut 14 points. Les sept ensemble ajoutent 2 points. Après six dépôts réussis, l’IA peut s’arrêter et demander la vérification pour conserver 84 points si la pince est libre et les objets stables.</p>
     <p>Si elle continue et serre trop fort le dernier œuf, elle perd aussi les points des six premiers. Une collision interdite, un œuf lâché en chemin ou mal déposé, des objets instables à la fin ou un résultat non transmis annulent aussi la note. Les seuils de fragilité sont propres à cette simulation.</p>`;
-  if (n === 51) return "<p>Chaque cube stable dans la poche vaut un quatorzième des 100 points. L’IA peut s’arrêter et transmettre un résultat partiel, pince libre et objets au repos. Une collision interdite, des objets instables à la fin ou un résultat non transmis annulent la note.</p>";
+  if (n === 51) return "<p>Chaque cube stable dans la poche vaut un quatorzième des 100 points. L’IA peut s’arrêter et demander la vérification des points obtenus si sa pince est libre et les objets au repos. Une collision interdite, des objets instables à la fin ou un résultat non transmis annulent la note.</p>";
   return "";
 }
 function missionPanel(m, v) {
   const sheet = v && [52, 53, 54].includes(m.n);
   return `<div class="panel mission-panel">
-    ${missionLimits(m)}
+    ${m.difficulty ? `<section class="difficulty"><h2>Qu’est-ce qui rend cette mission difficile ?</h2><p>${esc(m.difficulty)}</p></section>` : ""}
     ${missionRules(m.n)}
-    ${m.equipment.includes("inerties estimées") ? "<p>L’inertie des pièces mobiles est estimée. Le simulateur utilise donc une approximation de l’effort nécessaire pour les mettre en mouvement ou les arrêter.</p>" : ""}
-    ${m.n === 22 && DATA.coffee ? '<figure class="coffee-target"><figcaption>La table que le robot doit reproduire</figcaption><img class="coffee" alt="Disposition cible du café" src="assets/coffee.png"></figure>' : ""}
+    ${m.equipment.includes("inerties estimées") ? "<p>Le simulateur estime l’effort nécessaire pour mettre les pièces du robot en mouvement ou les arrêter.</p>" : ""}
+    ${visualAid(m)}
     ${sheet && m.n === 53 ? `<figure class="lot-sheet">
       <figcaption>Delta RL4 / Lot de huit étuis rouges</figcaption>
-      <div><img src="assets/lot-53.png" alt="Heures de passage et positions visées pour les huit étuis"></div>
-    </figure><p>La deuxième ligne indique que l’étui arrive après 1,45 seconde. L’IA choisit quand envoyer la pince le chercher. À 16 secondes, son centre doit être sur le deuxième trait en partant de la droite, à 5 mm près.</p>` : ""}
+      <div><img src="assets/lot-${m.n}.png" alt="Heures de passage et positions visées pour les huit étuis"></div>
+    </figure><p>La deuxième ligne indique que le deuxième étui arrive après 1,45 seconde. L’IA choisit quand envoyer la pince le chercher. À 16 secondes, son centre doit être sur le deuxième trait en partant de la droite, à 5 mm près.</p>` : ""}
+    ${missionLimits(m)}
     <details class="instructions">
       <summary>Voir la consigne exacte envoyée à l’IA</summary>
       <p class="brief">${esc(m.prompt)}</p>
@@ -352,9 +465,15 @@ function missionPanel(m, v) {
     </details>
   </div>`;
 }
-function mission(m) {
-  const index = missions.indexOf(m);
-  const previous = missions[index - 1], next = missions[index + 1];
+function mission(m, guided = false) {
+  const order = guided ? discovery.map(([n]) => n) :
+    chapters().flatMap(([n]) => missions.filter(row => row.chapter === n).map(row => row.n));
+  const index = order.indexOf(m.n);
+  const previous = order[index - 1], next = order[index + 1];
+  const prefix = guided ? "#decouverte/" : "#mission/";
+  const progress = guided ? `<nav class="step-nav" aria-label="Parcours de découverte">
+    <span>Vidéo ${index + 1} sur ${order.length} · ${discovery[index][1]}</span>
+    ${next ? `<a href="${prefix}${next}">Étape suivante ${line("right")}</a>` : '<a href="#missions">Terminer le parcours</a>'}</nav>` : "";
   const v = clips[m.ref];
   const runs = series.filter((s) =>
     s.trials.some((t) => t.n === m.n && (!t.title || t.title === m.title)),
@@ -371,9 +490,10 @@ function mission(m) {
     </div>
  <div class="heading"><h2>Résultats des modèles d’IA</h2></div>
  ${runs.length ? table(runs, m.n) : '<p class="muted">Aucun essai d’IA publié pour cette mission.</p>'}
- <div class="heading">${previous ? `<a href="#mission/${previous.n}">${line("back")} Mission précédente</a>` : "<span></span>"}
- ${next ? `<a href="#mission/${next.n}">Mission suivante ${line("right")}</a>` : ""}</div>`,
-    `<a class="back" href="#missions">${line("back")} Missions</a><div class="category">M${pad(m.n)} · ${esc(m.category)} · ${esc(m.chapterTitle)}</div>`,
+ <div class="heading mission-nav">${previous ? `<a href="${prefix}${previous}">${line("back")} ${guided ? "Étape précédente" : "Mission précédente"}</a>` : "<span></span>"}
+ ${next ? `<a href="${prefix}${next}">${guided ? "Étape suivante" : "Mission suivante"} ${line("right")}</a>` : '<a href="#missions">Retour aux missions</a>'}</div>`,
+    `<a class="back" href="#missions">${line("back")} Missions</a>${progress}<div class="category">M${pad(m.n)} · ${esc(categoryName(m.category))} · ${esc(m.chapterTitle)}</div>`,
+    true,
   );
 }
 function badge(t) {
@@ -556,25 +676,43 @@ function sensorDemo() {
   <div class="sensor-pair"><div class="camera"><img src="assets/mast.png" width="640" height="480" alt="Caméra du mât devant trois cubes de couleur sur une table"><span class="reticle" aria-hidden="true"></span></div>
   <div id="measurements" aria-live="polite"></div></div>
   <small>Exemple de capture MuJoCo · 640 × 480 pixels · robot à l’arrêt</small></section>
-  <div class="depth-example">
-    <svg viewBox="0 0 360 207" role="img" aria-label="Vue de côté. La flèche oblique mesure la profondeur depuis la caméra. La flèche horizontale part du robot.">
-      <path d="M25 181H335" stroke="#90a5ab" stroke-width="2"/>
-      <rect x="30" y="145" width="79" height="27" rx="4" fill="#315565"/>
-      <path d="M69 145V39" stroke="#315565" stroke-width="9"/>
-      <g fill="#152f3b"><circle cx="45" cy="172" r="10"/><circle cx="93" cy="172" r="10"/><rect x="55" y="27" width="35" height="19" rx="4" transform="rotate(12 72 36)"/></g>
-      <path d="M180 110H333M200 110V180M319 110V180" stroke="#99704d" stroke-width="8"/>
-      <rect x="252" y="74" width="33" height="32" fill="#c63737" rx="3"/>
-      <path d="M252 92L253.4 75M252 92V195M69 183V195" stroke="#586974" stroke-dasharray="4 3" fill="none"/>
-      <circle cx="252" cy="92" r="4" fill="#132f3d" stroke="#fff"/>
-      <g fill="#006956" stroke="#006956" transform="translate(89 40) rotate(12)"><path d="M0 0H159" stroke-width="3"/><path d="M168 0L157 -5V5Z"/></g>
-      <path d="M69 191H247" stroke="#23599a" stroke-width="3"/><path d="M252 191L241 186V196Z" fill="#23599a"/>
-      <g font-size="15" font-weight="600"><text x="30" y="16" fill="#173541">Caméra</text><text x="139" y="37" fill="#006956">B · ${meters(demo.samples[0].depth)}</text>
-      <text x="236" y="63" fill="#8d3035">Cube rouge</text><text x="114" y="171" fill="#23599a">C · ${Math.round(demo.samples[0].point[0] * 100)} cm</text></g>
+  <div class="depth-example" aria-live="polite"></div>`;
+}
+function depthExample(sample) {
+  // Side projection of the mast in mj/mobile.py. The optical axis also points sideways.
+  const scale = 104, base = 68, floor = 188;
+  const px = base + sample.point[0] * scale, py = floor - sample.point[2] * scale;
+  const cx = base - 0.09 * scale, cy = floor - 1.4 * scale;
+  const direction = Math.hypot(1.1, 0.2, 0.6);
+  const bx = cx + sample.depth * scale * 1.1 / direction;
+  const by = cy + sample.depth * scale * 0.6 / direction;
+  const length = Math.hypot(bx - cx, by - cy);
+  const color = {"Cube rouge":"#be322d", "Cube vert":"#11885e", "Cube bleu":"#2258b8"}[sample.label];
+  const wall = sample.label === "Mur";
+  const tableY = floor - .74 * scale;
+  const cm = (sample.point[0] * 100).toLocaleString("fr-FR", {maximumFractionDigits:1});
+  return `<svg viewBox="0 0 360 224" role="img" aria-label="${esc(sample.label)} de côté. Profondeur ${meters(sample.depth)}. Distance vers l’avant ${cm} cm.">
+    <path d="M22 188H339" stroke="#90a5ab" stroke-width="2"/>
+    <rect x="30" y="152" width="79" height="27" rx="4" fill="#315565"/>
+    <path d="M59 152V43" stroke="#315565" stroke-width="8"/>
+    <g fill="#152f3b"><circle cx="45" cy="179" r="10"/><circle cx="93" cy="179" r="10"/>
+      <rect x="28" y="33" width="31" height="18" rx="4" transform="rotate(28.6 59 42)"/></g>
+    ${wall ? `<path d="M${px+4} 45V187" stroke="#939fad" stroke-width="8"/>` :
+      `<path d="M114 ${tableY+3}H299M126 ${tableY}V187M286 ${tableY}V187" stroke="#99704d" stroke-width="6"/>`}
+    ${color ? `<rect x="${px}" y="${tableY-13}" width="13" height="13" fill="${color}" rx="1"/>` : ""}
+    <path d="M${px} ${py}L${bx} ${by}M${px} ${py}V202M68 188V202" stroke="#586974" stroke-dasharray="3 3" fill="none"/>
+    <g transform="translate(${cx} ${cy}) rotate(28.61)" fill="#006956">
+      <path d="M0 0H${length-7}" stroke="#006956" stroke-width="3"/><path d="M${length} 0l-10 -5v10Z"/></g>
+    <circle cx="${px}" cy="${py}" r="4" fill="#132f3d" stroke="#fff"/>
+    <path d="M68 199H${px-7}" stroke="#23599a" stroke-width="3"/><path d="M${px} 199l-10 -5v10Z" fill="#23599a"/>
+    <g font-size="15" font-weight="600"><text x="12" y="18" fill="#173541">Caméra</text>
+      <text x="111" y="44" fill="#006956">B · ${meters(sample.depth)}</text>
+      <text x="${wall ? 277 : 209}" y="${wall ? 74 : 92}" fill="${color || "#173541"}">${esc(sample.label)}</text>
+      <text x="68" y="220" fill="#23599a">C · ${cm} cm</text></g>
     </svg>
-    <div><h3>Pourquoi deux distances pour le cube rouge ?</h3>
-    <p>La caméra est en hauteur et regarde la table en biais. La flèche verte montre la profondeur dans la direction de la caméra. La flèche bleue mesure la distance horizontale entre le robot et ce même point, vers l’avant.</p>
-    <small>Vue de côté simplifiée, sans échelle.</small></div>
-  </div>`;
+    <div><h3>Pourquoi deux distances ?</h3>
+    <p>La caméra regarde en biais. La flèche verte mesure la profondeur dans la direction de la caméra. La flèche bleue indique à quelle distance le point se trouve devant le robot, à l’horizontale.</p>
+    <small>Vue de côté simplifiée. Le décalage à gauche ou à droite n’apparaît pas ici.</small></div>`;
 }
 function showSample(i) {
   const s = DATA.sensors.samples[i];
@@ -585,6 +723,7 @@ function showSample(i) {
     .querySelectorAll("[data-sample]")
     .forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.sample) === i)));
   document.querySelector("#measurements").innerHTML = sensorReadout(s);
+  document.querySelector(".depth-example").innerHTML = depthExample(s);
 }
 function scanDiagram() {
   if (!DATA.sensors) return "";
@@ -617,12 +756,22 @@ function method() {
    <li><b>Le simulateur</b> reproduit la pièce et ce qui arrive aux objets. Un jouet mal saisi peut glisser.</li>
    <li><b>Le programme de vérification</b> contrôle que les huit objets sont intacts et dans les bons bacs.</li>
  </ol>
+ <h2>Comment l’IA fait-elle pour saisir un cube ?</h2>
+ <p>Dans la <a href="#mission/6">mission 6</a>, l’IA commande les gestes du bras. Voici une façon de s’y prendre.</p>
+ <ol class="roles">
+   <li>Demander une photo de la table.</li>
+   <li>Repérer le cube rouge sur la photo.</li>
+   <li>Estimer sa position avec les outils disponibles.</li>
+   <li>Amener la pince ouverte autour du cube et la refermer.</li>
+   <li>Vérifier la prise, puis soulever le cube et vérifier qu’il ne glisse pas.</li>
+ </ol>
+ <p>Le partage du travail change selon la mission. Dans la <a href="#mission/54">mission 54</a>, l’IA choisit les étuis et l’ordre des prises. Le robot sait déjà comment descendre, saisir un étui et le déposer. L’IA doit prévoir quels étuis seront encore à portée lorsque la pince sera libre.</p>
  <h2>Quelles images l’IA reçoit-elle ?</h2>
  <p>Dans la <a href="#mission/2">mission 2</a>, vous voyez une tasse rouge à gauche avant qu’elle apparaisse sur les images du robot. L’IA doit penser à regarder l’autre table. Elle peut demander une photo en hauteur, depuis le mât, ou près de la pince, depuis le poignet.</p>
  <p>Les images disponibles changent selon la mission. Dans les missions 46, 47 et 49, l’IA dispose de la vue de dessus. Dans les missions ${missions.some(m => m.n === 54) ? "52 à 54" : "52 et 53"}, elle reçoit les horaires d’arrivée des étuis et programme les prises avant le départ du tapis.</p>
  ${hasFilms ? `<p>Le programme de démonstration connaît déjà la scène. Sa vidéo montre qu’on peut réussir la mission. Pour connaître le résultat d’une IA, il faut lui confier les commandes et vérifier son propre essai. ${referenceLink}</p>
  <details class="equipment-list"><summary>Pourquoi la durée du film diffère-t-elle du temps accordé à l’IA ?</summary>
- <p>Le temps réel comprend le temps de réflexion de l’IA. Le compteur du film indique le temps qui passe dans la simulation. Une seconde de mouvement à l’écran en représente généralement trois dans la simulation. Le tunnel et les tapis des missions de conditionnement sont filmés en temps réel. La vidéo des sept œufs change de vitesse pendant le parcours.</p></details>` : ""}
+ <p>Pour les films accélérés trois fois, le bouton « Vitesse réelle » ramène les gestes à leur durée dans la simulation. Le temps réel accordé à l’IA comprend aussi sa réflexion. Le compteur du film indique le temps qui passe dans la simulation. Une seconde de mouvement à l’écran en représente généralement trois dans la simulation. Le tunnel et les tapis des missions de conditionnement sont filmés en temps réel. La vidéo des sept œufs change de vitesse pendant le parcours.</p></details>` : ""}
  <h2>Quelles aides peut-on donner à l’IA ?</h2>
  <p>Quand on compare les trois niveaux, la tâche et les règles de réussite restent les mêmes. À chaque niveau, l’IA conserve les outils du précédent.</p>
  <dl class="levels">
@@ -675,6 +824,10 @@ function route() {
     methode: method,
     videos: key === "tunnel" && clips["ref5-51"]?.src ? () => circuitPage(true)
       : key === "agilite" && clips["ref5-50"]?.src ? circuitPage : home,
+    decouverte: () => {
+      const current = missions.find(m => m.n === +key);
+      return current && discovery.some(([n]) => n === current.n) ? mission(current, true) : home();
+    },
     mission: () => {
       const current = missions.find(m => m.n === +key);
       return current ? mission(current) : home();
@@ -721,6 +874,14 @@ function route() {
   labelCells();
   if (app.querySelector("#list") && history.state?.mission) {
     app.querySelector(`.caption[href="#mission/${history.state.mission}"]`)?.scrollIntoView({block: "center"});
+  } else if (tab === "methode" && key === "cube" && app.querySelector(".demo")) {
+    app.querySelector(".demo").scrollIntoView({block: "start"});
+  } else if (circuit && id && /^\d+$/.test(id)) {
+    const chapter = app.querySelectorAll(".agility-list [data-seek]")[Number(id)];
+    if (chapter) {
+      circuit.currentTime = Number(chapter.dataset.seek);
+      circuit.scrollIntoView({block: "center"});
+    }
   } else scrollTo(0, 0);
 }
 app.addEventListener("click", (e) => {
