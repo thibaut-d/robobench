@@ -278,7 +278,7 @@ function film(key) {
   dialog.scrollTop = 0;
 }
 function cameraNote(n) {
-  if ([52, 53, 54].includes(n)) return "Les deux vues sont réservées au public. Avec les horaires d’arrivée inscrits sur sa fiche, l’IA prépare toutes les prises avant le départ du tapis.";
+  if ([52, 53, 54, 55].includes(n)) return "Les deux vues sont réservées au public. Avec les horaires d’arrivée inscrits sur sa fiche, l’IA prépare toutes les prises avant le départ du tapis.";
   if ([46, 47, 49].includes(n)) return "L’IA peut demander la vue de dessus, en haut à droite. La grande vue et le gros plan de la pince sont réservés au public.";
   if (n === 51) return "L’IA peut regarder devant le robot et demander une image de la caméra près de la pince. La coupe du tunnel et le dessin de la grille sont des aides pour le public. Les parois restent solides.";
   if (n === 50) return "L’IA peut demander les deux vues de droite, à l’avant du robot et près de la pince. La vue extérieure de gauche masque parfois des parois pour vous laisser voir le geste.";
@@ -354,16 +354,16 @@ function rollerDiagram() {
   </figure>`;
 }
 function conveyorNote(m) {
-  if (![52, 53, 54].includes(m.n)) return "";
+  if (![52, 53, 54, 55].includes(m.n)) return "";
   const selection = [52, 54].includes(m.n);
-  const other = ({52: 54, 54: 52})[m.n];
+  const other = ({52: 54, 54: 52, 53: 55, 55: 53})[m.n];
   const rubric = selection
     ? "Une paire vaut 33 points, deux valent 66 et trois valent 100. Les étuis doivent rester en place sur le tapis de sortie. Ils peuvent être posés dans n’importe quel ordre."
-    : `À 16 secondes, chaque étui stable dont le centre est à 5 mm au plus de son repère turquoise rapporte 12,5 points. Le total est arrondi à l’entier inférieur. Cinq étuis centrés donnent 62 points.`;
+    : `À ${m.n === 55 ? 25 : 16} secondes, chaque étui stable dont le centre est à 5 mm au plus de son repère turquoise rapporte 12,5 points. Le total est arrondi à l’entier inférieur. Cinq étuis centrés donnent 62 points.`;
   const partner = missions.find(row => row.n === other);
   const explanation = selection
     ? "Les missions 52 et 54 utilisent les mêmes étuis et le même barème. Le robot le plus rapide peut choisir des étuis qui se suivent de près. Chaque mission est notée séparément."
-    : "L’IA choisit les instants de prise.";
+    : "L’IA choisit les instants de prise. Les deux missions utilisent les mêmes repères et le même barème. Le tapis de sortie avance à 85 mm/s pendant 16 s avec le Delta et à 54,4 mm/s pendant 25 s avec l’UR10e.";
   const link = partner
     ? `<p>${explanation}</p><a class="link" href="#mission/${other}">${selection ? "Même commande" : "Même espacement"} avec ${[53,54].includes(other) ? "le Delta RL4" : "l’UR10e"} →</a>`
     : `<a class="link" href="#mission/${selection ? 53 : 52}">Même lot, autre objectif · ${selection ? "Espacer les huit étuis" : "Choisir six étuis pour former trois paires"} →</a>`;
@@ -386,7 +386,7 @@ function fieldNote(m) {
 function demonstration(m, v) {
   const pace = m.n === 50 ? "Sept trajets à vitesse variable" :
     m.n === 51 ? "En temps réel, en 19 chapitres" :
-    [52, 53, 54].includes(m.n) ? `16 secondes en temps réel, puis 2 secondes de bilan` : "Vidéo accélérée 3 fois";
+    [52, 53, 54, 55].includes(m.n) ? `${m.n === 55 ? 25 : 16} secondes en temps réel, puis 2 secondes de bilan` : "Vidéo accélérée 3 fois";
   return `<button class="preview" data-film="${m.ref}">
       <img src="${esc(v.cover)}" alt="${v.src ? "Lire la démonstration programmée" : "Agrandir l’aperçu"}">
       <span class="play">${line("play", 26)}</span>
@@ -396,12 +396,12 @@ function demonstration(m, v) {
       : "Aperçu de la simulation"}</div>${v.src ? watchGuide(m) + scoreNote(m) : ""}`;
 }
 function missionLimits(m) {
-  const lot = [52, 53, 54].includes(m.n);
+  const lot = [52, 53, 54, 55].includes(m.n);
   const limit = durationLabel(m.seconds);
   const simulation = m.n === 50 ? "45 min" : m.n === 51 ? "20 min" : null;
   const real = `${limit} de temps réel`;
   if (lot) return `<h2>${m.actions} consultations de la fiche au maximum · ${real}</h2>
-    <p>L’IA lit les horaires et peut les relire ${m.actions === 4 ? "trois" : m.actions - 1} fois. Elle envoie son plan en une fois, avant le départ du tapis. Le robot exécute ensuite ce programme en 16 secondes de simulation.</p>`;
+    <p>L’IA lit les horaires et peut les relire ${m.actions === 4 ? "trois" : m.actions - 1} fois. Elle envoie son plan en une fois, avant le départ du tapis. Le robot exécute ensuite ce programme en ${m.n === 55 ? 25 : 16} secondes de simulation.</p>`;
   if (simulation) return `<h2>${simulation} de simulation · ${real} au maximum</h2>
     <p>La simulation se met en pause entre deux commandes. Le chronomètre de l’IA continue de tourner pendant qu’elle réfléchit.${m.n === 50 && clips[m.ref]?.src ? ` La durée du film correspond aux sept trajets à vitesse variable.` : ""}</p>
     <p>Le nombre d’actions est limité à ${fmt(m.actions)}, images et mesures comprises.</p>`;
@@ -431,22 +431,22 @@ function missionRules(n) {
   return "";
 }
 function missionPanel(m, v) {
-  const sheet = v && [52, 53, 54].includes(m.n);
+  const sheet = v && [52, 53, 54, 55].includes(m.n);
   return `<div class="panel mission-panel">
     ${m.difficulty ? `<section class="difficulty"><h2>Qu’est-ce qui rend cette mission difficile ?</h2><p>${esc(m.difficulty)}</p></section>` : ""}
     ${missionRules(m.n)}
     ${m.equipment.includes("inerties estimées") ? "<p>Le simulateur estime l’effort nécessaire pour mettre les pièces du robot en mouvement ou les arrêter.</p>" : ""}
     ${visualAid(m)}
-    ${sheet && m.n === 53 ? `<figure class="lot-sheet">
-      <figcaption>Delta RL4 / Lot de huit étuis rouges</figcaption>
+    ${sheet && [53, 55].includes(m.n) ? `<figure class="lot-sheet">
+      <figcaption>${m.n === 55 ? "UR10e" : "Delta RL4"} / Lot de huit étuis rouges</figcaption>
       <div><img src="assets/lot-${m.n}.png" alt="Heures de passage et positions visées pour les huit étuis"></div>
-    </figure><p>La deuxième ligne indique que le deuxième étui arrive après 1,45 seconde. L’IA choisit quand envoyer la pince le chercher. À 16 secondes, son centre doit être sur le deuxième trait en partant de la droite, à 5 mm près.</p>` : ""}
+    </figure><p>La deuxième ligne indique que le deuxième étui arrive après ${m.n === 55 ? "2,266 secondes" : "1,45 seconde"}. L’IA choisit quand envoyer la pince le chercher. À ${m.n === 55 ? 25 : 16} secondes, son centre doit être sur le deuxième trait en partant de la droite, à 5 mm près.</p>` : ""}
     ${missionLimits(m)}
     <details class="instructions">
       <summary>Voir la consigne exacte envoyée à l’IA</summary>
       <p class="brief">${esc(m.prompt)}</p>
       ${sheet ? `<a class="link" href="assets/lot-${m.n}.png" target="_blank" rel="noopener">Agrandir la fiche originale reçue par l’IA ↗</a>
-        ${m.n === 53 ? "<p>Sur cette fiche, le mot « cartons » désigne les étuis.</p>" : `<img class="original-sheet" src="assets/lot-${m.n}.png" alt="File, couleur et heure de passage de chaque étui">`}` : ""}
+        ${m.n === 53 ? "<p>Sur cette fiche, le mot « cartons » désigne les étuis.</p>" : m.n === 55 ? "" : `<img class="original-sheet" src="assets/lot-${m.n}.png" alt="File, couleur et heure de passage de chaque étui">`}` : ""}
     </details>
   </div>`;
 }
@@ -748,7 +748,7 @@ function method() {
  <p>Le partage du travail change selon la mission. Dans la <a href="#mission/54">mission 54</a>, l’IA choisit les étuis et l’ordre des prises. Le robot sait déjà comment descendre, saisir un étui et le déposer. L’IA doit prévoir quels étuis seront encore à portée lorsque la pince sera libre.</p>
  <h2>Quelles images l’IA reçoit-elle ?</h2>
  <p>Dans la <a href="#mission/2">mission 2</a>, vous voyez une tasse rouge à gauche avant qu’elle apparaisse sur les images du robot. L’IA doit penser à regarder l’autre table. Elle peut demander une photo en hauteur, depuis le mât, ou près de la pince, depuis le poignet.</p>
- <p>Les images disponibles changent selon la mission. Dans les missions 46, 47 et 49, l’IA dispose de la vue de dessus. Dans les missions ${missions.some(m => m.n === 54) ? "52 à 54" : "52 et 53"}, elle reçoit les horaires d’arrivée des étuis et programme les prises avant le départ du tapis.</p>
+ <p>Les images disponibles changent selon la mission. Dans les missions 46, 47 et 49, l’IA dispose de la vue de dessus. Dans les missions ${missions.some(m => m.n === 55) ? "52 à 55" : missions.some(m => m.n === 54) ? "52 à 54" : "52 et 53"}, elle reçoit les horaires d’arrivée des étuis et programme les prises avant le départ du tapis.</p>
  ${hasFilms ? `<p>Le programme de démonstration connaît déjà la scène. Sa vidéo montre qu’on peut réussir la mission. Pour connaître le résultat d’une IA, il faut lui confier les commandes et vérifier son propre essai. ${referenceLink}</p>
  <details class="equipment-list"><summary>Pourquoi la durée du film diffère-t-elle du temps accordé à l’IA ?</summary>
  <p>Pour les films accélérés trois fois, le bouton « Vitesse réelle » ramène les gestes à leur durée dans la simulation. Le temps réel accordé à l’IA comprend aussi sa réflexion. Le compteur du film indique le temps qui passe dans la simulation. Une seconde de mouvement à l’écran en représente généralement trois dans la simulation. Le tunnel et les tapis des missions de conditionnement sont filmés en temps réel. La vidéo des sept œufs change de vitesse pendant le parcours.</p></details>` : ""}
@@ -782,7 +782,7 @@ function method() {
  <details class="equipment-list"><summary>Quels robots et quelles pinces sont utilisés ?</summary>
  <p>Les missions 36 à 45 utilisent un Franka FR3 à sept axes avec une pince Franka Hand. Le bras peut décaler son coude tout en gardant la pince au même point. Les missions 50 et 51 associent ce bras à une base mobile.</p>
  <p>Les missions 46, 47, 49 et 53 utilisent un Delta autonox RL4 avec une pince SCHUNK EGK 25.${missions.some(m => m.n === 54) ? " La mission 54 utilise le même Delta pour reprendre la commande de la mission 52." : ""}</p>
- <p>Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30, 48 et 52. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince dont on peut régler la force de serrage et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises.</p></details>
+ <p>Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30, ${missions.some(m => m.n === 55) ? "48, 52 et 55" : "48 et 52"}. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince dont on peut régler la force de serrage et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises.</p></details>
 </div>`,
   );
 }
