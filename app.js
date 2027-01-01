@@ -384,7 +384,9 @@ function modelPage(key, id) {
     complete(selected) ? "Bilan du parcours complet et détail par mission." : "Essais partiels · aucun score global.",
     `<div class="filters"><select id="config" aria-label="Série">${rows.map((r) => `<option value="${r.id}" ${r === selected ? "selected" : ""}>${agent(r)} · ${esc(r.rubric)} · Aide ${r.level} · ${r.date} · ${r.trials.length} essai${r.trials.length > 1 ? "s" : ""} · Graine ${r.seeds.join(", ")}</option>`).join("")}</select>
  <button class="watch" id="expand">Tout déplier</button></div>${detail(selected)}<p class="muted">Un tiret indique une mesure indisponible. La note graduée par mission apparaît uniquement lorsque le barème la fournit.</p>`,
-    `<a class="back" href="#resultats">${line("back")} Benchmarks par modèle</a>`,
+    benchmarks.length
+      ? `<a class="back" href="#resultats">${line("back")} Benchmarks par modèle</a>`
+      : `<a class="back" href="#missions">${line("back")} Missions</a>`,
   );
 }
 const meters = (value) =>
@@ -465,6 +467,7 @@ function method() {
 }
 function route() {
   if (dialog.open) dialog.close();
+  document.querySelector('nav a[href="#resultats"]').hidden = !benchmarks.length;
   const [tab, key, id] = location.hash.slice(1).split("/");
   const current = { modele: "resultats", resultats: "resultats", methode: "methode" }[tab] || "missions";
   document

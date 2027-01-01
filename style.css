@@ -585,6 +585,7 @@ footer b {
   flex-wrap: wrap;
   margin-bottom: 28px;
 }
+nav a[hidden],
 select[hidden] {
   display: none;
 }
