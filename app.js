@@ -41,6 +41,8 @@ const model = (s) =>
 const agent = (s) =>
   s.agent === "native/codex" ? "Codex" : s.agent === "generic" ? "Boucle générique" : esc(s.agent);
 const pair = (s) => encodeURIComponent(s.model + "~" + s.effort);
+const conveyors = missions.filter(m => [52, 53].includes(m.n));
+const realTime = conveyors.length ? "Le tunnel et les convoyeurs sont filmés" : "Le tunnel est filmé";
 function home() {
   return `<section class="hero"><div class="wrap stage">
   <div class="intro"><div class="kicker"><i></i> Benchmark open source</div>
@@ -203,6 +205,20 @@ function film(key) {
   });
   dialog.showModal();
 }
+function conveyorNote(m) {
+  if (![52, 53].includes(m.n)) return "";
+  const selection = m.n === 52;
+  const explanation = selection
+    ? "Six étuis livrés ne garantissent pas trois paires. Quatre rouges issus de la file A et deux de la file B donnent seulement deux paires. Les lettres du bandeau indiquent la file d’origine."
+    : "Les huit étuis passent dans un ordre imposé. Le bandeau suit les étuis stables et les traits turquoise marquent les centres à atteindre à 16 secondes. Le premier étui est le plus à droite.";
+  const rubric = selection
+    ? "Une paire stable vaut 33 points, deux valent 66 et trois valent 100. L’ordre des déposes sur le tapis de sortie est libre."
+    : "Chaque étui centré à 5 mm au plus de son repère rapporte 12,5 points. Le total est arrondi à l’entier inférieur. Cinq étuis centrés donnent 62 points.";
+  return `<div class="lot-note"><h2>${selection ? "Équilibrer les deux files" : "Former des groupes de 2, 3 et 3"}</h2>
+    <p>${explanation}</p><h2>Barème sur 100</h2><p>${rubric}</p>
+    <p>Les deux vues du film sont destinées au public. Le pilote reçoit la fiche du lot et programme les prises avant le départ. La référence démontre la faisabilité en simulation.</p>
+    <a class="link" href="#mission/${selection ? 53 : 52}">Même lot, autre objectif · ${selection ? "Synchroniser le Delta" : "Choisir les prises de l’UR10e"} →</a></div>`;
+}
 function fieldNote(m) {
   if (!m.field) return "";
   const [question, proof, limit, source, url] = m.field;
@@ -222,9 +238,10 @@ function mission(m) {
     esc(m.goal),
     `<p class="equipment">${esc(m.equipment)}</p><div class="columns"><div>
  ${v ? `<button class="preview" data-film="${m.ref}"><img src="${v.cover}" alt="Afficher la référence"><span class="play">${line("play", 26)}</span></button>` : ""}
- ${v ? `<p class="muted">Référence scriptée · scène connue · ${m.n === 50 ? "v15 · 3 vues · 7 chapitres · vitesse variable" : m.n === 51 ? "V4 · vue en coupe · 19 chapitres · temps réel" : "trois vues à ×3"} · ${time(v.duration)}</p>` : ""}
- ${v && m.n === 35 ? "<p>Le robot suit un plan prédéterminé de 20 pierres. L’IA reste libre de choisir les pierres, leur ordre et leur emplacement.</p>" : ""}${[36, 37, 38].includes(m.n) ? "<p>Le septième axe permet de déplacer le coude sans déplacer la pince. Le juge contrôle aussi le retour. Les marges mesurées dépendent des formes de collision du simulateur.</p>" : ""}${m.n >= 39 && m.n <= 42 ? "<p>Le juge vérifie les contacts des deux doigts et la sortie de toute la pièce. La vue extérieure du film rend certaines parois transparentes. Le pilote dispose des images originales du mât et du poignet.</p>" : ""}${m.n === 42 ? "<p>Le bloc simulé reste rigide. La limite d’effort est un seuil expérimental.</p>" : ""}${[43,44,45].includes(m.n) ? "<p>La coque simulée reste rigide. Le juge détecte un dommage si un doigt dépasse 10 N pendant 20 ms de suite ou si la vitesse normale d’impact dépasse 0,8 m/s. Ces seuils expérimentaux ne prédisent pas la rupture d’une coquille réelle.</p>" : ""}${m.n === 50 ? "<h2>Barème sur 100</h2><p>Chaque dépose valide rapporte 14 points. Réunir les sept œufs ajoute 2 points. Le robot dispose de 45 minutes simulées. Les seuils de fragilité sont expérimentaux.</p>" : ""}${fieldNote(m)}</div>
+ ${v ? `<p class="muted">Référence scriptée · scène connue · ${m.n === 50 ? "v15 · 3 vues · 7 chapitres · vitesse variable" : m.n === 51 ? "V4 · vue en coupe · 19 chapitres · temps réel" : [52, 53].includes(m.n) ? "2 vues · 16 s en temps réel et 2 s de bilan" : "trois vues à ×3"} · ${time(v.duration)}</p>` : ""}
+ ${v && m.n === 35 ? "<p>Le robot suit un plan prédéterminé de 20 pierres. L’IA reste libre de choisir les pierres, leur ordre et leur emplacement.</p>" : ""}${[36, 37, 38].includes(m.n) ? "<p>Le septième axe permet de déplacer le coude sans déplacer la pince. Le juge contrôle aussi le retour. Les marges mesurées dépendent des formes de collision du simulateur.</p>" : ""}${m.n >= 39 && m.n <= 42 ? "<p>Le juge vérifie les contacts des deux doigts et la sortie de toute la pièce. La vue extérieure du film rend certaines parois transparentes. Le pilote dispose des images originales du mât et du poignet.</p>" : ""}${m.n === 42 ? "<p>Le bloc simulé reste rigide. La limite d’effort est un seuil expérimental.</p>" : ""}${[43,44,45].includes(m.n) ? "<p>La coque simulée reste rigide. Le juge détecte un dommage si un doigt dépasse 10 N pendant 20 ms de suite ou si la vitesse normale d’impact dépasse 0,8 m/s. Ces seuils expérimentaux ne prédisent pas la rupture d’une coquille réelle.</p>" : ""}${m.n === 50 ? "<h2>Barème sur 100</h2><p>Chaque dépose valide rapporte 14 points. Réunir les sept œufs ajoute 2 points. Le robot dispose de 45 minutes simulées. Les seuils de fragilité sont expérimentaux.</p>" : ""}${conveyorNote(m)}${fieldNote(m)}</div>
  <div class="panel"><div class="category">Consigne reçue par l’agent</div><p class="brief">${esc(m.prompt)}</p>
+ ${v && [52, 53].includes(m.n) ? `<a href="assets/lot-${m.n}.png" target="_blank" rel="noopener"><img style="width:100%" src="assets/lot-${m.n}.png" alt="Agrandir la fiche du lot reçue par le pilote"></a>` : ""}
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
  <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${m.n === 50 ? "12 h" : m.n === 51 ? "3 h" : time(m.seconds)}</b> durée limite</span></div></div></div>
  <div class="heading"><h2>Résultats des modèles</h2></div>
@@ -440,7 +457,7 @@ function method() {
   return page(
     "Méthodologie",
     "RoboOnTask mesure les décisions d’un modèle multimodal aux commandes d’un robot simulé.",
-    `<div class="prose"><h2>Qui pilote quoi ?</h2><p>Le modèle choisit ses actions à partir des caméras du mât et du poignet. Les missions 36 à 45 utilisent le Franka FR3 à sept axes avec la pince Franka Hand. Le modèle peut décaler le coude tout en maintenant la pince au même point. Les missions 50 et 51 associent le FR3 à une base mobile. Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30 et la 48. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince expérimentale à effort régulé et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises. Un juge indépendant mesure le résultat.</p>
+    `<div class="prose"><h2>Qui pilote quoi ?</h2><p>Le modèle choisit ses actions à partir des caméras du mât et du poignet. Les missions 36 à 45 utilisent le Franka FR3 à sept axes avec la pince Franka Hand. Le modèle peut décaler le coude tout en maintenant la pince au même point. Les missions ${missions.filter(m => [46, 47, 49, 53].includes(m.n)).map(m => m.n).join(", ")} utilisent un Delta autonox RL4 avec une pince SCHUNK EGK 25. Les missions 50 et 51 associent le FR3 à une base mobile. Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30 et la 48. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince expérimentale à effort régulé et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises. Un juge indépendant mesure le résultat.</p>
  <p>Les films de référence montrent un contrôleur qui connaît la scène. Ils servent à vérifier la faisabilité des missions et ne mesurent pas les performances d’un modèle.</p>
  <h2>Trois niveaux d’assistance</h2>
  <p>Que gagne un modèle quand le robot l’aide à mesurer son environnement ? Pour le savoir, on conserve la mission, les commandes et les critères de réussite. Chaque niveau ajoute des outils au précédent. L’effort de raisonnement du modèle se règle séparément.</p>
@@ -460,8 +477,8 @@ function method() {
  <h2>Lire les résultats</h2><p>Le catalogue réunit ${missions.length} missions. Les missions 10, 24 et 28 ont été raccourcies. Leurs anciens scores ne sont pas comparables. Sur ces trois missions, une réussite rapporte 100 points et une réalisation incomplète en rapporte au plus 95. Les résultats des anciennes versions restent séparés du parcours actuel.</p>
  <p>Le verdict strict indique si toutes les exigences sont remplies. La note par mission mesure la progression et les pénalités. Le temps, le nombre de commandes et le coût disponible sont présentés séparément. Seules les séries complètes donnent lieu à un score global et à un radar.</p>
  <p>Les essais Codex incluent son orchestration. La boucle générique est évaluée séparément. Un essai par mission sur une scène fixe ne mesure ni la variabilité du modèle ni sa généralisation.</p>
- <h2>Revoir un essai</h2><p>À gauche, la vue extérieure montre le robot dans la scène. À droite, les caméras du mât et du poignet montrent le même instant. Seules les deux caméras embarquées sont accessibles aux agents.</p>
- ${fullSet ? `<p>${referenceLink} couvrent le parcours complet, graine 42. Le tunnel se déroule en temps réel et le circuit des sept œufs à vitesse variable. Pour les autres films, une seconde de mouvement à l’écran représente trois secondes de simulation. Le compteur affiche le temps simulé. Une courte pause au début et à la fin permet de lire la consigne et le résultat.</p>` : ""}
+ <h2>Revoir un essai</h2><p>À gauche, la vue extérieure montre le robot dans la scène. À droite, les caméras du mât et du poignet montrent le même instant.${conveyors.length ? " Pour les convoyeurs à deux files, le pilote reçoit uniquement la fiche du lot et la consigne." : ""}</p>
+ ${fullSet ? `<p>${referenceLink} couvrent le parcours complet, graine 42. ${realTime} en temps réel et le circuit des sept œufs à vitesse variable. Pour les autres films, une seconde de mouvement à l’écran représente trois secondes de simulation. Le compteur affiche le temps simulé. Une courte pause au début et à la fin permet de lire la consigne et le résultat.</p>` : ""}
 </div>`,
   );
 }
