@@ -2,7 +2,7 @@
 const { missions, series, clips } = DATA;
 const stills = Object.values(clips).every((v) => !v.src);
 const fullSet = missions.every((m) => clips[m.ref]?.src);
-const referenceLink = `<a class="movie-link" href="#videos/references">Les ${missions.length} références</a>`;
+const referenceLink = `<a class="movie-link" href="#missions">Les ${missions.length} références</a>`;
 const app = document.querySelector("#app"),
   dialog = document.querySelector("dialog"),
   player = document.querySelector("#player");
@@ -41,32 +41,11 @@ const model = (s) =>
 const agent = (s) =>
   s.agent === "native/codex" ? "Codex" : s.agent === "generic" ? "Boucle générique" : esc(s.agent);
 const pair = (s) => encodeURIComponent(s.model + "~" + s.effort);
-const homeStats = [
-  [missions.length, "missions", "box"],
-  [new Set(missions.map(m => m.chapter)).size, "chapitres", "chip"],
-  [Object.keys(clips).length, stills ? "aperçus" : "vidéos", "film"],
-];
-function highlights() {
-  const films = missions.filter(m => clips[m.ref]?.chapters?.length && clips[m.ref].src);
-  if (!films.length) return "";
-  return `<section class="wrap block">
-    <div class="heading"><h2>Parcours en vidéo</h2><a href="#videos/references">Toutes les vidéos ${line("right")}</a></div>
-    <div class="spotlights">${films.reverse().map(m => {
-      const v = clips[m.ref];
-      return `<article><button data-film="${m.ref}" aria-label="Voir le film · ${esc(m.title)}">
-        <img src="${esc(v.cover)}" alt=""><span class="play">${line("play", 20)}</span></button>
-        <div><div class="category">M${pad(m.n)} · ${v.chapters.length} chapitres · ${time(v.duration)}</div>
-        <h3><a href="#mission/${m.n}">${esc(m.title)} ${line("right", 17)}</a></h3><p>${esc(m.goal)}</p></div></article>`;
-    }).join("")}</div></section>`;
-}
 function home() {
   return `<section class="hero"><div class="wrap stage">
-  <div class="intro"><div class="kicker"><i></i> Benchmark de robotique · Open source</div>
-  <h1>Robo<em>On</em>Task</h1>
-  <p>Une IA peut-elle ranger une chambre, récolter des fruits ou bâtir un mur à partir de ce que voit un robot ?</p>
-  <div class="actions"><a class="btn primary" href="#missions">Explorer les missions ${line("right")}</a>
-  <a class="btn outline" href="#videos/references">${line("play")} Voir les vidéos</a></div>
-  <div class="stats">${homeStats.map(([v, u, k]) => `<span>${line(k, 19)}<b>${v}</b> ${u}</span>`).join("")}</div></div>
+  <div class="intro"><div class="kicker"><i></i> Benchmark open source</div>
+  <h1>${missions.length} missions de robotique</h1>
+  <p>${stills ? "Explorez les simulations." : "Lancez une vidéo pour voir la solution de référence."} Ouvrez la fiche d’une mission pour consulter sa consigne et les résultats des modèles.</p></div>
   <div class="studio"><div class="ground"></div><div class="ring"></div><div class="ring outer"></div>
   ${
     DATA.robot
@@ -76,14 +55,7 @@ function home() {
       : '<div class="empty">UR10e · Robotiq 2F-85</div>'
   }</div>
   </div></section>
-  ${highlights()}
-  <section class="wrap block">
-   <div class="heading"><h2>Situations de terrain</h2><a href="#missions">Toutes les missions ${line("right")}</a></div>
-   <p class="muted">Les démonstrations sont pilotées par un programme qui connaît la scène. Elles montrent ce que le robot peut faire en simulation.</p>
-   <div class="grid featured">${missions.filter(m => m.field).map(card).join("")}</div>
-  </section>
-  ${series.length ? `<section class="wrap block lower"><div class="heading"><h2>Derniers essais</h2><a href="#resultats">Tous les résultats ${line("right")}</a></div>
-    ${table([...series].reverse().slice(0, 3))}</section>` : ""}`;
+  <div class="wrap block catalog">${catalog()}</div>`;
 }
 function turn() {
   const robot = document.querySelector("#robot");
@@ -110,41 +82,40 @@ function turn() {
   document.querySelector(".rotate").onclick = () => show(frame + 1);
 }
 function card(m) {
-  const key = m.ref,
-    v = clips[key];
-  return `<article class="card">
-   <a href="#mission/${m.n}"><div class="thumb">${v ? `<img loading="lazy" src="${v.cover}" alt="">` : ""}<span class="num">M${pad(m.n)}</span></div>
-   <div class="caption"><div class="category">${esc(m.category)}</div><h3>${esc(m.title)}</h3>${m.field ? `<p class="question">${esc(m.field[0])}</p>` : ""}</div></a>
-   ${v ? `<button class="play" data-film="${key}" aria-label="Voir la scène ${esc(m.title)}">${line("play", 18)}</button>` : ""}</article>`;
+  const v = clips[m.ref];
+  const title = esc(m.title);
+  const preview = v ? `<button class="thumb" data-film="${m.ref}" aria-label="${v.src ? "Lire la vidéo de référence" : "Voir l’aperçu"} · ${title}">
+    <img loading="lazy" src="${esc(v.cover)}" alt=""><span class="num">M${pad(m.n)}</span>
+    ${v.src ? `<span class="duration">${Math.floor(Math.round(v.duration) / 60)}:${pad(Math.round(v.duration) % 60)}</span>` : ""}
+    <span class="play">${line("play", 18)}</span></button>` : "";
+  return `<article class="card">${preview}
+    <a class="caption" href="#mission/${m.n}"><div class="category">${v ? "" : "M"+pad(m.n)+" · "}${esc(m.category)}</div>
+    <h3>${title} ${line("right", 16)}</h3></a></article>`;
 }
 function page(title, desc, body, back = "") {
   return `<section class="wrap page">${back}<h1>${title}</h1><p class="desc">${desc}</p>${body}</section>`;
 }
 function catalog() {
   const cats = ["Toutes", ...new Set(missions.map((m) => m.category))];
-  return page(
-    "Les missions",
-    fullSet
-      ? `Sept chapitres, des premiers repérages aux constructions en équilibre. Le tunnel est filmé en temps réel, le circuit mobile à vitesse variable et les autres missions à ×3. ${referenceLink}`
-      : "Parcourez les missions par catégorie ou recherchez un exercice.",
-    `<div class="filters"><label>${line("search")}<input id="search" type="search" aria-label="Rechercher une mission" placeholder="Rechercher une mission"></label>
+  return `<div class="filters"><label>${line("search")}<input id="search" type="search" aria-label="Rechercher une mission" placeholder="Rechercher une mission"></label>
  <select id="category" aria-label="Catégorie">${cats.map((c) => `<option value="${c}">${c === "Toutes" ? "Toutes les catégories" : c}</option>`).join("")}</select>
  <select id="chapter" aria-label="Chapitre"><option value="">Tous les chapitres</option>${chapters().map(([n, name]) => `<option value="${n}">${n} · ${esc(name)}</option>`).join("")}</select>
- <span id="count" aria-live="polite"></span></div><div id="list"></div>`,
-  );
+ <span id="count" aria-live="polite"></span></div><div id="list"></div>`;
 }
 function chapters() {
   return [...new Map(missions.map(m => [m.chapter, m.chapterTitle]))].sort(([a],[b]) => a-b);
 }
+const filters = {search: "", category: "Toutes", chapter: ""};
 function filter() {
   const fold = (s) =>
     s
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
-  const q = fold(document.querySelector("#search").value),
+  const q = fold(document.querySelector("#search").value.trim()),
     c = document.querySelector("#category").value,
     chapter = document.querySelector("#chapter").value;
+  for (const id of Object.keys(filters)) filters[id] = document.getElementById(id).value;
   const found = missions.filter(
     (m) =>
       (!chapter || String(m.chapter) === chapter) && (c === "Toutes" || c === m.category) &&
@@ -156,17 +127,6 @@ function filter() {
       const group = found.filter(m => m.chapter === n);
       return group.length ? `<section class="chapter"><h2><span>${pad(n)}</span>${esc(title)}</h2><div class="grid">${group.map(card).join("")}</div></section>` : "";
     }).join("") || '<p class="empty">Aucune mission trouvée.</p>';
-}
-function library() {
-  return page(
-    stills ? "Galerie" : "Vidéos de référence",
-    "Le contrôleur de référence connaît la scène. La vue en coupe du tunnel suit le coude en temps réel. Le circuit des sept œufs se déroule à vitesse variable. Les autres films sont accélérés ×3.",
-    `<div class="grid" id="movies">${missions.filter(m => clips[m.ref]).map(m => {
-      const v = clips[m.ref];
-      return `<button class="card" data-film="${m.ref}"><div class="thumb"><img loading="lazy" src="${v.cover}" alt=""><span class="num">M${pad(m.n)}</span><span class="play">${line("play",18)}</span></div>
-      <div class="caption"><div class="category">${esc(m.category)}${v.src ? " · " + time(v.duration) : ""}</div><h3>${esc(m.title)}</h3></div></button>`;
-    }).join("")}</div>`,
-  );
 }
 function circuitPage(tunnel = false) {
   const number = tunnel ? 51 : 50;
@@ -187,7 +147,7 @@ function circuitPage(tunnel = false) {
       <div class="agility-list" role="group" aria-label="Chapitres de la mission">${marks}</div>
     </div>
     <p class="desc">${tunnel ? "Le repère turquoise suit le coude. Pour la prise au sol, le FR3 décale son coude de 28 cm vers la droite. La caméra de la pince montre le cube entre les doigts. Pour saisir le cube du haut, il déporte son coude de 18 cm vers la gauche sous le renfort rouge. La coupe masque une partie du tunnel à l’image. Les parois restent solides dans la simulation MuJoCo." : "Le contrôleur de référence connaît la scène. À droite, les caméras avant et du poignet montrent ce que le robot peut observer. Seule la vue extérieure à gauche masque parfois des parois. Elles restent solides dans MuJoCo. La simulation contrôle les contacts et les déposes avec des œufs rigides. Les seuils de fragilité restent expérimentaux."}</p>`,
-    `<a class="back" href="#videos/references">${line("back")} Vidéothèque</a><div class="category"><a href="#mission/${number}">Mission ${number} · FR3 mobile · Référence ${tunnel ? "V4" : "v15"}</a></div>`
+    `<a class="back" href="#missions">${line("back")} Toutes les missions</a><div class="category"><a href="#mission/${number}">Mission ${number} · FR3 mobile · Référence ${tunnel ? "V4" : "v15"}</a></div>`
   );
 }
 function bindCircuit(video) {
@@ -215,6 +175,7 @@ function bindCircuit(video) {
 }
 function filmTitle(key) {
   const m = missions.find(m => m.ref === key);
+  if (!m) return "Essai du modèle";
   return `M${pad(m.n)} · ${esc(m.title)} · ${esc(clips[key].label)}`;
 }
 function film(key) {
@@ -266,7 +227,8 @@ function mission(m) {
  <div class="panel"><div class="category">Consigne reçue par l’agent</div><p class="brief">${esc(m.prompt)}</p>
  ${m.n === 22 && DATA.coffee ? '<img class="coffee" alt="Disposition cible du café" src="assets/coffee.png">' : ""}
  <div class="facts"><span><b>${m.actions}</b> actions maximum</span><span><b>${m.n === 50 ? "12 h" : m.n === 51 ? "3 h" : time(m.seconds)}</b> durée limite</span></div></div></div>
- ${runs.length ? `<div class="heading"><h2>Essais IA</h2></div>${table(runs, m.n)}` : ""}
+ <div class="heading"><h2>Résultats des modèles</h2></div>
+ ${runs.length ? table(runs, m.n) : '<p class="muted">Aucun essai IA publié pour cette mission.</p>'}
  <div class="heading">${previous ? `<a href="#mission/${previous.n}">${line("back")} Mission précédente</a>` : "<span></span>"}
  ${next ? `<a href="#mission/${next.n}">Mission suivante ${line("right")}</a>` : ""}</div>`,
     `<a class="back" href="#missions">${line("back")} Missions</a><div class="category">M${pad(m.n)} · ${esc(m.category)} · ${esc(m.chapterTitle)}</div>`,
@@ -286,12 +248,6 @@ function movieLink(t, compact = false) {
   const caption = compact ? "Voir le film" : `M${pad(t.n)} · ${title}`;
   return `<a class="movie-link" href="${clip.src}" data-film="${t.video}" aria-label="Lire la vidéo de l’essai · ${title}">${line("play", 15)}<span>${caption}</span>${compact ? "" : badge(t)}</a>`;
 }
-function movieRow(s) {
-  const links = s.trials.map((t) => movieLink(t)).join("");
-  return links
-    ? `<tr class="movie-row"><td colspan="8"><div class="movie-links">${links}</div></td></tr>`
-    : "";
-}
 function table(rows, n) {
   const row = (
     s,
@@ -303,7 +259,7 @@ function table(rows, n) {
      ? `<td>${badge(t)}</td><td>${fmt(t.points)}</td><td>${movieLink(t, true) || (t.video ? `<button class="watch" data-film="${t.video}">Aperçu</button>` : "—")}</td>`
      : `<td>${s.scored} / ${s.expected}</td><td>${s.successes} / ${s.scored}</td><td class="score">${fmt(s.score)}</td>`
  }</tr>`;
-  return `<div class="scroll"><table><thead><tr><th>Modèle</th><th>Barème</th><th>Réflexion</th><th>Aide</th><th>Graine</th>${n ? "<th>Verdict</th><th>Note / 100</th><th>Film</th>" : "<th>Évalués</th><th>Succès</th><th>Score / 100</th>"}</tr></thead>
+  return `<div class="scroll"><table><thead><tr><th>Modèle</th><th>Barème</th><th>Raisonnement</th><th>Aide</th><th>Graine</th>${n ? "<th>Verdict</th><th>Note / 100</th><th>Film</th>" : "<th>Évalués</th><th>Succès</th><th>Score / 100</th>"}</tr></thead>
  <tbody>${rows
    .map((s) =>
      n
@@ -311,36 +267,37 @@ function table(rows, n) {
            .filter((t) => t.n === n && (!t.title || t.title === missions.find(m => m.n === n)?.title))
            .map((t) => row(s, t))
            .join("")
-       : row(s) + movieRow(s),
+       : row(s),
    )
    .join("")}</tbody></table></div>`;
 }
+// The archive validates the protocol and seed. Match the displayed catalog as well.
+function complete(s) {
+  if (s.local || !Number.isFinite(s.score) || s.scored !== missions.length || s.expected !== missions.length ||
+      s.trials.length !== missions.length) return false;
+  const byNumber = new Map(s.trials.map(t => [t.n, t]));
+  return missions.every(m => {
+    const t = byNumber.get(m.n);
+    return t?.success != null && t.points != null && (!t.title || t.title === m.title);
+  });
+}
+const benchmarks = series.filter(complete);
 function results() {
-  if (!series.length) return page("Résultats", "Aucune série IA publiée pour le parcours actuel.",
-    `<div class="panel"><h2>Explorer les missions</h2><p>Le contrôleur de référence sert à vérifier la faisabilité des tâches. Les vidéos présentent ses démonstrations.</p><div class="actions"><a class="btn primary" href="#missions">Voir les missions ${line("right")}</a><a class="btn outline" href="#methode">Comprendre les mesures</a></div></div>`);
-  const select = (name, id, choices) =>
-    `<select id="${id}" aria-label="${name}"><option value="">${name}</option>${choices.map(([v, k]) => `<option value="${esc(v)}">${esc(k)}</option>`).join("")}</select>`;
-  return page(
-    "Résultats",
-    "Les scores sont comparables à barème, assistance et orchestration identiques. Sélectionnez un modèle pour ouvrir ses essais.",
-    `<div class="filters">${select("Tous les modèles", "which", [...new Map(series.map((s) => [s.model, model(s)]))])}
- ${select(
-   "Tous les barèmes",
-   "rubric",
-   [...new Set(series.map((s) => s.rubric))].map((x) => [x, x]),
- )}
- ${select(
-   "Toutes les assistances",
-   "level",
-   ["A", "B", "C"].map((x) => [x, "Niveau " + x]),
- )}
- ${select(
-   "Tous les efforts",
-   "effort",
-   ["low", "medium", "high", "unknown"].map((x) => [x, effort(x)]),
- )}${!series.some(s => s.trials.some(t => t.video)) ? "" : `<button id="withFilms" aria-pressed="${location.hash === "#resultats/videos"}" class="movie-link">${line("play", 14)} Séries avec vidéo</button>`}</div>
- <div id="results"></div><p class="muted">Les séries incomplètes restent hors classement.</p>`,
-  );
+  const title = "Benchmarks par modèle";
+  if (!benchmarks.length) return page(title, "Aucun benchmark complet publié pour ce parcours.",
+    `<div class="panel"><h2>Comment lire les résultats ?</h2>
+    <p>Chaque bilan porte sur un modèle et un niveau de raisonnement. Il regroupe les résultats des ${missions.length} missions à conditions identiques. Les essais partiels restent consultables sur les fiches des missions dès leur publication.</p>
+    <div class="actions"><a class="btn primary" href="#missions">Parcourir les missions ${line("right")}</a><a class="btn outline" href="#methode">Méthodologie</a></div></div>`);
+  const select = (name, id, label) => {
+    const values = [...new Set(benchmarks.map(s => s[id]))];
+    return `<select id="${id}" aria-label="${name}"><option value="">${name}</option>${values.map(v => `<option value="${esc(v)}">${label(v)}</option>`).join("")}</select>`;
+  };
+  return page(title, "Sélectionnez un modèle et son niveau de raisonnement. Comparez les séries à barème, assistance et orchestration identiques.",
+    `<div class="filters">${select("Tous les modèles", "model", esc)}
+    ${select("Tous les niveaux de raisonnement", "effort", effort)}
+    ${select("Toutes les assistances", "level", v => "Aide " + esc(v))}
+    ${select("Tous les barèmes", "rubric", esc)}</div>
+    <div id="results"></div>`);
 }
 function labelCells() {
   for (const table of app.querySelectorAll("table")) {
@@ -351,24 +308,17 @@ function labelCells() {
   }
 }
 function filterResults() {
-  const withFilms = document.querySelector("#withFilms")?.getAttribute("aria-pressed") === "true";
-  const rows = series.filter(
-    (s) =>
-      (!withFilms || s.trials.some((t) => clips[t.video]?.src)) &&
-      ["which", "rubric", "level", "effort"].every((id) => {
-        const v = document.getElementById(id).value;
-        return !v || s[id === "which" ? "model" : id] === v;
-      }),
-  );
-  document.querySelector("#results").innerHTML =
-      ["Séries complètes", "Séries partielles"]
-        .map((title, i) => {
-          const r = rows.filter((s) => (i ? s.score == null : s.score != null)).reverse();
-          return r.length
-            ? `<div class="heading"><h2>${title}</h2><span>${r.length} série${r.length > 1 ? "s" : ""}</span></div>${table(r)}`
-            : "";
-        })
-        .join("") || '<p class="empty">Aucune série pour ces filtres.</p>';
+  const groups = new Map();
+  for (const s of [...benchmarks].sort((a,b) => b.date.localeCompare(a.date))) {
+    if (![...app.querySelectorAll(".filters select")].every(el => !el.value || el.value === s[el.id])) continue;
+    if (!groups.has(pair(s))) groups.set(pair(s), []);
+    groups.get(pair(s)).push(s);
+  }
+  document.querySelector("#results").innerHTML = [...groups.values()].map(rows => {
+    const s = rows[0];
+    return `<section class="benchmark"><h2><a href="#modele/${pair(s)}">${model(s)} · Raisonnement ${effort(s.effort).toLowerCase()} ${line("right")}</a></h2>
+    ${table(rows)}</section>`;
+  }).join("") || '<p class="empty">Aucun benchmark pour ces filtres.</p>';
 }
 function radar(axes) {
   const labels = Object.keys(axes),
@@ -397,25 +347,44 @@ function trial(t) {
   ];
   return `<details class="trial"><summary><span class="num">M${pad(t.n)}</span><b>${title}</b>${badge(t)}<strong>${t.points == null ? "" : fmt(t.points) + " / 100"}</strong></summary>
  <div class="inside">${v ? `<button class="preview" data-film="${t.video}"><img loading="lazy" src="${v.cover}" alt="Afficher l’essai"><span class="play">${line("play", 22)}</span></button>` : ""}
- <div><p>Graine ${t.seed} · ${esc({ finished: "Réponse soumise", budget: "Budget épuisé", abandoned: "Abandon", interrupted: "Interruption" }[t.status] || t.status)} · ${movieLink(t, true) || (v ? "Aperçu" : "Film indisponible")}</p>
+ <div><a class="link" href="#mission/${t.n}">Fiche et vidéo de référence ${line("right", 14)}</a><p>Graine ${t.seed} · ${esc({ finished: "Réponse soumise", budget: "Budget épuisé", abandoned: "Abandon", interrupted: "Interruption" }[t.status] || t.status)} · ${movieLink(t, true) || (v ? "Aperçu" : "Film indisponible")}</p>
  ${t.note ? `<p>${esc(t.note)}</p>` : ""}<div class="facts">${info.map(([k, x]) => `<span><b>${x}</b>${k}</span>`).join("")}</div></div></div></details>`;
+}
+function chapterSummary(s) {
+  const passed = new Set(s.trials.filter(t => t.success).map(t => t.n));
+  const stats = chapters().map(([n, title]) => {
+    const group = missions.filter(m => m.chapter === n);
+    const count = group.filter(m => passed.has(m.n)).length;
+    return {title, count, total: group.length, rate: count / group.length};
+  });
+  const ordered = [...stats].sort((a,b) => b.rate - a.rate);
+  const describe = row => `« ${esc(row.title)} » (${row.count}/${row.total})`;
+  const best = ordered[0], last = ordered.at(-1);
+  const summary = best.rate === last.rate ? "" :
+    `<p>Sur cette série, le taux de réussite est le plus élevé dans ${ordered.filter(r => r.rate === best.rate).map(describe).join(", ")} et le plus faible dans ${ordered.filter(r => r.rate === last.rate).map(describe).join(", ")}.</p>`;
+  return `<h3>Réussites par chapitre</h3>${summary}<div class="breakdown">${stats.map(({title, count, total}) => {
+    return `<div><span>${esc(title)}</span><b>${count} / ${total}</b>
+      <progress aria-label="${esc(title)}" value="${count}" max="${total}"></progress></div>`;
+  }).join("")}</div>`;
 }
 function detail(s) {
   return `<section class="panel series" id="s-${s.id}"><div class="category">${esc(s.rubric)} · ${s.date} · ${agent(s)} · Aide ${s.level} · Graine ${s.seeds.join(", ")}</div>
- <h2>${s.score == null ? "Série partielle" : fmt(s.score) + " / 100"}</h2><p>${s.successes} réussite${s.successes > 1 ? "s" : ""} sur ${s.scored} verdict${s.scored > 1 ? "s" : ""} · ${s.expected} essais prévus ${s.local ? "· Série pilote" : ""}</p>
- ${s.score != null ? radar(s.axes) : ""}${s.trials.map(trial).join("")}</section>`;
+ <h2>${!complete(s) ? "Série partielle" : fmt(s.score) + " / 100"}</h2><p>${s.successes} réussite${s.successes > 1 ? "s" : ""} sur ${s.scored} verdict${s.scored > 1 ? "s" : ""} · ${s.expected} essais prévus ${s.local ? "· Série pilote" : ""}</p>
+ ${complete(s) ? chapterSummary(s) + (Object.keys(s.axes || {}).length ? radar(s.axes) : "") : ""}<h3>Détail par mission</h3>${s.trials.map(trial).join("")}</section>`;
 }
 function modelPage(key, id) {
-  const rows = series.filter((s) => pair(s) === key).reverse(),
+  const partial = id && series.find(s => s.id === id && pair(s) === key && !complete(s));
+  const rows = partial ? [partial] : benchmarks.filter(s => pair(s) === key)
+      .sort((a,b) => b.date.localeCompare(a.date)),
     s = rows[0];
   if (!s) return results();
   const selected = rows.find((x) => x.id === id) || s;
   return page(
-    model(s) + " · " + effort(s.effort),
-    esc(s.model) + " · Effort de raisonnement demandé",
-    `<div class="filters"><select id="config" aria-label="Série">${rows.map((r) => `<option value="${r.id}" ${r === selected ? "selected" : ""}>${r.rubric} · Aide ${r.level} · ${r.date} · ${r.trials.length} essai${r.trials.length > 1 ? "s" : ""} · Graine ${r.seeds.join(", ")}</option>`).join("")}</select>
+    model(s) + " · Raisonnement " + effort(s.effort).toLowerCase(),
+    complete(selected) ? "Bilan du parcours complet et détail par mission." : "Essais partiels · aucun score global.",
+    `<div class="filters"><select id="config" aria-label="Série">${rows.map((r) => `<option value="${r.id}" ${r === selected ? "selected" : ""}>${agent(r)} · ${esc(r.rubric)} · Aide ${r.level} · ${r.date} · ${r.trials.length} essai${r.trials.length > 1 ? "s" : ""} · Graine ${r.seeds.join(", ")}</option>`).join("")}</select>
  <button class="watch" id="expand">Tout déplier</button></div>${detail(selected)}<p class="muted">Un tiret indique une mesure indisponible. La note graduée par mission apparaît uniquement lorsque le barème la fournit.</p>`,
-    `<a class="back" href="#resultats">${line("back")} Tous les résultats</a>`,
+    `<a class="back" href="#resultats">${line("back")} Benchmarks par modèle</a>`,
   );
 }
 const meters = (value) =>
@@ -497,7 +466,7 @@ function method() {
 function route() {
   if (dialog.open) dialog.close();
   const [tab, key, id] = location.hash.slice(1).split("/");
-  const current = { mission: "missions", modele: "resultats" }[tab] || tab || "accueil";
+  const current = { modele: "resultats", resultats: "resultats", methode: "methode" }[tab] || "missions";
   document
     .querySelectorAll("nav a")
     .forEach((a) =>
@@ -506,14 +475,14 @@ function route() {
         : a.removeAttribute("aria-current"),
     );
   const pages = {
-    missions: catalog,
+    missions: home,
     resultats: results,
     methode: method,
     videos: key === "tunnel" && clips["ref5-51"]?.src ? () => circuitPage(true)
-      : key === "agilite" && clips["ref5-50"]?.src ? circuitPage : library,
+      : key === "agilite" && clips["ref5-50"]?.src ? circuitPage : home,
     mission: () => {
       const current = missions.find(m => m.n === +key);
-      return current ? mission(current) : catalog();
+      return current ? mission(current) : home();
     },
     modele: () => modelPage(key, id),
   };
@@ -526,26 +495,16 @@ function route() {
       .querySelectorAll("[data-sample]")
       .forEach((b) => (b.onclick = () => showSample(Number(b.dataset.sample))));
   }
-  document.title =
-    app.querySelector("h1").textContent.replace(/\.$/, "") +
-    (current === "accueil" ? " · Robotique expérimentale" : " · RoboOnTask");
+  document.title = app.querySelector("h1").textContent + " · RoboOnTask";
   turn();
   if (document.querySelector("#list")) {
+    for (const [id, value] of Object.entries(filters)) document.getElementById(id).value = value;
     document.querySelector("#search").oninput = filter;
     document.querySelector("#category").onchange = filter;
     document.querySelector("#chapter").onchange = filter;
     filter();
   }
   if (document.querySelector("#results")) {
-    const filmFilter = document.querySelector("#withFilms");
-    if (filmFilter)
-      filmFilter.onclick = () => {
-        const enabled = filmFilter.getAttribute("aria-pressed") !== "true";
-        filmFilter.setAttribute("aria-pressed", String(enabled));
-        history.replaceState(null, "", enabled ? "#resultats/videos" : "#resultats");
-        filterResults();
-        labelCells();
-      };
     app.querySelectorAll("select").forEach(
       (x) =>
         (x.onchange = () => {
@@ -565,9 +524,15 @@ function route() {
     };
   }
   labelCells();
-  scrollTo(0, 0);
+  if (app.querySelector("#list") && history.state?.mission) {
+    app.querySelector(`.caption[href="#mission/${history.state.mission}"]`)?.scrollIntoView({block: "center"});
+  } else scrollTo(0, 0);
 }
 app.addEventListener("click", (e) => {
+  const card = e.target.closest(".card");
+  if (card && app.querySelector("#list") && card.querySelector("a")) {
+    history.replaceState({mission: Number(card.querySelector("a").hash.split("/")[1])}, "");
+  }
   const k = e.target.closest("[data-film]");
   if (!k || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
