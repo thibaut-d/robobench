@@ -46,13 +46,6 @@ const model = (s) =>
 const agent = (s) =>
   s.agent === "native/codex" ? "Codex" : s.agent === "generic" ? "Boucle générique" : esc(s.agent);
 const pair = (s) => encodeURIComponent(s.model + "~" + s.effort);
-const discovery = [
-  [2, "Regarder ailleurs", "Une partie de la pièce reste hors champ."],
-  [6, "Saisir un cube", "Voir le cube ne suffit pas pour le tenir."],
-  [12, "Éviter un obstacle", "La pince risque de pousser le cube voisin."],
-  [32, "Comparer au toucher", "Trois mousses identiques à l’œil réagissent différemment."],
-  [23, "Ranger une chambre", "Une phrase toute simple demande des dizaines de décisions."],
-];
 const categoryName = name => ({
   Perception: "Observer et reconnaître",
   Agilité: "Franchir des obstacles",
@@ -60,14 +53,6 @@ const categoryName = name => ({
   Manipulation: "Saisir et déplacer",
   Navigation: "Se déplacer",
 })[name] || name;
-function discoveryPath() {
-  if (!discovery.every(([n]) => clips[missions.find(m => m.n === n)?.ref]?.src)) return "";
-  return `<section class="discovery" aria-labelledby="discovery-title">
-    <h2 id="discovery-title">Découvrir le test en cinq vidéos</h2>
-    <ol>${discovery.map(([n, name, lesson], i) => `<li><a href="#decouverte/${n}">
-      <span>${i + 1}</span><b>${name}</b><small>${lesson}</small></a></li>`).join("")}</ol>
-    </section>`;
-}
 function home() {
   const overview = hasFilms
     ? "Les vidéos montrent une solution programmée à l’avance."
@@ -90,7 +75,7 @@ function home() {
       : '<div class="empty">Bras UR10e · Pince Robotiq 2F-85</div>'
   }</div>
   </div></section>
-  <div class="wrap block catalog">${discoveryPath()}${catalog()}</div>`;
+  <div class="wrap block catalog">${catalog()}</div>`;
 }
 function turn() {
   const robot = document.querySelector("#robot");
@@ -465,15 +450,10 @@ function missionPanel(m, v) {
     </details>
   </div>`;
 }
-function mission(m, guided = false) {
-  const order = guided ? discovery.map(([n]) => n) :
-    chapters().flatMap(([n]) => missions.filter(row => row.chapter === n).map(row => row.n));
+function mission(m) {
+  const order = chapters().flatMap(([n]) => missions.filter(row => row.chapter === n).map(row => row.n));
   const index = order.indexOf(m.n);
   const previous = order[index - 1], next = order[index + 1];
-  const prefix = guided ? "#decouverte/" : "#mission/";
-  const progress = guided ? `<nav class="step-nav" aria-label="Parcours de découverte">
-    <span>Vidéo ${index + 1} sur ${order.length} · ${discovery[index][1]}</span>
-    ${next ? `<a href="${prefix}${next}">Étape suivante ${line("right")}</a>` : '<a href="#missions">Terminer le parcours</a>'}</nav>` : "";
   const v = clips[m.ref];
   const runs = series.filter((s) =>
     s.trials.some((t) => t.n === m.n && (!t.title || t.title === m.title)),
@@ -490,9 +470,9 @@ function mission(m, guided = false) {
     </div>
  <div class="heading"><h2>Résultats des modèles d’IA</h2></div>
  ${runs.length ? table(runs, m.n) : '<p class="muted">Aucun essai d’IA publié pour cette mission.</p>'}
- <div class="heading mission-nav">${previous ? `<a href="${prefix}${previous}">${line("back")} ${guided ? "Étape précédente" : "Mission précédente"}</a>` : "<span></span>"}
- ${next ? `<a href="${prefix}${next}">${guided ? "Étape suivante" : "Mission suivante"} ${line("right")}</a>` : '<a href="#missions">Retour aux missions</a>'}</div>`,
-    `<a class="back" href="#missions">${line("back")} Missions</a>${progress}<div class="category">M${pad(m.n)} · ${esc(categoryName(m.category))} · ${esc(m.chapterTitle)}</div>`,
+ <div class="heading mission-nav">${previous ? `<a href="#mission/${previous}">${line("back")} Mission précédente</a>` : "<span></span>"}
+ ${next ? `<a href="#mission/${next}">Mission suivante ${line("right")}</a>` : '<a href="#missions">Retour aux missions</a>'}</div>`,
+    `<a class="back" href="#missions">${line("back")} Missions</a><div class="category">M${pad(m.n)} · ${esc(categoryName(m.category))} · ${esc(m.chapterTitle)}</div>`,
     true,
   );
 }
@@ -824,10 +804,6 @@ function route() {
     methode: method,
     videos: key === "tunnel" && clips["ref5-51"]?.src ? () => circuitPage(true)
       : key === "agilite" && clips["ref5-50"]?.src ? circuitPage : home,
-    decouverte: () => {
-      const current = missions.find(m => m.n === +key);
-      return current && discovery.some(([n]) => n === current.n) ? mission(current, true) : home();
-    },
     mission: () => {
       const current = missions.find(m => m.n === +key);
       return current ? mission(current) : home();
