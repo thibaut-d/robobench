@@ -187,20 +187,23 @@ function bindPlayback(root) {
   });
 }
 function scoreNote(m) {
+  if (m.n === 58) return "";
   return m.n >= 52 ? `<p class="score-note"><b>Score de la démonstration programmée</b> · La note « Référence » à la fin du film évalue les gestes préparés à l’avance. Les essais d’IA sont évalués séparément.</p>` : "";
 }
-function circuitPage(tunnel = false) {
-  const number = tunnel ? 51 : 50;
+function circuitPage(number) {
+  const tunnel = number === 51, cam = number === 58;
   const m = missions.find(m => m.n === number);
   const {src, duration, chapters, cover} = clips[`ref5-${number}`];
-  const title = tunnel ? "La grille du tunnel" : "Le parcours des sept œufs";
+  const title = cam ? "Du brut à la came" : tunnel ? "La grille du tunnel" : "Le parcours des sept œufs";
+  const label = cam ? "KR 210 · Démonstration programmée" : `FR3 mobile · Démonstration programmée ${tunnel ? "V4" : "v15"}`;
   const marks = chapters.map(([at, name]) =>
     `<button data-seek="${at}"><span>${Math.floor(at / 60)}:${pad(Math.floor(at % 60))}</span>${esc(name)}</button>`
   ).join("");
   return page(
     title,
+    cam ? "Le film condense 9 min 57 s de simulation. Le compteur suit le temps du poste. La forme de la pièce s’actualise à la fin des passes." :
     tunnel ? "Après deux virages à angle droit, le robot saisit un cube au sol à droite. Il en récupère treize autres derrière la grille et range les quatorze dans sa poche." : "Le robot rapporte chaque œuf sur le support de sa couleur. Les sept allers-retours se déroulent dans la même simulation, sans remise à zéro.",
-    `${watchGuide(m)}<div class="agility-view${tunnel ? " tunnel-view" : ""}">
+    `${watchGuide(m)}<div class="agility-view${tunnel || cam ? " tunnel-view" : ""}">
       <div class="agility-film">
         <video aria-label="${title}" poster="${esc(cover)}" controls playsinline muted preload="metadata" src="${esc(src)}"></video>
         ${playbackTools(m)}<div class="filmbar"><span aria-live="polite">${time(duration)} · ${tunnel ? "Temps réel" : "Vitesse variable"}</span>
@@ -208,7 +211,7 @@ function circuitPage(tunnel = false) {
       </div>
       <div class="agility-list" role="group" aria-label="Chapitres de la mission">${marks}</div>
     </div>`,
-    `<a class="back" href="#missions">${line("back")} Toutes les missions</a><div class="category"><a href="#mission/${number}">Mission ${number} · FR3 mobile · Démonstration programmée ${tunnel ? "V4" : "v15"}</a></div>`
+    `<a class="back" href="#missions">${line("back")} Toutes les missions</a><div class="category"><a href="#mission/${number}">Mission ${number} · ${label}</a></div>`
   );
 }
 function bindCircuit(video) {
@@ -243,6 +246,10 @@ function filmTitle(key) {
 function film(key) {
   const v = clips[key];
   if (!v) return;
+  if (key === "ref5-58" && v.src) {
+    location.hash = "videos/came";
+    return;
+  }
   if (key === "ref5-51" && v.src) {
     location.hash = "videos/tunnel";
     return;
@@ -278,6 +285,7 @@ function film(key) {
   dialog.scrollTop = 0;
 }
 function cameraNote(n) {
+  if (n === 58) return "L’IA dispose du plan coté, des fiches de fabrication et des mesures du palpeur et du galet. Les vues de la machine et les graphiques du film sont réservés au public.";
   if ([52, 53, 54, 55, 59, 60].includes(n)) return "Les deux vues sont réservées au public. Avec les horaires d’arrivée inscrits sur sa fiche, l’IA prépare toutes les prises avant le départ du tapis.";
   if ([46, 47, 49, 56, 57].includes(n)) return "L’IA peut demander la vue de dessus, en haut à droite. La grande vue et le gros plan de la pince sont réservés au public.";
   if (n === 51) return "L’IA peut regarder devant le robot et demander une image de la caméra près de la pince. La coupe du tunnel et le dessin de la grille sont des aides pour le public. Les parois restent solides.";
@@ -287,11 +295,18 @@ function cameraNote(n) {
   return "L’IA peut demander les deux images de droite, en hauteur (mât) et près de la pince (poignet). La vue de gauche est réservée au public." + extra;
 }
 function visualsLinks(m) {
+  if (m.n === 58 && clips[m.ref]?.src) return `<div class="jump-links"><a href="#videos/came/9">0:27 · Retournement</a><a href="#videos/came/27">1:28 · Profil</a><a href="#videos/came/31">1:45 · Galet</a></div>`;
   if (m.n === 5 && DATA.sensors) return '<a class="guide-link" href="#methode/cube">Essayer de localiser le cube sur la photo →</a>';
   if (m.n === 51) return `<div class="jump-links"><a href="#videos/tunnel/4">0:44 · Au sol</a><a href="#videos/tunnel/7">1:29 · En haut de la grille</a></div>`;
   return "";
 }
 function visualAid(m) {
+  if (m.n === 58 && clips[m.ref]?.drawing) {
+    const plan = esc(clips[m.ref].drawing);
+    return `<figure class="coffee-target">
+      <figcaption>Le plan coté reçu par le pilote</figcaption>
+      <a target="_blank" rel="noopener" href="${plan}"><img class="coffee" alt="Came de 74 × 60 mm, épaisseur 12 mm, alésage de 20 mm et trou d’orientation de 6 mm" src="${plan}">Agrandir le plan ↗</a></figure>`;
+  }
   if (DATA.labels?.includes(m.n)) {
     const caption = m.n === 18 ? "De gauche à droite, bleu puis rouge." : "De gauche à droite, vert, rouge puis bleu.";
     return `<figure class="labels">
@@ -327,8 +342,8 @@ function equipment(m) {
     .replace(/^Pince expérimentale de 120 mm$/, "expérimentale, ouverture de 12 cm");
   return `<dl class="equipment">
     <div><dt>Simulateur</dt><dd>${esc(sim)}</dd></div>
-    <div><dt>Bras robotisé</dt><dd>${esc(arm)}${extra.includes("Base mobile") ? " sur roues" : ""}</dd></div>
-    <div><dt>Pince</dt><dd>${esc(gripper)}</dd></div>
+    <div><dt>Bras robotisé</dt><dd>${esc(arm)}${extra.includes("Base mobile") ? " sur roues" : m.n === 58 ? " sur socle fixe" : ""}</dd></div>
+    <div><dt>${m.n === 58 ? "Outillage" : "Pince"}</dt><dd>${esc(gripper)}</dd></div>
   </dl>`;
 }
 function rollerDiagram() {
@@ -385,6 +400,7 @@ function fieldNote(m) {
 }
 function demonstration(m, v) {
   const pace = m.n === 50 ? "Sept trajets à vitesse variable" :
+    m.n === 58 ? "35 chapitres à vitesse variable" :
     m.n === 51 ? "En temps réel, en 19 chapitres" :
     [52, 53, 54, 55, 59, 60].includes(m.n) ? `${[55,60].includes(m.n) ? 25 : 16} secondes en temps réel, puis 2 secondes de bilan` : "Vidéo accélérée 3 fois";
   return `<button class="preview" data-film="${m.ref}">
@@ -392,7 +408,7 @@ function demonstration(m, v) {
       <span class="play">${line("play", 26)}</span>
     </button><div class="demo-caption">${v.src
       ? `<strong>Démonstration programmée · ${durationLabel(v.duration)} · ${pace}</strong>
-         Le programme connaît déjà la scène.`
+         ${m.n === 58 ? "Le pilote de référence a livré une came avec un seul brut. Le film montre des extraits de ce cycle sans IA." : "Le programme connaît déjà la scène."}`
       : "Aperçu de la simulation"}</div>${v.src ? watchGuide(m) + scoreNote(m) : ""}`;
 }
 function missionLimits(m) {
@@ -400,6 +416,8 @@ function missionLimits(m) {
   const limit = durationLabel(m.seconds);
   const simulation = m.n === 50 ? "45 min" : m.n === 51 ? "20 min" : null;
   const real = `${limit} de temps réel`;
+  if (m.n === 58) return `<h2>${fmt(m.actions)} actions au maximum · ${real}</h2>
+    <p>La première vue du plan, chaque consultation de fiche et chaque opération comptent pour une action. Le temps simulé s’arrête pendant la réflexion du pilote.</p>`;
   if (lot) return `<h2>${m.actions} consultations de la fiche au maximum · ${real}</h2>
     <p>L’IA lit les horaires et peut les relire ${m.actions === 4 ? "trois" : m.actions - 1} fois. Elle envoie son plan en une fois, avant le départ du tapis. Le robot exécute ensuite ce programme en ${[55,60].includes(m.n) ? 25 : 16} secondes de simulation.</p>`;
   if (simulation) return `<h2>${simulation} de simulation · ${real} au maximum</h2>
@@ -414,6 +432,11 @@ function missionLimits(m) {
   ${m.n === 35 ? "<p>L’IA doit réserver une action pour demander la vérification finale.</p>" : ""}`;
 }
 function missionRules(n) {
+  if (n === 58) return `<h2>Comment la came est-elle contrôlée ?</h2>
+    <p>Le pilote choisit les réglages et demande les opérations. Le poste exécute les trajectoires. La bille rouge du palpeur mesure le profil fini en 72 points, avec une tolérance de 0,05 mm de chaque côté du tracé prévu.</p>
+    <p>La came tourne ensuite contre un galet. Celui-ci doit se déplacer de 14 mm à 0,10 mm près et rester en contact pendant tout le tour.</p>
+    <h2>Que coûte un nouveau brut ?</h2>
+    <p>Une reprise sur le même brut conserve tous les points. Une pièce conforme déposée dans le panier vaut 100 points avec un brut, 50 avec deux, 33 avec trois et 10 avec dix. Sans livraison conforme, la note est nulle.</p>`;
   if (n === 2) return "<p>Pour découvrir le reste de la pièce, l’IA peut faire pivoter le robot et demander une nouvelle image avant de donner son total.</p>";
   if (n === 28) return rollerDiagram();
   if (n === 35) return "<p>La démonstration suit un plan de 20 pierres. L’IA choisit elle-même les pierres, leur ordre et leur emplacement.</p>";
@@ -751,7 +774,7 @@ function method() {
  <p>Les images disponibles changent selon la mission. Dans les missions ${missions.some(m => m.n === 57) ? "46, 47, 49, 56 et 57" : missions.some(m => m.n === 56) ? "46, 47, 49 et 56" : "46, 47 et 49"}, l’IA dispose de la vue de dessus. Dans les missions ${missions.some(m => m.n === 60) ? "52 à 55, 59 et 60" : missions.some(m => m.n === 59) ? "52 à 55 et 59" : missions.some(m => m.n === 55) ? "52 à 55" : missions.some(m => m.n === 54) ? "52 à 54" : "52 et 53"}, elle reçoit les horaires d’arrivée des étuis et programme les prises avant le départ du tapis.</p>
  ${hasFilms ? `<p>Le programme de démonstration connaît déjà la scène. Sa vidéo montre qu’on peut réussir la mission. Pour connaître le résultat d’une IA, il faut lui confier les commandes et vérifier son propre essai. ${referenceLink}</p>
  <details class="equipment-list"><summary>Pourquoi la durée du film diffère-t-elle du temps accordé à l’IA ?</summary>
- <p>Pour les films accélérés trois fois, le bouton « Vitesse réelle » ramène les gestes à leur durée dans la simulation. Le temps réel accordé à l’IA comprend aussi sa réflexion. Le compteur du film indique le temps qui passe dans la simulation. Une seconde de mouvement à l’écran en représente généralement trois dans la simulation. Le tunnel et les tapis des missions de conditionnement sont filmés en temps réel. La vidéo des sept œufs change de vitesse pendant le parcours.</p></details>` : ""}
+ <p>Pour les films accélérés trois fois, le bouton « Vitesse réelle » ramène les gestes à leur durée dans la simulation. Le temps réel accordé à l’IA comprend aussi sa réflexion. Le compteur du film indique le temps qui passe dans la simulation. Une seconde de mouvement à l’écran en représente généralement trois dans la simulation. Le tunnel et les tapis des missions de conditionnement sont filmés en temps réel. Les vidéos des sept œufs et de la fabrication de la came changent de vitesse au fil des étapes.</p></details>` : ""}
  <h2>Quelles aides peut-on donner à l’IA ?</h2>
  <p>Quand on compare les trois niveaux, la tâche et les règles de réussite restent les mêmes. À chaque niveau, l’IA conserve les outils du précédent.</p>
  <dl class="levels">
@@ -782,7 +805,7 @@ function method() {
  <details class="equipment-list"><summary>Quels robots et quelles pinces sont utilisés ?</summary>
  <p>Les missions 36 à 45${missions.some(m => m.n === 60) ? ", 57, 59 et 60" : missions.some(m => m.n === 59) ? ", 57 et 59" : missions.some(m => m.n === 57) ? " et la mission 57" : ""} utilisent un Franka FR3 à sept axes avec une pince Franka Hand. Le bras peut décaler son coude tout en gardant la pince au même point. Les missions 50 et 51 associent ce bras à une base mobile.</p>
  <p>Les missions 46, 47, 49 et 53 utilisent un Delta autonox RL4 avec une pince SCHUNK EGK 25.${missions.some(m => m.n === 54) ? " La mission 54 utilise le même Delta pour reprendre la commande de la mission 52." : ""}</p>
- <p>Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30, ${missions.some(m => m.n === 56) ? "48, 52, 55 et 56" : missions.some(m => m.n === 55) ? "48, 52 et 55" : "48 et 52"}. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince dont on peut régler la force de serrage et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises.</p></details>
+ <p>La <a href="#mission/58">mission 58</a> utilise un KUKA KR 210 sur socle fixe. Le même bras porte la pince, la broche et le palpeur. L’IA consulte un plan coté et des relevés de mesure.</p><p>Les autres postes utilisent le bras UR10e, parfois monté sur une base à roues. La pince Robotiq 2F-85 équipe les missions 1 à 30, ${missions.some(m => m.n === 56) ? "48, 52, 55 et 56" : missions.some(m => m.n === 55) ? "48, 52 et 55" : "48 et 52"}. Le tiroir dispose aussi d’une caméra latérale. Les missions 31 à 34 utilisent une pince dont on peut régler la force de serrage et la 35 une pince de 120 mm sur socle fixe. MuJoCo simule les contacts et les prises.</p></details>
 </div>`,
   );
 }
@@ -802,8 +825,9 @@ function route() {
     missions: home,
     resultats: results,
     methode: method,
-    videos: key === "tunnel" && clips["ref5-51"]?.src ? () => circuitPage(true)
-      : key === "agilite" && clips["ref5-50"]?.src ? circuitPage : home,
+    videos: key === "tunnel" && clips["ref5-51"]?.src ? () => circuitPage(51)
+      : key === "came" && clips["ref5-58"]?.src ? () => circuitPage(58)
+      : key === "agilite" && clips["ref5-50"]?.src ? () => circuitPage(50) : home,
     mission: () => {
       const current = missions.find(m => m.n === +key);
       return current ? mission(current) : home();
