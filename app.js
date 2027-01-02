@@ -286,7 +286,8 @@ function film(key) {
 }
 function cameraNote(n) {
   if (n === 58) return "L’IA dispose du plan coté, des fiches de fabrication et des mesures du palpeur et du galet. Les vues de la machine et les graphiques du film sont réservés au public.";
-  if ([52, 53, 54, 55, 59, 60].includes(n)) return "Les deux vues sont réservées au public. Avec les horaires d’arrivée inscrits sur sa fiche, l’IA prépare toutes les prises avant le départ du tapis.";
+  if ([52, 54, 59].includes(n)) return "Les deux vues sont réservées au public. L’IA lit la fiche des arrivées et programme les prises et les déposes avant le départ. Le gros plan final montre les paires sur le tapis.";
+  if ([53, 55, 60].includes(n)) return "Les deux vues sont réservées au public. Avec les horaires d’arrivée inscrits sur sa fiche, l’IA prépare toutes les prises avant le départ du tapis.";
   if ([46, 47, 49, 56, 57].includes(n)) return "L’IA reçoit une image de la vue de dessus (en haut à droite) au départ et peut en demander d’autres entre deux gestes. La caméra est inclinée. Le bras et la pince peuvent masquer les étuis. Seul le public voit la vidéo en continu, la grande vue et le gros plan de la pince.";
   if (n === 51) return "L’IA peut regarder devant le robot et demander une image de la caméra près de la pince. La coupe du tunnel et le dessin de la grille sont des aides pour le public. Les parois restent solides.";
   if (n === 50) return "L’IA peut demander les deux vues de droite, à l’avant du robot et près de la pince. La vue extérieure de gauche masque parfois des parois pour vous laisser voir le geste.";
@@ -372,10 +373,10 @@ function conveyorNote(m) {
   if (![52, 53, 54, 55, 59, 60].includes(m.n)) return "";
   const selection = [52, 54, 59].includes(m.n);
   const rubric = selection
-    ? "Un lot complet vaut 33 points, deux valent 66 et trois valent 100. Il faut un A et un B rouges du même lot. Chaque lot ne compte qu’une fois. Les étuis doivent rester en place sur le tapis de sortie. Ils peuvent être posés dans n’importe quel ordre."
+    ? "Un lot complet vaut 33 points, deux valent 66 et trois valent 100. Il faut un rouge A et un rouge B du même lot, stables côte à côte sur deux files espacées de 68 mm. À 16 secondes, leurs centres doivent être décalés de 5 mm au plus dans le sens du tapis. Chaque lot ne compte qu’une fois."
     : `À ${[55,60].includes(m.n) ? 25 : 16} secondes, chaque étui stable dont le centre est à 5 mm au plus de son repère turquoise rapporte 12,5 points. Le total est arrondi à l’entier inférieur. Cinq étuis centrés donnent 62 points.`;
   const explanation = selection
-    ? "Le même lot et le même barème permettent de comparer les plans de l’IA. Une prise dure 2,5 secondes avec le FR3 et l’UR10e, et 1,6 seconde avec le Delta. Chaque mission est notée séparément."
+    ? "Le tapis de sortie avance de 20 mm par seconde. L’IA doit en tenir compte pour choisir les positions de dépose. Une prise dure 2,5 secondes avec le FR3 et l’UR10e, et 1,6 seconde avec le Delta. Chaque mission est notée séparément."
     : "Les repères et le barème sont identiques. Le tapis de sortie parcourt 1 272 mm. Avec le Delta, il ralentit de 85 à 75 mm/s entre 6,88 et 7,52 s sur un cycle de 16 s. Avec l’UR10e et le FR3, il ralentit de 54,4 à 48 mm/s entre 10,75 et 11,75 s sur 25 s.";
   const robots = {52:"l’UR10e", 53:"le Delta RL4", 54:"le Delta RL4", 55:"l’UR10e", 59:"le FR3", 60:"le FR3"};
   const alternatives = (selection ? [52,54,59] : [53,55,60]).filter(id => id !== m.n && missions.some(row => row.n === id));
@@ -768,7 +769,7 @@ function method() {
    <li>Amener la pince ouverte autour du cube et la refermer.</li>
    <li>Vérifier la prise, puis soulever le cube et vérifier qu’il ne glisse pas.</li>
  </ol>
- <p>Le partage du travail change selon la mission. Dans la <a href="#mission/54">mission 54</a>, l’IA choisit les étuis et l’ordre des prises. Le robot sait déjà comment descendre, saisir un étui et le déposer. L’IA doit prévoir quels étuis seront encore à portée lorsque la pince sera libre.</p>
+ <p>Le partage du travail change selon la mission. Dans la <a href="#mission/54">mission 54</a>, l’IA choisit les étuis, l’ordre des prises et les positions de dépose. Le robot sait déjà comment descendre, saisir un étui et le déposer. L’IA doit prévoir quels étuis seront encore à portée lorsque la pince sera libre.</p>
  <h2>Quelles images l’IA reçoit-elle ?</h2>
  <p>Dans la <a href="#mission/2">mission 2</a>, vous voyez une tasse rouge à gauche avant qu’elle apparaisse sur les images du robot. L’IA doit penser à regarder l’autre table. Elle peut demander une photo en hauteur, depuis le mât, ou près de la pince, depuis le poignet.</p>
  <p>Les images disponibles changent selon la mission. Dans les missions ${missions.some(m => m.n === 57) ? "46, 47, 49, 56 et 57" : missions.some(m => m.n === 56) ? "46, 47, 49 et 56" : "46, 47 et 49"}, l’IA dispose de la vue de dessus. Cette caméra est inclinée et le robot peut masquer les étuis. Dans les missions ${missions.some(m => m.n === 60) ? "52 à 55, 59 et 60" : missions.some(m => m.n === 59) ? "52 à 55 et 59" : missions.some(m => m.n === 55) ? "52 à 55" : missions.some(m => m.n === 54) ? "52 à 54" : "52 et 53"}, elle reçoit les horaires d’arrivée des étuis et programme les prises avant le départ du tapis.</p>
