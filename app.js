@@ -357,11 +357,11 @@ function conveyorNote(m) {
   if (![52, 53, 54, 55, 59, 60].includes(m.n)) return "";
   const selection = [52, 54, 59].includes(m.n);
   const rubric = selection
-    ? "Une paire vaut 33 points, deux valent 66 et trois valent 100. Les étuis doivent rester en place sur le tapis de sortie. Ils peuvent être posés dans n’importe quel ordre."
+    ? "Un lot complet vaut 33 points, deux valent 66 et trois valent 100. Il faut un A et un B rouges du même lot. Chaque lot ne compte qu’une fois. Les étuis doivent rester en place sur le tapis de sortie. Ils peuvent être posés dans n’importe quel ordre."
     : `À ${[55,60].includes(m.n) ? 25 : 16} secondes, chaque étui stable dont le centre est à 5 mm au plus de son repère turquoise rapporte 12,5 points. Le total est arrondi à l’entier inférieur. Cinq étuis centrés donnent 62 points.`;
   const explanation = selection
     ? "Le même lot et le même barème permettent de comparer les plans de l’IA. Une prise dure 2,5 secondes avec le FR3 et l’UR10e, et 1,6 seconde avec le Delta. Chaque mission est notée séparément."
-    : "Les repères et le barème sont identiques. Pour parcourir les mêmes 1 360 mm, le tapis de sortie avance à 85 mm/s pendant 16 s avec le Delta et à 54,4 mm/s pendant 25 s avec l’UR10e et le FR3.";
+    : "Les repères et le barème sont identiques. Le tapis de sortie parcourt 1 272 mm. Avec le Delta, il ralentit de 85 à 75 mm/s entre 6,88 et 7,52 s sur un cycle de 16 s. Avec l’UR10e et le FR3, il ralentit de 54,4 à 48 mm/s entre 10,75 et 11,75 s sur 25 s.";
   const robots = {52:"l’UR10e", 53:"le Delta RL4", 54:"le Delta RL4", 55:"l’UR10e", 59:"le FR3", 60:"le FR3"};
   const alternatives = (selection ? [52,54,59] : [53,55,60]).filter(id => id !== m.n && missions.some(row => row.n === id));
   const link = alternatives.length
@@ -423,7 +423,7 @@ function missionRules(n) {
   if ([43, 44, 45].includes(n)) return `<p>La coquille reste intacte à l’écran. Pourtant, si le robot serre trop fort, pose l’œuf trop brutalement ou le laisse échapper, il perd les points de cet œuf. Un contact interdit du robot annule toute la note.</p>
     <details class="equipment-list"><summary>Comment la simulation détecte-t-elle un choc ou un serrage excessif ?</summary>
       <p>Le simulateur signale un dommage si un doigt dépasse 10 newtons pendant 20 millisecondes de suite ou si la vitesse de l’œuf perpendiculairement au support dépasse 0,8 mètre par seconde au moment du choc. Ces limites ne prédisent pas la rupture d’une vraie coquille.</p></details>`;
-  if ([46, 47, 49, 56, 57].includes(n)) return `<p>Chaque étui posé au bon endroit et resté en place vaut 50 points. Une chute, la prise du mauvais étui, une collision interdite ou un arrêt de sécurité annule tous les points.${[47, 56, 57].includes(n) ? " Le robot n’a que 12 secondes de mouvement et d’attente sur le tapis. Pendant que l’IA réfléchit, le tapis reste en pause." : (n === 49 ? " Prendre le second étui avant que le bleu soit validé ou déranger les étuis déjà rangés annule aussi la note." : " Déplacer un étui déjà rangé de plus de 2 mm ou le tourner de plus de 5° annule aussi la note.")}</p>${[47,56,57].includes(n) ? [47,56,57].filter(id => id !== n && missions.some(row => row.n === id)).map(id => `<a class="link pick-partner" href="#mission/${id}">Même commande avec ${({47:"le Delta RL4",56:"l’UR10e",57:"le FR3"})[id]} →</a>`).join("<br>") : ""}`;
+  if ([46, 47, 49, 56, 57].includes(n)) return `<p>${[47,56,57].includes(n) ? "Chaque file dont un rouge reste stable dans le bac vaut 50 points. Deux rouges de la même file ne valent que 50 points au total." : "Chaque étui posé au bon endroit et resté en place vaut 50 points."} Une chute, la prise du mauvais étui, une collision interdite ou un arrêt de sécurité annule tous les points.${[47, 56, 57].includes(n) ? " Le robot n’a que 12 secondes de mouvement et d’attente sur le tapis. Pendant que l’IA réfléchit, le tapis reste en pause." : (n === 49 ? " Prendre le second étui avant que le bleu soit validé ou déranger les étuis déjà rangés annule aussi la note." : " Déplacer un étui déjà rangé de plus de 2 mm ou le tourner de plus de 5° annule aussi la note.")}</p>${[47,56,57].includes(n) ? [47,56,57].filter(id => id !== n && missions.some(row => row.n === id)).map(id => `<a class="link pick-partner" href="#mission/${id}">Même commande avec ${({47:"le Delta RL4",56:"l’UR10e",57:"le FR3"})[id]} →</a>`).join("<br>") : ""}`;
   if (n === 50) return `<h2>Faut-il tenter le septième trajet ?</h2>
     <p>Chaque œuf bien déposé vaut 14 points. Les sept ensemble ajoutent 2 points. Après six dépôts réussis, l’IA peut s’arrêter et demander la vérification pour conserver 84 points si la pince est libre et les objets stables.</p>
     <p>Si elle continue et serre trop fort le dernier œuf, elle perd aussi les points des six premiers. Une collision interdite, un œuf lâché en chemin ou mal déposé, des objets instables à la fin ou un résultat non transmis annulent aussi la note. Les seuils de fragilité sont propres à cette simulation.</p>`;
@@ -439,14 +439,14 @@ function missionPanel(m, v) {
     ${visualAid(m)}
     ${sheet && [53, 55, 60].includes(m.n) ? `<figure class="lot-sheet">
       <figcaption>${m.n === 60 ? "FR3" : m.n === 55 ? "UR10e" : "Delta RL4"} / Lot de huit étuis rouges</figcaption>
-      <div><img src="assets/lot-${m.n}.png" alt="Heures de passage et positions visées pour les huit étuis"></div>
+      <div><img src="assets/lot-${m.n}.png?v=${v.cover.slice(-16,-4)}" alt="Heures de passage et positions visées pour les huit étuis"></div>
     </figure><p>La deuxième ligne indique que le deuxième étui arrive après ${[55,60].includes(m.n) ? "2,266 secondes" : "1,45 seconde"}. L’IA choisit quand envoyer la pince le chercher. À ${[55,60].includes(m.n) ? 25 : 16} secondes, son centre doit être sur le deuxième trait en partant de la droite, à 5 mm près.</p>` : ""}
     ${missionLimits(m)}
     <details class="instructions">
       <summary>Voir la consigne exacte envoyée à l’IA</summary>
       <p class="brief">${esc(m.prompt)}</p>
-      ${sheet ? `<a class="link" href="assets/lot-${m.n}.png" target="_blank" rel="noopener">Agrandir la fiche originale reçue par l’IA ↗</a>
-        ${m.n === 53 ? "<p>Sur cette fiche, le mot « cartons » désigne les étuis.</p>" : [55,60].includes(m.n) ? "" : `<img class="original-sheet" src="assets/lot-${m.n}.png" alt="File, couleur et heure de passage de chaque étui">`}` : ""}
+      ${sheet ? `<a class="link" href="assets/lot-${m.n}.png?v=${v.cover.slice(-16,-4)}" target="_blank" rel="noopener">Agrandir la fiche originale reçue par l’IA ↗</a>
+        ${m.n === 53 ? "<p>Sur cette fiche, le mot « cartons » désigne les étuis.</p>" : [55,60].includes(m.n) ? "" : `<img class="original-sheet" src="assets/lot-${m.n}.png?v=${v.cover.slice(-16,-4)}" alt="File, lot, couleur et heure de passage de chaque étui">`}` : ""}
     </details>
   </div>`;
 }
